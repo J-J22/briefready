@@ -53,6 +53,8 @@ Proposals table; once approved, move them to `DECISIONS.md` with the date and wh
   style: open | withDefault; format: whatsapp | email | markdown | plain
 - `SLOTS`, `PLAIN_PRIORITY` (slots.ts) · `PROJECT_TYPES`, `slotFor(type, slot)` (projectTypes.ts)
 - `item.by` (ai | code | user) drives the small provenance tag; never show a confidence %.
+- Server: `POST /api/review` (logic in `src/lib/api/handleReview.ts`) returns `{ ok, review, ai }`;
+  `ai` = live | saved | failed | off. Smoke test the real model: `npm run try:claude`.
 
 ## Checks before every push
 `npm test` · `npm run typecheck` · `npx eslint src tests` · `npm run build` (before deploys)
