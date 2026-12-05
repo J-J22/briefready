@@ -43,6 +43,12 @@ describe("findCodeFacts (amounts, dates, counts the code can confirm)", () => {
   ])("%s", (text, want) => {
     expect(facts(text)).toEqual(want);
   });
+  it("words budget claims cleanly", () => {
+    const claim = (t: string) => findCodeFacts(t).find((f) => f.slot === "budget")!.claim;
+    expect(claim("budget 30k")).toBe("Budget: 30k");
+    expect(claim("Budget around 40k")).toBe("Budget: 40k");
+    expect(claim("pay ₹25,000")).toBe("Budget: ₹25,000");
+  });
   it("finds nothing in a vague request", () => {
     expect(findCodeFacts("Build a modern website quickly")).toEqual([]);
   });

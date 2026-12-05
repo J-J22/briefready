@@ -15,7 +15,7 @@ const FESTIVAL = String.raw`(?:diwali|deepavali|holi|eid|christmas|new year|navr
 
 const PATTERNS: { slot: SlotId; re: RegExp; claim: (m: string) => string }[] = [
   // Money: "₹25,000", "Rs 20k", "$50", "budget 20k tak", "budget: $50", "40k max"
-  { slot: "budget", claim: (m) => `Budget: ${m}`,
+  { slot: "budget", claim: (m) => `Budget: ${m.replace(/^budget\b\s*[:-]?\s*(?:around|about|of|is|approx\.?)?\s*/i, "")}`,
     re: new RegExp(String.raw`\bbudget\b[^.,;!?\n\d₹$]{0,12}(?:₹|rs\.?|inr|\$)?\s?${NUM}\s?(?:k|lakh|l)?\b(?:\s?tak)?|(?:₹|\brs\.?|\binr|\$)\s?${NUM}\s?(?:k|lakh)?\b|\b${NUM}\s?(?:k|lakh)\s?(?:tak|max|maximum)\b`, "i") },
   // Dates: "20 March", "March 20", "15 Dec", "within 3 weeks", "by Friday", "diwali se pehle", "before Diwali"
   { slot: "deadline", claim: (m) => `Deadline: ${m}`,

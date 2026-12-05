@@ -24,6 +24,8 @@ Status values: **open** · **answered** · **needs human** · **done**.
 
 | Q10 | J → N | **Contract changed (types.ts), please re-read before wiring:** `Item.by` (ai/code/user) for the provenance tag; `Question.text[tone][style]` (tone: formal/whatsapp/hinglish, style: open/withDefault) for Improvements 2 and 3; `Review.replies[]` + `quote.reply` index for Pass 2 highlights; `Review.projectType` + `notIncluded` (show the type as a changeable chip → `changeProjectType`); `mode` is now `claude` or `rules-only` (Gemini cut). New engine functions: `applyReply`, `changeProjectType`. Anything you need shaped differently for the UI? | open | |
 
+| Q11 | J → N | Idea from Briefance's Settings ("Default 'Not included'" boilerplate): make our "Not included" line editable on screen and remember the user's version in localStorage (fallback: `review.notIncluded` for the project type). Small UI-only change, your call on placement. Also: the spec page now runs the real engine (rebuilt from `src/lib/engine` with `tools/build-spec.sh` in the team folder), and `docs/architecture.png` is the new diagram (no Gemini). | open | |
+
 ## Proposals (need a human yes)
 | Id | Proposal | Proposed by | Status |
 | --- | --- | --- | --- |

@@ -1,43 +1,54 @@
-<svg viewBox="0 0 680 350" width="1360" height="700" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Arial, sans-serif" font-size="10.5"><rect width="680" height="350" fill="#fff"/>
-<defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#5b616b"/></marker></defs>
+<svg style="background:#fff" viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans" font-size="12.5">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5b616b"></path></marker>
+<marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2456a6"></path></marker>
+<marker id="ao" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c4561c"></path></marker></defs>
 <!-- browser -->
-<rect x="10" y="10" width="190" height="310" rx="8" fill="#eaf0fa" stroke="#2456a6"/>
-<text x="22" y="30" font-weight="700" fill="#2456a6">Browser (Next.js client)</text>
-<g font-size="10">
-<rect x="22" y="42" width="166" height="34" rx="5" fill="#fff" stroke="#dfe2e7"/><text x="32" y="58" font-weight="700">Paste box</text><text x="32" y="70" fill="#5b616b" font-size="9">length cap</text>
-<rect x="22" y="84" width="166" height="34" rx="5" fill="#fff" stroke="#dfe2e7"/><text x="32" y="100" font-weight="700">PII mask</text><text x="32" y="112" fill="#5b616b" font-size="9">phones, emails hidden before send</text>
-<rect x="22" y="180" width="166" height="44" rx="5" fill="#fff" stroke="#dfe2e7"/><text x="32" y="196" font-weight="700">Two-pane workspace</text><text x="32" y="208" fill="#5b616b" font-size="9">highlights by char offset,</text><text x="32" y="219" fill="#5b616b" font-size="9">edits, copy formats</text>
-<rect x="22" y="232" width="166" height="34" rx="5" fill="#fff" stroke="#dfe2e7"/><text x="32" y="248" font-weight="700">Local storage</text><text x="32" y="260" fill="#5b616b" font-size="9">drafts + query log, "Clear all"</text>
-<rect x="22" y="274" width="166" height="34" rx="5" fill="#fff" stroke="#dfe2e7"/><text x="32" y="290" font-weight="700">Rules-only fallback</text><text x="32" y="302" fill="#5b616b" font-size="9">same word list + checklist</text>
+<rect x="10" y="10" width="280" height="540" rx="12" fill="#eaf0fa" stroke="#2456a6"></rect>
+<text x="24" y="34" font-weight="700" fill="#2456a6" font-size="14">Browser · Next.js client</text>
+<g font-size="12">
+<rect x="24" y="48" width="252" height="40" rx="7" fill="#fff" stroke="#dfe2e7"></rect><text x="34" y="66" font-weight="700">Paste box + sample chips</text><text x="34" y="80" fill="#5b616b" font-size="11">auto-run on paste · length cap</text>
+<rect x="24" y="96" width="252" height="40" rx="7" fill="#fff" stroke="#dfe2e7"></rect><text x="34" y="114" font-weight="700">PII mask</text><text x="34" y="128" fill="#5b616b" font-size="11">phones, emails → [phone] [email]</text>
+<rect x="24" y="144" width="252" height="54" rx="7" fill="#fff" stroke="#0f5e63" stroke-width="1.5"></rect><text x="34" y="162" font-weight="700" fill="#0f5e63">Rules engine (shared code)</text><text x="34" y="176" fill="#5b616b" font-size="11">same lib/engine as the server →</text><text x="34" y="190" fill="#5b616b" font-size="11">instant highlights + Missing, ~0.1 s</text>
+<rect x="24" y="206" width="252" height="54" rx="7" fill="#fff" stroke="#dfe2e7"></rect><text x="34" y="224" font-weight="700">Workspace UI</text><text x="34" y="238" fill="#5b616b" font-size="11">two panes · hover proof · chips · risk</text><text x="34" y="252" fill="#5b616b" font-size="11">meter · undo · phone tabs</text>
+<rect x="24" y="268" width="252" height="40" rx="7" fill="#fff" stroke="#dfe2e7"></rect><text x="34" y="286" font-weight="700">Send panel</text><text x="34" y="300" fill="#5b616b" font-size="11">WhatsApp format · per question · wa.me</text>
+<rect x="24" y="316" width="252" height="40" rx="7" fill="#fff" stroke="#2456a6" stroke-dasharray="4 2"></rect><text x="34" y="334" font-weight="700">Reply box (Pass 2)</text><text x="34" y="348" fill="#5b616b" font-size="11">sends reply + open items to the API</text>
+<rect x="24" y="364" width="252" height="40" rx="7" fill="#fff" stroke="#dfe2e7"></rect><text x="34" y="382" font-weight="700">Local storage</text><text x="34" y="396" fill="#5b616b" font-size="11">last check, log · "Clear all"</text>
+<rect x="24" y="412" width="252" height="40" rx="7" fill="#fff" stroke="#dfe2e7"></rect><text x="34" y="430" font-weight="700">Pre-computed samples</text><text x="34" y="444" fill="#5b616b" font-size="11">3 demo Reviews · instant, 0 tokens</text>
 </g>
-<rect x="22" y="126" width="166" height="44" rx="5" fill="#fff" stroke="#2456a6" stroke-dasharray="4 2"/><text x="32" y="142" font-weight="700" font-size="10">Client reply (Pass 2)</text><text x="32" y="154" fill="#5b616b" font-size="9">same gate re-runs; answers</text><text x="32" y="165" fill="#5b616b" font-size="9">close [TO BE CONFIRMED] items</text>
-
-<!-- server -->
-<rect x="240" y="10" width="290" height="310" rx="8" fill="#fff" stroke="#16181d"/>
-<text x="252" y="30" font-weight="700">API route on Vercel (server)</text>
-<g font-size="10">
-<rect x="252" y="42" width="266" height="30" rx="5" fill="#f5f6f8"/><text x="262" y="61">Rate limit · daily spend cap · no request logging</text>
-<rect x="252" y="80" width="266" height="30" rx="5" fill="#f5f6f8"/><text x="262" y="99">Prompt: request fenced as data + 8–10 examples</text>
-<rect x="252" y="128" width="266" height="152" rx="6" fill="#fff" stroke="#0f5e63" stroke-width="1.5"/>
-<text x="262" y="146" font-weight="700" fill="#0f5e63">Rules engine (plain TypeScript, final say)</text>
-<text x="264" y="166">① Zod: output matches schema, else retry once, drop</text>
-<text x="264" y="184">② Quote matcher: normalised substring + offsets</text>
-<text x="264" y="202">③ Vague-word lexicon (number+unit cancels flag)</text>
-<text x="264" y="220">④ 11-slot checklist diff → Missing</text>
-<text x="264" y="238">⑤ Impact × urgency table → P1 / P2 / P3</text>
-<text x="264" y="256">⑥ Brief + readback builder (Confirmed only)</text>
-<text x="264" y="272" fill="#5b616b" font-size="9">plain text out, never HTML</text>
-<rect x="252" y="288" width="266" height="24" rx="5" fill="#f5f6f8"/><text x="262" y="304" fill="#5b616b">No database · nothing stored server-side</text>
-</g>
-<!-- AI -->
-<rect x="570" y="70" width="100" height="90" rx="8" fill="#fdf1ea" stroke="#c4561c" stroke-width="1.5"/>
-<text x="580" y="90" font-weight="700">Claude API</text><text x="580" y="106" font-size="9" fill="#5b616b">Sonnet 5.5</text><text x="580" y="120" font-size="9" fill="#5b616b">structured outputs</text><text x="580" y="134" font-size="9" fill="#5b616b">returns {claim,</text><text x="580" y="146" font-size="9" fill="#5b616b">category, quote}</text>
-<rect x="570" y="190" width="100" height="70" rx="8" fill="#f5f6f8" stroke="#dfe2e7"/>
-<text x="580" y="208" font-weight="700" font-size="10">Test harness</text><text x="580" y="222" font-size="9" fill="#5b616b">Vitest + accuracy</text><text x="580" y="234" font-size="9" fill="#5b616b">set on every</text><text x="580" y="246" font-size="9" fill="#5b616b">change (CI)</text>
+<!-- api -->
+<rect x="330" y="10" width="380" height="540" rx="12" fill="#fff" stroke="#16181d"></rect>
+<text x="344" y="34" font-weight="700" font-size="14">Server · /api/review on Vercel</text>
+<rect x="344" y="48" width="352" height="34" rx="7" fill="#f5f6f8"></rect><text x="356" y="70">Guards: length cap · Anthropic spend cap · no logging</text>
+<rect x="344" y="90" width="352" height="34" rx="7" fill="#f5f6f8"></rect><text x="356" y="112">Saved results for the 3 demo samples (0 tokens)</text>
+<rect x="344" y="132" width="352" height="150" rx="9" fill="#fdf1ea" stroke="#c4561c" stroke-width="1.5"></rect>
+<text x="356" y="152" font-weight="700" fill="#c4561c">AI layer (lib/ai) · one interface (model swappable)</text>
+<text x="358" y="174">Reading jobs → <tspan font-weight="700">Claude</tspan> (extract items + quotes,</text><text x="358" y="190">   match client replies) · fallback rules-only</text>
+<text x="358" y="212">Questions → <tspan font-weight="700">templates</tspan>: 3 tones × open /</text><text x="358" y="228">   suggested default (no AI needed)</text>
+<text x="358" y="250">Timeout 8 s · Zod check · one retry · prompt cache</text>
+<text x="358" y="268" fill="#5b616b">request sent as fenced data, never as instructions</text>
+<rect x="344" y="294" width="352" height="196" rx="9" fill="#fff" stroke="#0f5e63" stroke-width="1.8"></rect>
+<text x="356" y="314" font-weight="700" fill="#0f5e63">Rules engine (lib/engine) · final say</text>
+<text x="358" y="336">① Zod: AI output in the right shape, else dropped</text>
+<text x="358" y="356">② Quote gate: normalised substring → offsets</text>
+<text x="358" y="376">③ Vague words (number + unit cancels a flag)</text>
+<text x="358" y="396">④ 11-slot checklist → Missing</text>
+<text x="358" y="416">⑤ Impact × urgency → P1 / P2 / P3</text>
+<text x="358" y="436">⑥ Questions (3–5) + readback, Confirmed only</text>
+<text x="358" y="456">⑦ Code facts: amounts, dates, counts word for word</text>
+<text x="358" y="478" fill="#5b616b">output is plain text, never HTML</text>
+<rect x="344" y="500" width="352" height="34" rx="7" fill="#f5f6f8"></rect><text x="356" y="522" fill="#5b616b">No database · keys only in Vercel env vars</text>
+<!-- models -->
+<rect x="760" y="120" width="230" height="78" rx="12" fill="#fdf1ea" stroke="#c4561c" stroke-width="1.5"></rect><text x="774" y="144" font-weight="700" font-size="14">Claude API</text><text x="774" y="164" fill="#5b616b">Sonnet 5.5 (or Haiku 5.5)</text><text x="774" y="182" fill="#5b616b">structured outputs</text>
+<rect x="760" y="214" width="230" height="78" rx="12" fill="#fff" stroke="#8a8f98" stroke-dasharray="5 3"></rect><text x="774" y="238" font-weight="700" font-size="14" fill="#5b616b">Round 3 roadmap</text><text x="774" y="258" fill="#5b616b">AI wording polish,</text><text x="774" y="276" fill="#5b616b">voice-note upload</text>
+<rect x="760" y="356" width="230" height="92" rx="12" fill="#f5f6f8" stroke="#dfe2e7"></rect><text x="774" y="380" font-weight="700" font-size="14">Test harness (CI)</text><text x="774" y="400" fill="#5b616b">Vitest: matcher, words,</text><text x="774" y="418" fill="#5b616b">checklist, priority · trap test</text><text x="774" y="436" fill="#5b616b">accuracy on 23 posts</text>
+<rect x="760" y="462" width="230" height="70" rx="12" fill="#f5f6f8" stroke="#dfe2e7"></rect><text x="774" y="486" font-weight="700" font-size="14">Vercel</text><text x="774" y="506" fill="#5b616b">hosting · env vars · logs</text><text x="774" y="522" fill="#5b616b">(no request text)</text>
 <!-- arrows -->
-<path d="M188 101 H250" stroke="#5b616b" marker-end="url(#a2)"/><text x="200" y="95" font-size="9" fill="#5b616b">masked text</text>
-<path d="M518 95 H568" stroke="#5b616b" marker-end="url(#a2)"/>
-<path d="M568 140 H540 V160 H520" fill="none" stroke="#5b616b" marker-end="url(#a2)"/><text x="534" y="134" font-size="9" fill="#5b616b">JSON</text>
-<path d="M252 220 H200" stroke="#5b616b" marker-end="url(#a2)"/><text x="203" y="214" font-size="9" fill="#5b616b">checked brief</text>
-<path d="M570 225 H520" stroke="#8a8f98" stroke-dasharray="3 2" marker-end="url(#a2)"/>
-<path d="M188 148 H250" fill="none" stroke="#2456a6" stroke-dasharray="4 2" marker-end="url(#a2)"/><text x="10" y="342" font-size="9" fill="#5b616b">BriefReady architecture: the AI only proposes; the rules engine checks every quote and sets every label. Dashed blue = client-reply loop.</text></svg>
+<path d="M276 116H342" stroke="#5b616b" marker-end="url(#a)"></path><text x="282" y="108" fill="#5b616b" font-size="11">masked text</text>
+<path d="M276 336H300V128H342" fill="none" stroke="#2456a6" stroke-dasharray="4 2" marker-end="url(#ab)"></path><text x="304" y="300" fill="#2456a6" font-size="11">reply</text>
+<path d="M696 170H758" stroke="#c4561c" marker-end="url(#ao)"></path>
+
+<path d="M760 190H732V336H698" fill="none" stroke="#5b616b" marker-end="url(#a)"></path><text x="738" y="322" fill="#5b616b" font-size="11">JSON</text>
+<path d="M344 480H292" stroke="#5b616b" marker-end="url(#a)"></path><text x="296" y="474" fill="#5b616b" font-size="10.5">checked</text><text x="296" y="498" fill="#5b616b" font-size="10.5">Review</text>
+<path d="M758 402H700" stroke="#8a8f98" stroke-dasharray="3 2" marker-end="url(#a)"></path>
+
+</svg>
