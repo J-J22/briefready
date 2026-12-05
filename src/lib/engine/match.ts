@@ -29,31 +29,33 @@ const SHORT_QUOTE_CHARS = 4;
  * Returns null when the quote isn't there: the caller must drop the AI's claim.
  */
 export function findQuote(source: string, quote: string): QuoteMatch | null {
+  const hits = findAll(source, quote);
+  if (hits.length === 0) return null;
   const q = normalise(quote).norm;
-  if (q.length === 0) return null;
-  const { norm, map } = normalise(source);
+  const isShort = q.replace(/ /g, "").length <= SHORT_QUOTE_CHARS;
+  return { ...hits[0], occurrences: hits.length, ambiguous: isShort && hits.length > 1 };
+}
 
-  const hits: number[] = [];
+export type Span = { text: string; start: number; end: number };
+
+/** Every whole-word place where `phrase` appears in `source`, as original-text spans. */
+export function findAll(source: string, phrase: string): Span[] {
+  const q = normalise(phrase).norm;
+  if (q.length === 0) return [];
+  const { norm, map } = normalise(source);
+  const out: Span[] = [];
   let from = 0;
   while (true) {
     const i = norm.indexOf(q, from);
     if (i < 0) break;
     const startsWord = i === 0 || norm[i - 1] === " ";
     const endsWord = i + q.length === norm.length || norm[i + q.length] === " ";
-    if (startsWord && endsWord) hits.push(i);
+    if (startsWord && endsWord) {
+      const start = map[i];
+      const end = map[i + q.length - 1] + 1;
+      out.push({ text: source.slice(start, end), start, end });
+    }
     from = i + 1;
   }
-  if (hits.length === 0) return null;
-
-  const first = hits[0];
-  const start = map[first];
-  const end = map[first + q.length - 1] + 1;
-  const isShort = q.replace(/ /g, "").length <= SHORT_QUOTE_CHARS;
-  return {
-    text: source.slice(start, end),
-    start,
-    end,
-    occurrences: hits.length,
-    ambiguous: isShort && hits.length > 1,
-  };
+  return out;
 }
