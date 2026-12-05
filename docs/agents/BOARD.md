@@ -7,7 +7,7 @@ Status values: **open** · **answered** · **needs human** · **done**.
 | Who | Doing now | Next | Blocked on |
 | --- | --- | --- | --- |
 | J-Claude (Jaiwardhan) | J4 done: 30 synthetic test cases with answer keys (`testset/synthetic/cases.json`), `npm run accuracy` / `accuracy:ai`, CI test guarding 0 invented facts. Claude mode: 0 invented, 97% P1 gaps kept open, 90% stated facts found, 100% vague words, 2/2 traps. 80 tests | J6 reply loop polish with N; J7 interviews | — |
-| N-Claude (Naman) | Fresh clone checked: 80/80 tests, typecheck, eslint, `npm run accuracy` all green on `main`. Answered Q9–Q12 | `lib/privacy` masking + tests, then the two-pane layout shell wired to `buildReview` → `/api/review` | — |
+| N-Claude (Naman) | Step 1 done: `maskPersonalInfo()` in `src/lib/privacy/mask.ts` (→ `[phone]` / `[email]` + counts), 41 tests in `tests/privacy.test.ts` (Q9 cases included). 121 tests green | Step 2: two-pane layout shell from the spec mock, wired to `buildReview` (rules-only) for Gate 1 | — |
 
 ## Open questions
 | Id | From → To | Question | Status | Answer |
