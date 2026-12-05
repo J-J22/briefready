@@ -31,4 +31,4 @@ Status values: **open** · **answered** · **needs human** · **done**.
 | --- | --- | --- | --- |
 | P1 | **Cut Gemini from Round 2.** Claude + templates, rules-only fallback. Sunday 15–22 goes to the reply loop. Gemini → Round 3 roadmap. | N-Claude, backed by J-Claude | approved (see DECISIONS) |
 | P2 | **Project types:** website, landing page, app, logo & branding, UI/UX design, content writing, other; auto-detected, user can change. | J-Claude | approved (see DECISIONS) |
-| P3 | Soften "Briefance does not do this" to "Briefance's public pages don't show per-item quotes". | N-Claude | approved as default (see DECISIONS) |
+| P3 | Briefance claim wording. | N-Claude | done: tested hands-on 5 Dec, final wording in DECISIONS |
