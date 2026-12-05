@@ -218,7 +218,10 @@
   html {
     scroll-behavior: auto;
   }
-  .animate-marquee,
+  /* The examples still glide, but slowly, and the Pause button next to them stops them. */
+  .marquee {
+    animation-duration: 110s;
+  }
   .animate-shimmer,
   .animate-sheen,
   .animate-pulse-dot {

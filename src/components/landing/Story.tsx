@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView } from "motion/react";
-import { Code2, HelpCircle, MessageCircle, RotateCw, SearchX, ShieldCheck, BadgeCheck, Check } from "lucide-react";
+import { Code2, HelpCircle, Pause, Play, MessageCircle, RotateCw, SearchX, ShieldCheck, BadgeCheck, Check } from "lucide-react";
 import { SLOT_BY_ID } from "@/lib/engine/slots";
 import { CopyButton, Eyebrow, Label, Num, Provenance, Reveal, StatusChip } from "../parts";
 import { SlideCard } from "./SlideCard";
@@ -55,17 +55,35 @@ function Pill({ q }: { q: [string, string, string] }) {
   );
 }
 
+/** The vague phrases glide past on their own. Hover pauses them; the button stops them for good. */
 export function Marquee() {
+  const [paused, setPaused] = useState(false);
+  const half = (hidden: boolean) => (
+    <div className="flex flex-none gap-3 pr-3" aria-hidden={hidden || undefined}>
+      {VAGUE.map((q) => <Pill key={q.join("")} q={q} />)}
+    </div>
+  );
   return (
     <section aria-label="Vague words from client messages" className="on-dark border-t border-white/10 bg-night2">
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 py-6 sm:px-8 md:flex-row md:items-center md:gap-7">
-        <span className="flex-none pr-2 text-[18px] font-semibold leading-6 text-white">Sound familiar?</span>
+        <div className="flex flex-none items-center justify-between gap-3">
+          <span className="pr-2 text-[18px] font-semibold leading-6 text-white">Sound familiar?</span>
+          <button
+            type="button"
+            onClick={() => setPaused((v) => !v)}
+            aria-label={paused ? "Play the moving examples" : "Pause the moving examples"}
+            className="grid size-9 place-items-center rounded-full border border-white/15 text-haze2 transition-colors hover:border-white/30 hover:text-white"
+          >
+            {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
+          </button>
+        </div>
         <div className="mq-mask group min-w-0 flex-1 overflow-hidden">
-          <div className="flex w-max animate-marquee gap-3 group-hover:[animation-play-state:paused]">
-            {VAGUE.map((q) => <Pill key={q.join("")} q={q} />)}
-            <span aria-hidden="true" className="contents">
-              {VAGUE.map((q) => <Pill key={`b${q.join("")}`} q={q} />)}
-            </span>
+          <div
+            className="marquee flex w-max animate-marquee group-hover:[animation-play-state:paused]"
+            style={paused ? { animationPlayState: "paused" } : undefined}
+          >
+            {half(false)}
+            {half(true)}
           </div>
         </div>
       </div>
