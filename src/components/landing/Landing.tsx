@@ -1,0 +1,40 @@
+"use client";
+
+// The one page: the story of the product with the real checker running inside it.
+
+import { useState } from "react";
+import { MotionConfig } from "motion/react";
+import { CheckProvider } from "../check/CheckProvider";
+import { FullBrief } from "../widget/FullBrief";
+import { Nav } from "./Nav";
+import { Hero } from "./Hero";
+import { How, Marquee, Problem, Proof } from "./Story";
+import { BeforeAfter, Features } from "./Features";
+import { Cta, Faq, Footer, Privacy } from "./Closing";
+
+export function Landing() {
+  const [full, setFull] = useState(false);
+  const open = () => setFull(true);
+  return (
+    // Reduced motion: movement is switched off, fades stay (Motion's "user" setting).
+    <MotionConfig reducedMotion="user">
+      <CheckProvider>
+        <Nav />
+        <main>
+          <Hero onExpand={open} />
+          <Marquee />
+          <Problem />
+          <How />
+          <Proof />
+          <Features />
+          <BeforeAfter />
+          <Privacy />
+          <Faq />
+          <Cta onOpen={open} />
+        </main>
+        <Footer />
+        <FullBrief open={full} onOpenChange={setFull} />
+      </CheckProvider>
+    </MotionConfig>
+  );
+}

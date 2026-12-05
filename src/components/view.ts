@@ -122,6 +122,8 @@ export function briefGroups(review: Review): BriefGroup[] {
 export type RiskView = {
   level: Review["risk"]["level"];
   text: string;
+  badge: string; // "High risk" · "Almost there" · "Ready to quote"
+  detail: string; // "5 to ask before quoting" · "2 to ask before starting" · "Every key decision is settled"
   settled: number;
   total: number;
   percent: number; // bar width, never below 6 so the bar is always visible
@@ -137,7 +139,43 @@ export function riskView(review: Review): RiskView {
     level === "high" ? `High risk: ${p1Open} to ask before quoting`
     : level === "medium" ? `Almost there: ${p2} to ask before starting`
     : "Ready to quote";
-  return { level, text, settled, total, percent: Math.max(6, Math.round((settled / (total || 1)) * 100)) };
+  const [badge, detail] =
+    level === "high" ? ["High risk", `${p1Open} to ask before quoting`]
+    : level === "medium" ? ["Almost there", `${p2} to ask before starting`]
+    : ["Ready to quote", "Every key decision is settled"];
+  return { level, text, badge, detail, settled, total, percent: Math.max(6, Math.round((settled / (total || 1)) * 100)) };
+}
+
+/** One small block per decision, in checklist order, for the segmented readiness bar. */
+export type SlotCell = { slot: SlotId; name: string; kind: "client" | "reply" | "user" | "unclear" | "missing" };
+
+export function slotCells(review: Review): SlotCell[] {
+  return review.items
+    .filter((i) => i.slot)
+    .map((i) => ({
+      slot: i.slot as SlotId,
+      name: slotFor(review.projectType, i.slot as SlotId).name,
+      kind: i.label === "missing" ? "missing"
+        : i.label === "unclear" ? "unclear"
+        : i.by === "user" ? "user"
+        : i.quote?.source === "reply" ? "reply"
+        : "client",
+    }));
+}
+
+/** Numbers the highlighted quotes in the client's message in reading order (1, 2, 3…), so a brief
+ *  line can point at its words with the same small number. */
+export function markNumbers(review: Review): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const s of segments(review)) if (s.kind !== "plain" && !out.has(s.itemId)) out.set(s.itemId, out.size + 1);
+  return out;
+}
+
+/** "\"modern\": no testable meaning" → { word: "modern", reason: "no testable meaning" }. */
+export function whyParts(why?: string): { word: string; reason: string } | null {
+  if (!why) return null;
+  const m = /^"([^"]+)":\s*(.*)$/.exec(why);
+  return m ? { word: m[1], reason: m[2] } : { word: "", reason: why };
 }
 
 export function projectTypeLabel(review: Review): string {
@@ -146,7 +184,9 @@ export function projectTypeLabel(review: Review): string {
 
 /** The sample cards under the paste box, in SAVED_SAMPLES order (lib/ai/samples.ts), so the server
  *  can answer them from its saved results. */
-export const SAMPLE_LABELS = ["Website, vague brief", "Hinglish cafe request", "Logo with a budget"];
+export const SAMPLE_LABELS = ["One-liner", "Hinglish cafe", "Logo request"];
+/** The order the examples are offered in (the Hinglish one first: it shows the most). */
+export const SAMPLE_ORDER = [1, 0, 2];
 
 // ---------------------------------------------------------------- the freelancer's choices
 

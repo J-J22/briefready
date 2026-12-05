@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, applyChoices, briefGroups, riskView, segments, whatsappRuns } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, markNumbers, riskView, segments, slotCells, whatsappRuns, whyParts } from "@/components/view";
 import { saveRecent } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
@@ -182,5 +182,41 @@ describe("saveRecent (recent checks on this device)", () => {
   it("doesn't keep two entries for the same message", () => {
     const list = saveRecent([check("a", "same text")], check("b", "same text"));
     expect(list.map((c) => c.id)).toEqual(["b"]);
+  });
+});
+
+describe("widget helpers", () => {
+  const cafe = withAi(SAVED_SAMPLES[1]);
+
+  it("numbers highlighted quotes in reading order", () => {
+    const nums = markNumbers(cafe);
+    const order = segments(cafe).flatMap((s) => (s.kind === "plain" ? [] : [s.itemId]));
+    expect([...nums.keys()]).toEqual(order);
+    expect([...nums.values()]).toEqual(order.map((_, i) => i + 1));
+  });
+
+  it("gives one readiness block per decision, coloured by where its answer came from", () => {
+    const cells = slotCells(cafe);
+    expect(cells).toHaveLength(cafe.items.filter((i) => i.slot).length);
+    expect(cells.find((c) => c.slot === "budget")?.kind).toBe("client");
+    expect(cells.find((c) => c.slot === "scope")?.kind).toBe("missing");
+    const answered = applyAnswer(cafe, cafe.items.find((i) => i.slot === "scope")!.id, "No SEO");
+    expect(slotCells(answered).find((c) => c.slot === "scope")?.kind).toBe("user");
+    const replied = applyReply(cafe, SAVED_SAMPLES[1].replyItems!.reply, SAVED_SAMPLES[1].replyItems!.items);
+    expect(slotCells(replied).find((c) => c.slot === "revisions")?.kind).toBe("reply");
+  });
+
+  it("splits the reason a word is vague", () => {
+    expect(whyParts('"modern": no testable meaning')).toEqual({ word: "modern", reason: "no testable meaning" });
+    expect(whyParts("no date given")).toEqual({ word: "", reason: "no date given" });
+    expect(whyParts(undefined)).toBeNull();
+  });
+
+  it("puts the readiness in a short badge and a detail line", () => {
+    expect(riskView(cafe)).toMatchObject({ badge: "High risk", detail: "5 to ask before quoting" });
+  });
+
+  it("offers each example exactly once", () => {
+    expect([...SAMPLE_ORDER].sort()).toEqual(SAVED_SAMPLES.map((_, i) => i));
   });
 });

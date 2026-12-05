@@ -1,0 +1,909 @@
+"use client";
+
+// The pages that slide in inside the live widget (and the full window).
+
+import { useMemo, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronDown, ChevronRight, CircleCheckBig, ExternalLink,
+  Loader2, MessageSquareReply, MoreHorizontal, Pencil, SearchX, ShieldCheck, Sparkles, Undo2, Zap,
+} from "lucide-react";
+import type { ProjectType, QuestionStyle, Review, SlotId, Tone } from "@/lib/types";
+import { buildReadback, type ReadbackFormat } from "@/lib/engine/readback";
+import { openDecisions } from "@/lib/engine/review";
+import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
+import { PLAIN_PRIORITY } from "@/lib/engine/slots";
+import { SAVED_SAMPLES } from "@/lib/ai/samples";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
+  DropdownMenuRadioItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { AiState } from "../check/CheckProvider";
+import { CopyButton, CopyIcon, Label, Num, Provenance, Segmented, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
+import { notIncludedStore, prefsStore } from "../storage";
+import { briefGroups, briefLine, riskView, slotCells, whatsappRuns, whyParts, type BriefLine } from "../view";
+import { around } from "./Message";
+
+export type WPage =
+  | { name: "overview" }
+  | { name: "line"; id: string }
+  | { name: "all" }
+  | { name: "questions" }
+  | { name: "preview" }
+  | { name: "reply" };
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+// ---------------------------------------------------------------- small pieces
+
+export function AiPill({ ai }: { ai: AiState }) {
+  const map: Record<Exclude<AiState, "empty">, { text: string; cls: string; icon: ReactNode }> = {
+    reading: { text: "Claude is reading…", cls: "bg-soft2 text-body", icon: <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> },
+    live: { text: "Checked with Claude", cls: "bg-okb text-ok", icon: <BadgeCheck className="size-3.5" /> },
+    saved: { text: "Saved example", cls: "bg-soft2 text-body", icon: <Sparkles className="size-3.5" /> },
+    off: { text: "Quick check", cls: "bg-soft2 text-body", icon: <Zap className="size-3.5" /> },
+    failed: { text: "Quick check", cls: "bg-soft2 text-body", icon: <Zap className="size-3.5" /> },
+  };
+  if (ai === "empty") return null;
+  const s = map[ai];
+  return (
+    <span className="relative inline-grid">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={s.text}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.2 }}
+          className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium ${s.cls}`}
+          aria-live="polite"
+        >
+          {s.icon}
+          {s.text}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+export function TypeMenu({ review, onType }: { review: Review; onType: (t: ProjectType) => void }) {
+  const label = PROJECT_TYPES[review.projectType].label;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Project type: ${label}. Change`}
+          className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[10px] border border-line2 bg-white pl-3 pr-2.5 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+        >
+          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-mute">Type</span>
+          {label}
+          <ChevronDown className="size-4 text-mute" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>What kind of project?</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={review.projectType} onValueChange={(v) => onType(v as ProjectType)}>
+          {(Object.keys(PROJECT_TYPES) as ProjectType[]).map((t) => (
+            <DropdownMenuRadioItem key={t} value={t}>{PROJECT_TYPES[t].label}</DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** A number that rolls when it changes. */
+function Roll({ value }: { value: number }) {
+  return (
+    <span className="relative inline-grid overflow-hidden tabular-nums align-bottom">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={value}
+          initial={{ y: "100%", opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: "-100%", opacity: 0 }}
+          transition={{ duration: 0.3, ease: EASE }}
+        >
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+const CELL: Record<ReturnType<typeof slotCells>[number]["kind"], string> = {
+  client: "bg-okbar", reply: "bg-repbar", user: "bg-youbar", unclear: "bg-unbar", missing: "bg-soft2",
+};
+
+/** "High risk · 4 to ask before quoting · 3 of 11 settled" and one block per decision. */
+export function RiskBlock({ review, onOpen, big = false }: { review: Review; onOpen?: () => void; big?: boolean }) {
+  const v = riskView(review);
+  const cells = slotCells(review);
+  const badge =
+    v.level === "ready" ? { cls: "bg-ok text-white", Icon: CircleCheckBig }
+    : v.level === "medium" ? { cls: "bg-unb text-un", Icon: AlertTriangle }
+    : { cls: "bg-unb text-un", Icon: AlertTriangle };
+  const Body = onOpen ? motion.button : motion.div;
+  return (
+    <Body
+      {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": `${v.text}. ${v.settled} of ${v.total} settled. See all decisions` } : {})}
+      className={`group flex w-full flex-col gap-2.5 border-y border-line bg-soft px-[18px] py-3 text-left ${onOpen ? "transition-colors hover:bg-[#f3f5f8]" : ""}`}
+    >
+      <div className="flex w-full flex-wrap items-center gap-2">
+        <span className="relative inline-grid">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={v.badge}
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={{ type: "spring", stiffness: 420, damping: 26 }}
+              className={`inline-flex h-[26px] flex-none items-center gap-1.5 whitespace-nowrap rounded-[7px] pl-2 pr-2.5 text-[13px] font-semibold ${badge.cls}`}
+            >
+              <badge.Icon className="size-[15px]" aria-hidden="true" />
+              {v.badge}
+            </motion.span>
+          </AnimatePresence>
+        </span>
+        <span className={`font-semibold text-ink ${big ? "text-[16px]" : "text-[15px]"}`} aria-live="polite">{v.detail}</span>
+        <span className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-mute">
+          <Roll value={v.settled} /> of {v.total} settled
+          {onOpen && <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
+        </span>
+      </div>
+      <div className="grid w-full gap-[3px]" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }} aria-hidden="true">
+        {cells.map((c, i) => (
+          <motion.span
+            key={c.slot}
+            title={c.name}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.4, delay: 0.05 + i * 0.035, ease: EASE }}
+            className={`block origin-left rounded-[3px] transition-colors duration-500 ${big ? "h-2" : "h-1.5"} ${CELL[c.kind]}`}
+          />
+        ))}
+      </div>
+    </Body>
+  );
+}
+
+export function lineName(l: BriefLine): string {
+  if (l.name) return l.name;
+  return l.item.label === "confirmed" ? "The project" : `“${l.item.quote?.text ?? l.item.claim}”`;
+}
+
+/** What a line says under its name. */
+export function LineText({ l, n, big = false }: { l: BriefLine; n?: number; big?: boolean }) {
+  const kind = kindOf(l);
+  if (kind === "confirmed" || kind === "reply") {
+    const q = l.item.quote?.text ?? l.text;
+    return (
+      <span className={`min-w-0 font-serif italic text-ink ${big ? "text-[18px] leading-[28px]" : "text-[16px] leading-[22px]"}`}>
+        <span className="whitespace-nowrap">
+          <span className={`hx whitespace-normal ${kind === "reply" ? "hx-r" : "hx-c"}`}>“{q}”</span>
+          {n && kind === "confirmed" ? <Num n={n} kind="confirmed" /> : null}
+        </span>
+      </span>
+    );
+  }
+  if (kind === "user") {
+    return <span className="text-[15px] leading-[22px] text-body">You set: <strong className="font-semibold text-you">{l.item.claim}</strong></span>;
+  }
+  if (kind === "unclear") {
+    const w = whyParts(l.item.why);
+    return (
+      <span className="text-[15px] leading-[22px] text-body">
+        {w?.word ? <><strong className="font-semibold text-un">{w.word}</strong>: {w.reason}</> : w?.reason ?? "Needs a clearer answer"}
+      </span>
+    );
+  }
+  return <span className="text-[15px] leading-[22px] text-mute">Not mentioned</span>;
+}
+
+/** One tappable brief line. */
+export function LineRow({
+  l, n, onOpen, active, onActive, first = false,
+}: { l: BriefLine; n?: number; onOpen: () => void; active?: boolean; onActive?: (id: string | null) => void; first?: boolean }) {
+  return (
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, x: -8 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 8 }}
+      transition={{ duration: 0.3, ease: EASE }}
+      className={first ? "" : "border-t border-line"}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        onMouseEnter={() => onActive?.(l.item.id)}
+        onMouseLeave={() => onActive?.(null)}
+        className={`group grid w-full grid-cols-[112px_minmax(0,1fr)_16px] items-center gap-3 rounded-lg py-2 text-left transition-colors max-[420px]:grid-cols-[minmax(0,1fr)_16px] ${
+          active ? "bg-soft" : "hover:bg-soft"
+        }`}
+      >
+        <span className="max-[420px]:col-span-2"><StatusChip kind={kindOf(l)} size="sm" /></span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[15px] font-semibold leading-[22px] text-ink">{lineName(l)}</span>
+          <LineText l={l} n={n} />
+        </span>
+        <ChevronRight className="size-4 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
+    </motion.li>
+  );
+}
+
+function Checked({ review }: { review: Review }) {
+  const n = review.dropped.length;
+  return n > 0 ? (
+    <div className="flex items-start gap-2 rounded-[10px] border border-line bg-soft px-3 py-[9px] text-[13px] font-medium leading-[18px] text-body">
+      <SearchX className="mt-px size-4 flex-none" aria-hidden="true" />
+      <span>
+        {n} AI claim{n > 1 ? "s" : ""} dropped: {review.dropped.map((d) => `“${d.quote}”`).join(", ")} {n > 1 ? "aren’t" : "isn’t"} in the message
+      </span>
+    </div>
+  ) : (
+    <div className="flex items-center gap-2 rounded-[10px] border border-[#abefc6] bg-okb px-3 py-[9px] text-[13px] font-medium leading-[18px] text-ok">
+      <ShieldCheck className="size-4 flex-none" aria-hidden="true" />
+      <span>Every line checked against the message</span>
+    </div>
+  );
+}
+
+function QuickBanner({ ai }: { ai: AiState }) {
+  if (ai !== "off" && ai !== "failed") return null;
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: "auto" }}
+      className="flex items-start gap-2 rounded-[10px] border border-line bg-white px-3 py-[9px] text-[13px] leading-[18px] text-body"
+    >
+      <Zap className="mt-px size-4 flex-none text-mute" aria-hidden="true" />
+      <span>
+        <strong className="font-semibold text-ink">Quick check mode.</strong>{" "}
+        {ai === "failed" ? "Claude didn’t answer in time, so" : "The AI is off right now, so"} built-in rules did this check. Every line still quotes the message.
+      </span>
+    </motion.div>
+  );
+}
+
+function linesFor(review: Review): BriefLine[] {
+  const said = review.items.filter((i) => i.label === "confirmed" && i.slot);
+  const vague = review.items.filter((i) => i.label === "unclear");
+  const missing = openDecisions(review.items).filter((i) => i.label === "missing");
+  const project = review.items.filter((i) => i.label === "confirmed" && !i.slot);
+  return [...said, ...vague, ...missing, ...project].map((i) => briefLine(review, i));
+}
+
+// ---------------------------------------------------------------- pages
+
+type Ctx = {
+  review: Review;
+  ai: AiState;
+  nums: Map<string, number>;
+  active: string | null;
+  setActive: (id: string | null) => void;
+  push: (p: WPage) => void;
+  back: () => void;
+  answer: (slot: SlotId, value: string, name: string) => void;
+  unanswer: (slot: SlotId) => void;
+  tick: (slot: SlotId, on: boolean) => void;
+  sendReply: (t: string) => Promise<void>;
+  replying: boolean;
+  lastReply: { closed: string[] } | null;
+  sample: number | null;
+};
+
+export type PageCtx = Ctx;
+
+/** The widget's home page: progress, the key lines, the top questions, Copy. */
+export function OverviewPage({ c, full = false, top }: { c: Ctx; full?: boolean; top?: ReactNode }) {
+  const { review } = c;
+  const lines = useMemo(() => linesFor(review), [review]);
+  const shown = full ? lines : lines.slice(0, 3);
+  const { tone, style } = prefsStore.use();
+  const qs = review.questions.filter((q) => q.included);
+  return (
+    <div className="flex flex-col">
+      {top}
+      <RiskBlock review={review} onOpen={() => c.push({ name: "all" })} big={full} />
+
+      <div className="px-[18px] pt-1">
+        {full ? (
+          <AllGroups c={c} />
+        ) : (
+          <ul className="m-0 list-none p-0">
+            <AnimatePresence initial={false}>
+              {shown.map((l, i) => (
+                <LineRow
+                  key={l.item.id}
+                  l={l}
+                  n={c.nums.get(l.item.id)}
+                  first={i === 0}
+                  active={c.active === l.item.id}
+                  onActive={c.setActive}
+                  onOpen={() => c.push({ name: "line", id: l.item.id })}
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+        {!full && lines.length > shown.length && (
+          <button
+            type="button"
+            onClick={() => c.push({ name: "all" })}
+            className="group mb-1 flex w-full items-center justify-between border-t border-line py-2.5 text-[14px] font-semibold text-ink"
+          >
+            See all {lines.length} points
+            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-mute">
+              {openDecisions(review.items).length} open
+              <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </span>
+          </button>
+        )}
+      </div>
+
+      <div className="mx-[18px] mt-0.5 flex flex-col gap-2">
+        <QuickBanner ai={c.ai} />
+        <Checked review={review} />
+      </div>
+
+      <div className="px-[18px] pt-3">
+        <button type="button" onClick={() => c.push({ name: "questions" })} className="group flex w-full items-center justify-between pb-0.5">
+          <Label>Questions to send</Label>
+          <span className="inline-flex items-center gap-1 text-[13px] font-medium text-mute group-hover:text-ink">
+            {qs.length > 0 ? `All ${qs.length}` : "Edit"}
+            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        </button>
+        {qs.length === 0 ? (
+          <p className="py-2 text-[15px] text-body">Nothing left to ask. Send the summary to confirm.</p>
+        ) : (
+          <ol className="m-0 list-none p-0">
+            <AnimatePresence initial={false} mode="popLayout">
+              {qs.slice(0, full ? 5 : 2).map((q, i) => (
+                <motion.li
+                  key={`${q.slot}:${tone}:${style}`}
+                  layout="position"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25, delay: i * 0.04 }}
+                  className={`flex items-start gap-2.5 py-2 ${i ? "border-t border-line" : ""}`}
+                >
+                  <span className="w-3.5 flex-none font-mono text-[12px] font-semibold leading-5 text-mute">{i + 1}</span>
+                  <span className="text-[15px] leading-[22px] text-ink">{q.text[tone][style]}</span>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ol>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => c.push({ name: "reply" })}
+        className="group mx-[18px] mt-2 flex items-center gap-2.5 rounded-[10px] border border-dashed border-line2 px-3 py-2.5 text-left transition-colors hover:border-repline hover:bg-[#f5f9ff]"
+      >
+        <MessageSquareReply className="size-[18px] flex-none text-rep" aria-hidden="true" />
+        <span className="flex-1 text-[14px] leading-5 text-body">
+          <strong className="font-semibold text-ink">Client replied?</strong> Paste it and gaps close themselves.
+        </span>
+        <ChevronRight className="size-4 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/** The bottom bar on the home page: language switch and Copy. */
+export function SendBar({ review, right }: { review: Review; right?: ReactNode }) {
+  const prefs = prefsStore.use();
+  const custom = notIncludedStore.use()[review.projectType];
+  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, format: "whatsapp" });
+  const lang = prefs.tone === "hinglish" ? "hinglish" : "english";
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2.5 border-t border-line px-[18px] pb-4 pt-3">
+      <Segmented
+        label="Reply language"
+        value={lang}
+        options={[{ value: "english", label: "English" }, { value: "hinglish", label: "Hinglish" }]}
+        onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "whatsapp" }))}
+      />
+      <span className="flex-1" />
+      {right}
+      <CopyButton text={text} />
+    </div>
+  );
+}
+
+/** Every point, grouped by what to do next. */
+function AllGroups({ c }: { c: Ctx }) {
+  const groups = briefGroups(c.review);
+  return (
+    <div className="flex flex-col">
+      {groups.map((g, gi) => (
+        <section key={g.title} className="pt-3">
+          <h4 className="m-0 flex items-center justify-between pb-1">
+            <Label>{g.title}</Label>
+            <span className="font-mono text-[12px] text-mute">{g.lines.length}</span>
+          </h4>
+          <ul className="m-0 list-none p-0">
+            <AnimatePresence initial={false}>
+              {g.lines.map((l, li) => (
+                <LineRow
+                  key={l.item.id}
+                  l={l}
+                  n={c.nums.get(l.item.id)}
+                  first={gi === 0 && li === 0}
+                  active={c.active === l.item.id}
+                  onActive={c.setActive}
+                  onOpen={() => c.push({ name: "line", id: l.item.id })}
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function AllPage({ c }: { c: Ctx }) {
+  return (
+    <div className="px-[18px] pb-4">
+      <AllGroups c={c} />
+    </div>
+  );
+}
+
+/** One point in detail: its proof, why it is open, and a one-tap answer. */
+export function LinePage({ c, id }: { c: Ctx; id: string }) {
+  const { review } = c;
+  const item = review.items.find((i) => i.id === id);
+  const prefs = prefsStore.use();
+  const [other, setOther] = useState("");
+  const [typing, setTyping] = useState(false);
+  if (!item) {
+    return <p className="px-[18px] py-6 text-[15px] text-body">This point changed with the message. Go back to see the latest brief.</p>;
+  }
+  const l = briefLine(review, item);
+  const kind = kindOf(l);
+  const slot = item.slot ? slotFor(review.projectType, item.slot) : null;
+  const open = openDecisions(review.items);
+  const next = open.find((i) => i.id !== item.id && open.indexOf(i) > open.findIndex((x) => x.id === item.id)) ?? open.find((i) => i.id !== item.id);
+  const source = item.quote?.source === "reply" ? review.replies[item.quote.reply ?? 0] ?? "" : review.request;
+  const ctx = item.quote && item.quote.start >= 0 ? around(source, item.quote.start, item.quote.end) : null;
+  const question = slot?.question[prefs.tone][prefs.style];
+
+  const doAnswer = (v: string) => {
+    if (!item.slot || !v.trim()) return;
+    c.answer(item.slot, v.trim(), slot?.name ?? "Answer");
+    setOther("");
+    setTyping(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-4 px-[18px] pb-5 pt-4">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <StatusChip kind={kind} />
+        <h4 className="m-0 text-[19px] font-semibold tracking-[-0.01em] text-ink">{lineName(l)}</h4>
+        {item.priority && (
+          <span className="ml-auto rounded-full bg-soft2 px-2.5 py-1 text-[12.5px] font-medium text-body">{PLAIN_PRIORITY[item.priority]}</span>
+        )}
+      </div>
+
+      {/* Proof */}
+      <div className="rounded-xl border border-line bg-soft p-3.5">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <Label>{kind === "missing" ? "In the message" : kind === "user" ? "Your answer" : item.quote?.source === "reply" ? "Proof, from the reply" : "Proof"}</Label>
+          <Provenance by={item.by} text={l.provenance} />
+        </div>
+        {ctx ? (
+          <p className="m-0 font-serif text-[18px] leading-[29px] text-body">
+            {ctx.before}
+            <motion.mark
+              initial={{ backgroundSize: "0% 100%, 0% 2px" }}
+              animate={{ backgroundSize: "100% 100%, 100% 2px" }}
+              transition={{ duration: 0.6, delay: 0.25, ease: EASE }}
+              className={`hx text-ink ${kind === "unclear" ? "hx-u" : kind === "reply" ? "hx-r" : "hx-c"}`}
+            >
+              {ctx.hit}
+            </motion.mark>
+            {ctx.after}
+          </p>
+        ) : kind === "user" ? (
+          <p className="m-0 text-[16px] text-ink">
+            <strong className="font-semibold text-you">{item.claim}</strong>
+            <span className="text-body"> · sent as your assumption, so the client can correct it.</span>
+          </p>
+        ) : (
+          <p className="m-0 text-[15px] text-body">The client didn’t mention this. Nothing was guessed.</p>
+        )}
+        {kind === "unclear" && item.why && (
+          <p className="m-0 mt-2 text-[14px] text-body">
+            <LineText l={l} /> {slot ? <>· decide <strong className="font-medium text-ink">{slot.desc}</strong></> : null}
+          </p>
+        )}
+        {kind === "missing" && slot && <p className="m-0 mt-1.5 text-[14px] text-body">Still to decide: <strong className="font-medium text-ink">{slot.desc}</strong>.</p>}
+      </div>
+
+      {/* Answer it */}
+      {l.open && item.slot && slot && (
+        <div className="flex flex-col gap-2.5">
+          <Label>Settle it yourself</Label>
+          <div className="flex flex-wrap gap-2">
+            {slot.options.map((o, i) => (
+              <motion.button
+                key={o}
+                type="button"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 + i * 0.05 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={() => doAnswer(o)}
+                className="inline-flex min-h-10 items-center rounded-full border border-line2 bg-white px-4 text-[14px] font-medium text-ink shadow-xs transition-colors hover:border-ink hover:bg-soft"
+              >
+                {o}
+              </motion.button>
+            ))}
+            {!typing && (
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 + slot.options.length * 0.05 }}
+                onClick={() => setTyping(true)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-dashed border-line2 px-4 text-[14px] font-medium text-body hover:border-ink hover:text-ink"
+              >
+                <Pencil className="size-3.5" aria-hidden="true" /> Other
+              </motion.button>
+            )}
+          </div>
+          <AnimatePresence>
+            {typing && (
+              <motion.form
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                onSubmit={(e) => { e.preventDefault(); doAnswer(other); }}
+                className="flex gap-2 overflow-hidden"
+              >
+                <label className="sr-only" htmlFor={`other-${id}`}>Your answer for {slot.name}</label>
+                <input
+                  id={`other-${id}`}
+                  autoFocus
+                  value={other}
+                  onChange={(e) => setOther(e.target.value)}
+                  placeholder={`e.g. ${slot.options[0] ?? "your answer"}`}
+                  className="h-10 min-w-0 flex-1 rounded-[10px] border border-line2 bg-white px-3 text-[15px] outline-none focus:border-ink"
+                />
+                <button type="submit" disabled={!other.trim()} className="h-10 rounded-[10px] bg-ink px-4 text-[14px] font-semibold text-white disabled:opacity-40">
+                  Add
+                </button>
+              </motion.form>
+            )}
+          </AnimatePresence>
+          {question && <AskInstead text={question} />}
+        </div>
+      )}
+
+      {kind === "user" && item.slot && (
+        <button
+          type="button"
+          onClick={() => c.unanswer(item.slot as SlotId)}
+          className="inline-flex h-10 items-center gap-2 self-start rounded-[10px] border border-line2 px-3.5 text-[14px] font-medium text-ink hover:bg-soft"
+        >
+          <Undo2 className="size-4" aria-hidden="true" /> Undo my answer
+        </button>
+      )}
+
+      {next && (
+        <button
+          type="button"
+          onClick={() => c.push({ name: "line", id: next.id })}
+          className="group flex items-center justify-between rounded-[10px] bg-soft2 px-3.5 py-2.5 text-left text-[14px] text-body transition-colors hover:bg-[#e4e9f0]"
+        >
+          <span>
+            Next open point: <strong className="font-semibold text-ink">{slotFor(review.projectType, next.slot as SlotId).name}</strong>
+          </span>
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function AskInstead({ text }: { text: string }) {
+  const { copied, copy } = useCopy();
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-line px-3.5 py-3">
+      <div className="min-w-0 flex-1">
+        <Label>Or ask the client</Label>
+        <p className="m-0 mt-1 text-[15px] leading-[22px] text-ink">{text}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => copy(text)}
+        aria-label={copied ? "Copied" : "Copy this question"}
+        className={`grid size-9 flex-none place-items-center rounded-lg border transition-colors ${copied ? "border-ok bg-okb text-ok" : "border-line2 text-body hover:bg-soft"}`}
+      >
+        <CopyIcon copied={copied} />
+      </button>
+    </div>
+  );
+}
+
+const TONES: { value: Tone; label: string }[] = [
+  { value: "formal", label: "Formal" },
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "hinglish", label: "Hinglish" },
+];
+const STYLES: { value: QuestionStyle; label: string }[] = [
+  { value: "withDefault", label: "Suggest an answer" },
+  { value: "open", label: "Open question" },
+];
+
+export function QuestionsPage({ c }: { c: Ctx }) {
+  const prefs = prefsStore.use();
+  const open = new Set(openDecisions(c.review.items).map((i) => i.slot));
+  const qs = c.review.questions.filter((q) => open.has(q.slot));
+  return (
+    <div className="flex flex-col gap-3 px-[18px] pb-4 pt-4">
+      <div className="flex flex-col gap-2">
+        <Segmented label="Language" full value={prefs.tone} options={TONES} onChange={(tone) => prefsStore.set((p) => ({ ...p, tone }))} />
+        <Segmented label="Question style" full size="sm" value={prefs.style} options={STYLES} onChange={(style) => prefsStore.set((p) => ({ ...p, style }))} />
+      </div>
+      {qs.length === 0 ? (
+        <p className="py-3 text-[15px] text-body">Every key decision is settled. Nothing left to ask.</p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {qs.map((q, i) => (
+            <QuestionRow
+              key={q.slot}
+              first={i === 0}
+              text={q.text[prefs.tone][prefs.style]}
+              about={slotFor(c.review.projectType, q.slot).name}
+              included={q.included}
+              onTick={(on) => c.tick(q.slot, on)}
+            />
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        onClick={() => c.push({ name: "preview" })}
+        className="group inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-[#1d2939]"
+      >
+        Preview the message
+        <ArrowRight className="size-[18px] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function QuestionRow({ text, about, included, onTick, first }: { text: string; about: string; included: boolean; onTick: (on: boolean) => void; first: boolean }) {
+  const { copied, copy } = useCopy();
+  return (
+    <li className={`flex items-start gap-3 py-3 ${first ? "" : "border-t border-line"}`}>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={included}
+        aria-label={`Send this question about ${about}`}
+        onClick={() => onTick(!included)}
+        className={`mt-0.5 grid size-[22px] flex-none place-items-center rounded-md border transition-colors ${included ? "border-ink bg-ink text-white" : "border-line2 bg-white"}`}
+      >
+        <AnimatePresence initial={false}>
+          {included && (
+            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 600, damping: 30 }}>
+              <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </button>
+      <div className="min-w-0 flex-1">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.p
+            key={text}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: included ? 1 : 0.55, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            className="m-0 text-[16px] leading-6 text-ink"
+          >
+            {text}
+          </motion.p>
+        </AnimatePresence>
+        <span className="font-mono text-[12px] text-mute">{about}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => copy(text)}
+        aria-label={copied ? "Copied" : "Copy this question on its own"}
+        className={`grid size-9 flex-none place-items-center rounded-lg transition-colors ${copied ? "bg-okb text-ok" : "text-mute hover:bg-soft2 hover:text-ink"}`}
+      >
+        <CopyIcon copied={copied} />
+      </button>
+    </li>
+  );
+}
+
+export function PreviewPage({ c }: { c: Ctx }) {
+  const prefs = prefsStore.use();
+  const custom = notIncludedStore.use()[c.review.projectType];
+  const notIncluded = custom ?? c.review.notIncluded;
+  const review = { ...c.review, notIncluded };
+  const text = buildReadback(review, { tone: prefs.tone, style: prefs.style, format: "whatsapp" });
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(notIncluded);
+  const copyAs = async (format: ReadbackFormat) => {
+    await writeClipboard(buildReadback(review, { tone: prefs.tone, style: prefs.style, format }));
+  };
+
+  return (
+    <div className="flex flex-col gap-3 pb-4">
+      <div className="dot-grid bg-wabg px-4 py-4">
+        <motion.div
+          initial={{ opacity: 0, y: 14, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.4, delay: 0.15, ease: EASE }}
+          className="ml-auto max-w-[94%] rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 shadow-[0_1px_1px_rgba(16,24,40,.08)]"
+        >
+          <div className="whitespace-pre-line text-[15px] leading-[23px] text-ink">
+            {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>))}
+          </div>
+          <div className="mt-1 flex justify-end gap-1 text-[11px] text-mute">now <Check className="size-3.5 text-[#53bdeb]" aria-hidden="true" /></div>
+        </motion.div>
+      </div>
+
+      <div className="mx-[18px] rounded-xl border border-line px-3.5 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <Label>Not included unless they ask</Label>
+          {!editing && (
+            <button type="button" onClick={() => { setDraft(notIncluded); setEditing(true); }} className="inline-flex items-center gap-1 text-[13px] font-medium text-body hover:text-ink">
+              <Pencil className="size-3.5" aria-hidden="true" /> Edit
+            </button>
+          )}
+        </div>
+        <AnimatePresence mode="wait" initial={false}>
+          {editing ? (
+            <motion.form
+              key="edit"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                notIncludedStore.set((m) => ({ ...m, [c.review.projectType]: draft.trim() || undefined }));
+                setEditing(false);
+              }}
+              className="mt-2 flex flex-col gap-2"
+            >
+              <label className="sr-only" htmlFor="not-included">Not included</label>
+              <textarea
+                id="not-included"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={2}
+                className="w-full resize-none rounded-[10px] border border-line2 px-3 py-2 text-[15px] outline-none focus:border-ink"
+              />
+              <div className="flex gap-2">
+                <button type="submit" className="h-9 rounded-lg bg-ink px-3.5 text-[13px] font-semibold text-white">Save for {PROJECT_TYPES[c.review.projectType].label.toLowerCase()} jobs</button>
+                <button type="button" onClick={() => setEditing(false)} className="h-9 rounded-lg px-3 text-[13px] font-medium text-body hover:bg-soft2">Cancel</button>
+              </div>
+            </motion.form>
+          ) : (
+            <motion.p key="show" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="m-0 mt-1 text-[15px] leading-[22px] text-ink">
+              {notIncluded}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 px-[18px]">
+        <CopyButton text={text} className="flex-1" size="lg" />
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-[52px] items-center gap-2 rounded-[10px] border border-line2 px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+        >
+          <ExternalLink className="size-4" aria-hidden="true" /> Open WhatsApp
+        </a>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="More ways to copy" className="grid size-[52px] place-items-center rounded-[10px] border border-line2 text-ink hover:bg-soft">
+              <MoreHorizontal className="size-5" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => copyAs("email")}>Copy as email</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => copyAs("markdown")}>Copy as Markdown</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => copyAs("plain")}>Copy as plain text</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}
+
+export function ReplyPage({ c }: { c: Ctx }) {
+  const [text, setText] = useState("");
+  const example = c.sample !== null ? SAVED_SAMPLES[c.sample]?.replyItems?.reply : undefined;
+  const fromReply = c.review.items.filter((i) => i.quote?.source === "reply");
+  const closed = c.lastReply?.closed ?? [];
+
+  return (
+    <div className="flex flex-col gap-3 px-[18px] pb-5 pt-4">
+      <p className="m-0 text-[15px] leading-[22px] text-body">
+        Paste what the client wrote back. Points their words settle close here, each quoting the reply.
+      </p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await c.sendReply(text);
+          setText("");
+        }}
+        className="flex flex-col gap-2"
+      >
+        <label className="sr-only" htmlFor="client-reply">The client’s reply</label>
+        <textarea
+          id="client-reply"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={3}
+          maxLength={4000}
+          placeholder="e.g. haan theek hai, photos main bhej dunga…"
+          className="w-full resize-none rounded-xl border border-line2 bg-white px-3.5 py-3 font-serif text-[17px] leading-[26px] outline-none transition-colors focus:border-ink"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {example && !text && fromReply.length === 0 && (
+            <button type="button" onClick={() => setText(example)} className="inline-flex h-9 items-center rounded-full border border-line2 px-3.5 text-[13px] font-medium text-body hover:border-ink hover:text-ink">
+              Use the example reply
+            </button>
+          )}
+          <span className="flex-1" />
+          <button
+            type="submit"
+            disabled={!text.trim() || c.replying}
+            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-[14px] font-semibold text-white transition-opacity disabled:opacity-40"
+          >
+            {c.replying ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <MessageSquareReply className="size-4" aria-hidden="true" />}
+            {c.replying ? "Checking…" : "Apply reply"}
+          </button>
+        </div>
+      </form>
+
+      <AnimatePresence>
+        {c.lastReply && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`rounded-xl px-3.5 py-3 text-[14px] ${closed.length ? "bg-repb text-rep" : "bg-soft2 text-body"}`}
+            aria-live="polite"
+          >
+            {closed.length
+              ? <><strong className="font-semibold">{closed.length} gap{closed.length > 1 ? "s" : ""} closed:</strong> {closed.join(", ")}</>
+              : "Nothing in that reply settles an open point yet. Ask the questions again, or answer them yourself."}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {fromReply.length > 0 && (
+        <ul className="m-0 list-none p-0">
+          {fromReply.map((i, k) => {
+            const l = briefLine(c.review, i);
+            return <LineRow key={i.id} l={l} first={k === 0} onOpen={() => c.push({ name: "line", id: i.id })} />;
+          })}
+        </ul>
+      )}
+
+      {c.review.log.length > 0 && (
+        <button type="button" onClick={c.back} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink hover:bg-soft">
+          Back to the brief
+        </button>
+      )}
+    </div>
+  );
+}

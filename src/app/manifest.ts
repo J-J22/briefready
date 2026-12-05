@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "BriefReady",
     short_name: "BriefReady",
-    description: "Check a client request before you quote.",
+    description: "Quote the work, not the guess.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f5f2",
-    theme_color: "#0f5e63",
+    background_color: "#070b1a",
+    theme_color: "#070b1a",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

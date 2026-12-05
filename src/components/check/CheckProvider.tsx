@@ -1,0 +1,218 @@
+"use client";
+
+// One check, shared by every part of the page (hero paste box, live widget, full window, CTA).
+//
+// Order of work, so nobody waits on a spinner:
+//   1. phones/emails are masked in the browser,
+//   2. the rules engine answers instantly,
+//   3. /api/review upgrades the result in place (Claude, or the saved result for the 3 examples),
+//   4. client replies close gaps (Pass 2),
+//   5. the freelancer's own answers and ticks are replayed on top (so Undo is just "drop it").
+
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import type { ProjectType, Review, SlotId } from "@/lib/types";
+import { applyReply, buildReview } from "@/lib/engine/review";
+import { SAVED_SAMPLES } from "@/lib/ai/samples";
+import { maskPersonalInfo, maskSummary } from "@/lib/privacy/mask";
+import { recentStore, saveRecent, type RecentCheck } from "../storage";
+import { MAX_CHARS, NO_CHOICES, applyChoices, type Choices } from "../view";
+
+/** Where the result came from, said plainly on screen. */
+export type AiState = "empty" | "reading" | "live" | "saved" | "off" | "failed";
+
+type State = {
+  text: string;
+  checkId: string;
+  sample: number | null;
+  projectType?: ProjectType; // only when the user changed it
+  choices: Choices;
+  replies: string[]; // masked client replies, in order
+};
+
+type Action =
+  | { type: "text"; text: string; newId: string }
+  | { type: "load"; text: string; id: string; sample: number | null; projectType?: ProjectType; choices?: Choices }
+  | { type: "answer"; slot: SlotId; value: string }
+  | { type: "unanswer"; slot: SlotId }
+  | { type: "tick"; slot: SlotId; on: boolean }
+  | { type: "projectType"; projectType: ProjectType }
+  | { type: "reply"; reply: string };
+
+function reducer(s: State, a: Action): State {
+  switch (a.type) {
+    case "text":
+      return s.text.trim()
+        ? { ...s, text: a.text, sample: null, replies: [] }
+        : { text: a.text, checkId: a.newId, sample: null, choices: NO_CHOICES, replies: [] };
+    case "load":
+      return { text: a.text, checkId: a.id, sample: a.sample, projectType: a.projectType, choices: a.choices ?? NO_CHOICES, replies: [] };
+    case "answer":
+      return { ...s, choices: { ...s.choices, answers: [...s.choices.answers.filter((x) => x.slot !== a.slot), { slot: a.slot, value: a.value }] } };
+    case "unanswer":
+      return { ...s, choices: { ...s.choices, answers: s.choices.answers.filter((x) => x.slot !== a.slot) } };
+    case "tick":
+      return { ...s, choices: { ...s.choices, ticks: { ...s.choices.ticks, [a.slot]: a.on } } };
+    case "projectType":
+      return { ...s, projectType: a.projectType, replies: [] };
+    case "reply":
+      return { ...s, replies: [...s.replies, a.reply] };
+  }
+}
+
+const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
+
+type ApiOk = { ok: true; review: Review; ai: "live" | "saved" | "off" | "failed" };
+
+async function post(body: unknown, signal?: AbortSignal): Promise<ApiOk | null> {
+  try {
+    const res = await fetch("/api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    const json = (await res.json()) as ApiOk | { ok: false };
+    return json.ok ? json : null;
+  } catch {
+    return null;
+  }
+}
+
+export type Check = {
+  text: string;
+  sample: number | null;
+  review: Review | null;
+  ai: AiState;
+  tooLong: boolean;
+  maskNote: string; // "1 phone number hidden" or ""
+  replying: boolean;
+  lastReply: { closed: string[] } | null;
+  setText: (t: string) => void;
+  pickSample: (i: number) => void;
+  clear: () => void;
+  answer: (slot: SlotId, value: string, name: string) => void;
+  unanswer: (slot: SlotId) => void;
+  tick: (slot: SlotId, on: boolean) => void;
+  setType: (t: ProjectType) => void;
+  openRecent: (c: RecentCheck) => void;
+  sendReply: (reply: string) => Promise<void>;
+};
+
+const Ctx = createContext<Check | null>(null);
+
+export function useCheck(): Check {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useCheck needs <CheckProvider>");
+  return c;
+}
+
+export function CheckProvider({ children }: { children: ReactNode }) {
+  // The widget opens on the Hinglish example, so the page shows a real result before anyone types.
+  const [s, dispatch] = useReducer(reducer, { text: SAVED_SAMPLES[1].request, checkId: "", sample: 1, choices: NO_CHOICES, replies: [] });
+
+  // Typing stays smooth on slow phones: the check runs on a deferred copy of the text.
+  const text = useDeferredValue(s.text);
+  const tooLong = text.length > MAX_CHARS;
+  const masked = useMemo(() => maskPersonalInfo(tooLong ? "" : text), [text, tooLong]);
+  const request = masked.text.trim() ? masked.text : "";
+  const key = `${s.projectType ?? ""}\u0000${request}`;
+
+  // 2. Instant rules-only result.
+  const rules = useMemo(() => (request ? buildReview({ request, projectType: s.projectType }) : null), [request, s.projectType]);
+
+  // 3. The upgrade from the server, kept with the request it belongs to.
+  const [upgrade, setUpgrade] = useState<{ key: string; review: Review; ai: ApiOk["ai"] } | null>(null);
+  useEffect(() => {
+    if (!request) return;
+    const ctl = new AbortController();
+    // Examples answer at once from saved results; typed messages wait for a pause in typing.
+    const wait = SAVED_SAMPLES.some((x) => x.request === request) ? 250 : 700;
+    const t = setTimeout(async () => {
+      const res = await post({ mode: "request", request, projectType: s.projectType }, ctl.signal);
+      if (ctl.signal.aborted) return;
+      if (res) setUpgrade({ key, review: res.review, ai: res.ai });
+      else if (rules) setUpgrade({ key, review: rules, ai: "failed" });
+    }, wait);
+    return () => {
+      clearTimeout(t);
+      ctl.abort();
+    };
+    // `rules` follows from request + projectType, which `key` already covers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const fresh = upgrade?.key === key ? upgrade : null;
+  const base = fresh?.review ?? rules;
+  const ai: AiState = !request ? "empty" : fresh ? fresh.ai : "reading";
+
+  // 4. Client replies. The server's answer is used while it matches; otherwise replies are
+  //    re-applied with the rules (e.g. the AI upgrade landed after a reply was pasted).
+  const [replied, setReplied] = useState<{ base: Review; count: number; review: Review } | null>(null);
+  const withReplies = useMemo(() => {
+    if (!base) return null;
+    if (replied && replied.base === base && replied.count === s.replies.length) return replied.review;
+    return s.replies.reduce((r, t) => applyReply(r, t), base);
+  }, [base, replied, s.replies]);
+
+  // 5. The freelancer's own answers and ticks.
+  const review = useMemo(() => (withReplies ? applyChoices(withReplies, s.choices) : null), [withReplies, s.choices]);
+
+  const [replying, setReplying] = useState(false);
+  const [replyNote, setReplyNote] = useState<{ key: string; closed: string[] } | null>(null);
+  const lastReply = replyNote?.key === key && s.replies.length ? { closed: replyNote.closed } : null;
+
+  // Remember this check on this device (masked text only), a moment after the last change.
+  // The built-in examples aren't saved.
+  useEffect(() => {
+    if (!request || !s.checkId || s.sample !== null) return;
+    const t = setTimeout(() => {
+      recentStore.set((list) => saveRecent(list, { id: s.checkId, at: new Date().toISOString(), request, projectType: s.projectType, choices: s.choices }));
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [request, s.checkId, s.sample, s.projectType, s.choices]);
+
+  const answer = useCallback((slot: SlotId, value: string, name: string) => {
+    dispatch({ type: "answer", slot, value });
+    toast(`${name}: ${value}`, {
+      description: "Added to the brief as your assumption.",
+      action: { label: "Undo", onClick: () => dispatch({ type: "unanswer", slot }) },
+    });
+  }, []);
+
+  const sendReply = useCallback(async (raw: string) => {
+    if (!withReplies || !base) return;
+    const reply = maskPersonalInfo(raw).text.trim();
+    if (!reply) return;
+    setReplying(true);
+    const res = await post({ mode: "reply", review: withReplies, reply });
+    const next = res?.review ?? applyReply(withReplies, reply);
+    const closed = next.log.slice(withReplies.log.length).map((l) => l.question);
+    setReplied({ base, count: s.replies.length + 1, review: next });
+    dispatch({ type: "reply", reply });
+    setReplyNote({ key, closed });
+    setReplying(false);
+  }, [withReplies, base, s.replies.length, key]);
+
+  const value: Check = {
+    text: s.text,
+    sample: s.sample,
+    review,
+    ai,
+    tooLong,
+    maskNote: maskSummary(masked),
+    replying,
+    lastReply,
+    setText: (t) => dispatch({ type: "text", text: t, newId: newId() }),
+    pickSample: (i) => dispatch({ type: "load", text: SAVED_SAMPLES[i].request, id: newId(), sample: i }),
+    clear: () => dispatch({ type: "load", text: "", id: "", sample: null }),
+    answer,
+    unanswer: (slot) => dispatch({ type: "unanswer", slot }),
+    tick: (slot, on) => dispatch({ type: "tick", slot, on }),
+    setType: (t) => dispatch({ type: "projectType", projectType: t }),
+    openRecent: (c) => dispatch({ type: "load", text: c.request, id: c.id, sample: null, projectType: c.projectType, choices: c.choices }),
+    sendReply,
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

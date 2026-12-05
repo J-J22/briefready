@@ -2,53 +2,82 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* BriefReady colours: warm neutral page, white cards, one teal brand colour.
-   Status colours (Confirmed / Unclear / Missing / By you) always come with an icon and a word. */
+/* BriefReady: deep night navy for the story, white cards for the work, one mint accent.
+   Status colours (Confirmed / From reply / By you / Unclear / Missing) always come with an icon
+   and a word, never colour alone. */
 @theme {
-  --color-page: #f6f5f2;
-  --color-ink: #14171c;
-  --color-mute: #5d636c;
-  --color-faint: #8a9099;
-  --color-line: #e7e5e0;
-  --color-soft: #f3f2ee;
-  --color-acc: #0f5e63; /* brand teal */
-  --color-acc-dark: #0b4a4e;
-  --color-acc2: #e6f0ef;
-  --color-glow: #eef6f5;
-  --color-amb: #f0b15a;
-  --color-ok: #1f7a3f; /* Confirmed */
-  --color-okb: #e6f3ea;
-  --color-un: #8f5500; /* Unclear */
-  --color-unb: #fbf0dc;
-  --color-mi: #b3261e; /* Missing */
-  --color-mib: #fbe9e7;
-  --color-you: #2456a6; /* Confirmed by you */
-  --color-youb: #eaf0fa;
-  --color-ai: #c4561c; /* Claude */
-  --color-aib: #fdf1ea;
-  --color-wa-bg: #efeae2; /* WhatsApp chat background */
-  --color-wa: #d9fdd3; /* WhatsApp outgoing bubble */
+  --color-ink: #101828;
+  --color-body: #475467;
+  --color-mute: #5b6576;
+  --color-line: #e4e7ec;
+  --color-line2: #d0d5dd;
+  --color-soft: #f9fafb;
+  --color-soft2: #eef2f6;
+  --color-page: #f6f8fb;
+  --color-night: #070b1a;
+  --color-night2: #0a1126;
+  --color-mint: #34d399;
+  --color-mint-deep: #065f46;
+  --color-haze: #a9b4c8;
+  --color-haze2: #c7d0dd;
+  --color-snow: #f2f5fa;
 
-  --shadow-card: 0 1px 2px rgb(20 23 28 / 0.04), 0 1px 3px rgb(20 23 28 / 0.06);
-  --shadow-lift: 0 4px 12px rgb(20 23 28 / 0.08), 0 1px 3px rgb(20 23 28 / 0.06);
+  --color-ok: #067647; /* Confirmed */
+  --color-okb: #dcfae6;
+  --color-okhl: #d1fadf;
+  --color-okline: #079455;
+  --color-okbar: #12b76a;
+  --color-un: #b54708; /* Unclear */
+  --color-unb: #fef0c7;
+  --color-unhl: #fdefd5;
+  --color-unline: #dc6803;
+  --color-unbar: #fdb022;
+  --color-rep: #1849a9; /* From reply */
+  --color-repb: #e0edff;
+  --color-rephl: #dce8fb;
+  --color-repline: #2f6fd0;
+  --color-repbar: #2e90fa;
+  --color-you: #5925dc; /* By you */
+  --color-youb: #ebe9fe;
+  --color-youbar: #7a5af8;
+  --color-miss: #98a2b3; /* Missing (dashed) */
+  --color-wa: #dcfce7; /* WhatsApp outgoing bubble */
+  --color-wabg: #e7ecf3;
 
-  --animate-paint: paint 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-ring: ring 900ms ease-out 1;
+  --shadow-xs: 0 1px 0 rgb(16 24 40 / 0.03), 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 12px 32px -16px rgb(16 24 40 / 0.18);
+  --shadow-lift: 0 2px 6px rgb(16 24 40 / 0.06), 0 18px 40px -12px rgb(16 24 40 / 0.22);
+  --shadow-float: 0 50px 100px -30px rgb(0 0 0 / 0.75);
 
-  @keyframes paint {
-    from { background-size: 0% 100%; }
-    to { background-size: 100% 100%; }
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-marquee: marquee 48s linear infinite;
+  --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-sheen: sheen 6s ease-in-out infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
-  @keyframes ring {
-    0% { box-shadow: 0 0 0 0 rgb(31 122 63 / 0.35); }
-    100% { box-shadow: 0 0 0 10px rgb(31 122 63 / 0); }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 4px rgb(52 211 153 / 0.18); }
+    50% { box-shadow: 0 0 0 7px rgb(52 211 153 / 0.06); }
+  }
+  @keyframes shimmer {
+    from { background-position: -300px 0; }
+    to { background-position: 300px 0; }
+  }
+  @keyframes sheen {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-noto-serif), ui-serif, Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-geist), Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   /* shadcn/ui tokens, mapped to the BriefReady palette */
   --color-background: var(--background);
@@ -77,24 +106,24 @@
 }
 
 :root {
-  --background: #f6f5f2;
-  --foreground: #14171c;
+  --background: #f6f8fb;
+  --foreground: #101828;
   --card: #ffffff;
-  --card-foreground: #14171c;
+  --card-foreground: #101828;
   --popover: #ffffff;
-  --popover-foreground: #14171c;
-  --primary: #0f5e63;
+  --popover-foreground: #101828;
+  --primary: #101828;
   --primary-foreground: #ffffff;
-  --secondary: #f3f2ee;
-  --secondary-foreground: #14171c;
-  --muted: #f3f2ee;
-  --muted-foreground: #5d636c;
-  --accent: #e6f0ef;
-  --accent-foreground: #0b4a4e;
-  --destructive: #b3261e;
-  --border: #e7e5e0;
-  --input: #dcd9d2;
-  --ring: #0f5e63;
+  --secondary: #eef2f6;
+  --secondary-foreground: #101828;
+  --muted: #eef2f6;
+  --muted-foreground: #5b6576;
+  --accent: #eef2f6;
+  --accent-foreground: #101828;
+  --destructive: #b42318;
+  --border: #e4e7ec;
+  --input: #d0d5dd;
+  --ring: #101828;
   --radius: 0.75rem;
 }
 
@@ -102,40 +131,97 @@
   * {
     @apply border-border;
   }
+  html,
+  body {
+    overflow-x: clip;
+  }
   html {
-    @apply bg-page font-sans;
+    @apply bg-night font-sans;
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
   }
   body {
     @apply text-ink;
-    font-size: 15px;
-    line-height: 1.55;
+    font-size: 16px;
+    line-height: 1.5;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-acc);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-mint);
   }
 }
 
-/* Highlights "paint" across the client's words when they appear. */
-.paint {
-  background-image: linear-gradient(var(--mark), var(--mark));
+/* Highlights on the client's words: Confirmed (solid line), Unclear (dotted), From reply (blue). */
+.hx {
+  background-color: transparent;
+  color: inherit;
   background-repeat: no-repeat;
-  background-size: 100% 100%;
-  animation: var(--animate-paint);
+  background-position: 0 0, 0 100%;
+  background-size: 100% 100%, 100% 2px;
+  border-radius: 3px;
+  padding: 1px 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: box-shadow 0.2s, background-size 0.45s var(--ease-out-quint);
+}
+.hx-c { background-image: linear-gradient(#d1fadf, #d1fadf), linear-gradient(#079455, #079455); }
+.hx-u { background-image: linear-gradient(#fdefd5, #fdefd5), repeating-linear-gradient(90deg, #dc6803 0 2px, transparent 2px 4px); }
+.hx-r { background-image: linear-gradient(#dce8fb, #dce8fb), linear-gradient(#2f6fd0, #2f6fd0); }
+.hx-on { box-shadow: 0 0 0 2px #101828; }
+
+/* The highlight paints across the words when it first appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .hx-paint {
+    animation: hx-paint 0.55s var(--ease-out-quint) both;
+  }
+  @keyframes hx-paint {
+    from { background-size: 0% 100%, 0% 2px; }
+    to { background-size: 100% 100%, 100% 2px; }
+  }
 }
 
-/* Motion only shows change, and is off for people who ask for less. */
+.mq-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgb(16 24 40 / 0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.lift {
+  transition: transform 0.2s var(--ease-out-quint), box-shadow 0.2s var(--ease-out-quint), border-color 0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #eef2f6 0, #f8fafc 50%, #eef2f6 100%);
+  background-size: 600px 100%;
+}
+
+/* Reduced motion: nothing slides, zooms or loops. Fades (which don't move anything) stay, so
+   changes are still visible. Motion components follow the same rule via MotionConfig. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .animate-shimmer,
+  .animate-sheen,
+  .animate-pulse-dot {
+    animation: none !important;
   }
 }
