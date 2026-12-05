@@ -1,59 +1,69 @@
 // Step 7 of the rules engine: the message the freelancer sends back ("readback").
 //
 // Built only from what is settled: the client's confirmed words, the freelancer's own choices
-// (labelled as assumptions), a "not included" line and the ticked questions. Short on purpose,
-// so WhatsApp doesn't hide it behind "Read more".
+// (labelled as assumptions), the "Not included" line for the project type and the ticked
+// questions. Short on purpose, so WhatsApp doesn't hide it behind "Read more".
 
-import type { Review } from "@/lib/types";
+import type { QuestionStyle, Review, Tone } from "@/lib/types";
 import { openDecisions } from "./review";
 
 export type ReadbackFormat = "whatsapp" | "email" | "markdown" | "plain";
-export type Lang = "en" | "hi";
 
-export const DEFAULT_NOT_INCLUDED = "writing the page text, photos, logo design, SEO, hosting";
-
-const T = {
-  en: {
+const T: Record<Tone, {
+  heard: string; fallback: string; assumed: string; notIncluded: string; confirm: string;
+  yes: (b: (s: string) => string) => string; hello: string; bye: string;
+}> = {
+  formal: {
+    heard: "Here is what I understood:", fallback: "you would like this project built.",
+    assumed: "My assumptions (please correct me if any are wrong):",
+    notIncluded: "Not included unless you ask for it:",
+    confirm: "Before I send a quote, could you please confirm:",
+    yes: (b) => `If this matches what you have in mind, a quick ${b("YES")} is enough. Otherwise, let me know what to change.`,
+    hello: "Hello,\n\nThank you for your message. Before I send a quote, I would like to confirm a few details.\n\n",
+    bye: "\n\nKind regards",
+  },
+  whatsapp: {
     heard: "What I heard:", fallback: "you'd like this built.",
     assumed: "I've assumed (tell me if not):", notIncluded: "Not included unless you say so:",
     confirm: "Before I quote, could you confirm:",
-    yes: (b: (s: string) => string) => `Reply ${b("YES")} if this matches what you meant, or tell me what to change.`,
-    hello: "Hi,\n\nThanks for your message. Before I send a quote, here is what I understood.\n\n", bye: "\n\nThanks!",
+    yes: (b) => `Reply ${b("YES")} if this matches what you meant, or tell me what to change.`,
+    hello: "Hi,\n\nThanks for your message. Before I send a quote, here is what I understood.\n\n",
+    bye: "\n\nThanks!",
   },
-  hi: {
+  hinglish: {
     heard: "Maine yeh samjha:", fallback: "aapko yeh project chahiye.",
     assumed: "Maine maan liya (galat ho toh batao):", notIncluded: "Abhi included nahi (jab tak aap na bolo):",
     confirm: "Quote se pehle confirm kar do:",
-    yes: (b: (s: string) => string) => `Sab sahi hai toh ${b("YES")} reply kar do, warna batao kya change karna hai.`,
-    hello: "Hi,\n\nMessage ke liye thanks. Quote bhejne se pehle, maine yeh samjha:\n\n", bye: "\n\nThanks!",
+    yes: (b) => `Sab sahi hai toh ${b("YES")} reply kar do, warna batao kya change karna hai.`,
+    hello: "Hi,\n\nMessage ke liye thanks. Quote bhejne se pehle, maine yeh samjha:\n\n",
+    bye: "\n\nThanks!",
   },
 };
 
 export function buildReadback(
   review: Review,
-  opts: { lang?: Lang; format?: ReadbackFormat; notIncluded?: string } = {},
+  opts: { tone?: Tone; style?: QuestionStyle; format?: ReadbackFormat } = {},
 ): string {
-  const lang = opts.lang ?? "en";
+  const tone = opts.tone ?? "whatsapp";
+  const style = opts.style ?? "withDefault";
   const format = opts.format ?? "whatsapp";
-  const t = T[lang];
+  const t = T[tone];
   const b = (s: string) => (format === "whatsapp" ? `*${s}*` : format === "markdown" ? `**${s}**` : s);
 
   const confirmed = review.items
-    .filter((i) => i.label === "confirmed" && i.quote?.source !== "user" && i.claim)
+    .filter((i) => i.label === "confirmed" && i.by !== "user" && i.claim)
     .map((i) => i.claim.replace(/^Deliverable:\s*/i, ""));
-  const assumed = review.items
-    .filter((i) => i.label === "confirmed" && i.quote?.source === "user")
-    .map((i) => i.claim);
+  const assumed = review.items.filter((i) => i.label === "confirmed" && i.by === "user").map((i) => i.claim);
   const openSlots = new Set(openDecisions(review.items).map((i) => i.slot));
-  const questions = review.questions.filter((q) => q.included && openSlots.has(q.slot));
+  const questions = review.questions.filter((x) => x.included && openSlots.has(x.slot));
 
   let out = format === "email" ? t.hello : "";
   out += `${b(t.heard)} ${confirmed.length ? confirmed.join("; ") : t.fallback}\n`;
   if (assumed.length) out += `${b(t.assumed)} ${assumed.join("; ")}\n`;
-  out += `${b(t.notIncluded)} ${opts.notIncluded ?? DEFAULT_NOT_INCLUDED}\n`;
+  out += `${b(t.notIncluded)} ${review.notIncluded}\n`;
   if (questions.length) {
     out += `\n${b(t.confirm)}\n`;
-    questions.forEach((q, i) => (out += `${i + 1}. ${q.text[lang]}\n`));
+    questions.forEach((x, i) => (out += `${i + 1}. ${x.text[tone][style]}\n`));
   }
   out += `\n${t.yes(b)}`;
   if (format === "email") out += t.bye;

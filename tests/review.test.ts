@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { findVague } from "@/lib/engine/vague";
-import { applyAnswer, buildReview } from "@/lib/engine/review";
+import { findCodeFacts } from "@/lib/engine/codeFacts";
+import { applyAnswer, applyReply, buildReview, changeProjectType } from "@/lib/engine/review";
 import { buildReadback } from "@/lib/engine/readback";
+import type { Review } from "@/lib/types";
 
-const count = (r: ReturnType<typeof buildReview>, label: string) =>
+const count = (r: Review, label: string) =>
   r.items.filter((i) => i.label === label && (label !== "unclear" || i.slot)).length;
 
 describe("findVague", () => {
@@ -13,8 +15,7 @@ describe("findVague", () => {
     expect(hits.map((h) => h.slot)).toEqual(["brand", "deadline"]);
   });
   it("knows Hinglish words and prefers the longer phrase", () => {
-    const hits = findVague("ek website chahiye, modern sa, jaldi");
-    expect(hits.map((h) => h.phrase)).toEqual(["modern sa", "jaldi"]);
+    expect(findVague("ek website chahiye, modern sa, jaldi").map((h) => h.phrase)).toEqual(["modern sa", "jaldi"]);
   });
   it("skips time and speed words anchored by a number with a unit", () => {
     expect(findVague("fast, loads in under 2 seconds")).toHaveLength(0);
@@ -25,7 +26,25 @@ describe("findVague", () => {
     expect(findVague("a modern 5 page site").map((h) => h.phrase)).toEqual(["modern"]);
   });
   it("matches whole words only", () => {
-    expect(findVague("the clearance sale")).toHaveLength(0); // not "clean"
+    expect(findVague("the clearance sale")).toHaveLength(0);
+  });
+});
+
+describe("findCodeFacts (amounts, dates, counts the code can confirm)", () => {
+  const facts = (t: string) => Object.fromEntries(findCodeFacts(t).map((f) => [f.slot, f.text]));
+  it.each([
+    ["budget 20k tak", { budget: "budget 20k tak" }],
+    ["Budget: $50.", { budget: "Budget: $50" }],
+    ["pay ₹25,000 max", { budget: "₹25,000" }],
+    ["live before 20 March please", { deadline: "before 20 March" }],
+    ["jaldi chahiye diwali se pehle", { deadline: "diwali se pehle" }],
+    ["done within 3 weeks", { deadline: "within 3 weeks" }],
+    ["5 pages and 2 revisions", { pages: "5 pages", revisions: "2 revisions" }],
+  ])("%s", (text, want) => {
+    expect(facts(text)).toEqual(want);
+  });
+  it("finds nothing in a vague request", () => {
+    expect(findCodeFacts("Build a modern website quickly")).toEqual([]);
   });
 });
 
@@ -35,6 +54,7 @@ describe("buildReview: 'Build a modern website quickly'", () => {
   it("rules-only: 0 confirmed, 2 unclear, 9 missing, 5 to ask before quoting", () => {
     const r = buildReview({ request: req });
     expect(r.mode).toBe("rules-only");
+    expect(r.projectType).toBe("website");
     expect(count(r, "confirmed")).toBe(0);
     expect(count(r, "unclear")).toBe(2);
     expect(count(r, "missing")).toBe(9);
@@ -52,58 +72,64 @@ describe("buildReview: 'Build a modern website quickly'", () => {
     expect(r.mode).toBe("claude");
     expect(count(r, "confirmed")).toBe(1);
     expect(r.dropped).toEqual([{ claim: "5 pages", quote: "five pages" }]);
-    expect(r.items.some((i) => i.claim === "5 pages")).toBe(false);
     const site = r.items.find((i) => i.label === "confirmed")!;
+    expect(site.by).toBe("ai");
     expect(req.slice(site.quote!.start, site.quote!.end)).toBe("website");
   });
 
-  it("asks 3–5 questions, P1 first, the first 4 ticked", () => {
+  it("asks 5 questions, P1 first, the first 4 ticked, each with 3 tones × 2 styles", () => {
     const r = buildReview({ request: req });
     expect(r.questions).toHaveLength(5);
-    expect(r.questions.every((q) => q.priority === "P1")).toBe(true);
-    expect(r.questions.map((q) => q.included)).toEqual([true, true, true, true, false]);
+    expect(r.questions.every((x) => x.priority === "P1")).toBe(true);
+    expect(r.questions.map((x) => x.included)).toEqual([true, true, true, true, false]);
+    expect(r.questions[0].text.hinglish.open).toMatch(/Phase 1/);
   });
 });
 
 describe("buildReview: other cases", () => {
-  it("a confirmed deadline turns 'jaldi' into a loose vague word, not an open question", () => {
-    const req = "bhai ek website chahiye apne cafe ke liye, modern sa, budget 20k tak, jaldi chahiye diwali se pehle";
-    const r = buildReview({
-      request: req,
-      aiItems: [
-        { slot: "budget", claim: "Budget up to ₹20,000", quote: "budget 20k tak" },
-        { slot: "deadline", claim: "Before Diwali", quote: "diwali se pehle" },
-      ],
-    });
-    const deadline = r.items.filter((i) => i.slot === "deadline");
-    expect(deadline).toHaveLength(1);
-    expect(deadline[0].label).toBe("confirmed");
+  const cafe = "bhai ek website chahiye apne cafe ke liye, modern sa, budget 20k tak, jaldi chahiye diwali se pehle";
+
+  it("rules-only confirms amounts and dates by code, and 'jaldi' stays visible as a loose vague word", () => {
+    const r = buildReview({ request: cafe });
+    const budget = r.items.find((i) => i.slot === "budget")!;
+    const deadline = r.items.find((i) => i.slot === "deadline")!;
+    expect([budget.label, budget.by, budget.quote!.text]).toEqual(["confirmed", "code", "budget 20k tak"]);
+    expect([deadline.label, deadline.by, deadline.quote!.text]).toEqual(["confirmed", "code", "diwali se pehle"]);
     expect(r.items.some((i) => i.slot === null && i.claim === '"jaldi"')).toBe(true);
   });
 
-  it("rules-only: a mentioned budget is 'needs the AI pass', never Missing or Confirmed", () => {
-    const r = buildReview({ request: "Need a landing page, budget 30k" });
-    const budget = r.items.find((i) => i.slot === "budget")!;
-    expect(budget.label).toBe("unclear");
-    expect(budget.why).toMatch(/needs the AI pass/);
+  it("an AI fact wins over a code fact for the same decision", () => {
+    const r = buildReview({ request: cafe, aiItems: [{ slot: "budget", claim: "Budget up to ₹20,000", quote: "budget 20k tak" }] });
+    const budget = r.items.filter((i) => i.slot === "budget");
+    expect(budget).toHaveLength(1);
+    expect(budget[0].by).toBe("ai");
   });
 
   it("a short quote said twice is asked about, not confirmed", () => {
     const r = buildReview({
       request: "Logo for the shop, and a logo for the app",
       aiItems: [{ slot: null, claim: "Deliverable: a logo", quote: "logo" }],
+      projectType: "branding",
     });
     expect(r.items.find((i) => i.claim === "Deliverable: a logo")!.label).toBe("unclear");
   });
 
-  it("skips decisions that don't apply", () => {
-    const r = buildReview({ request: "simple minimal logo, $50", na: ["hosting", "maintenance", "pages"] });
-    expect(r.items.some((i) => i.slot === "hosting" || i.slot === "pages")).toBe(false);
+  it("a logo job doesn't ask about hosting, and words 'pages' as files", () => {
+    const r = buildReview({ request: "I am looking for a logo designer. The logo will be simple & minimal. Budget: $50." });
+    expect(r.projectType).toBe("branding");
+    expect(r.items.some((i) => i.slot === "hosting" || i.slot === "maintenance")).toBe(false);
+    expect(r.notIncluded).toMatch(/brand guidelines/);
+    expect(r.items.find((i) => i.slot === "budget")!.label).toBe("confirmed");
+  });
+
+  it("changing the project type re-checks the message", () => {
+    const r = changeProjectType(buildReview({ request: "simple logo" }), "website");
+    expect(r.projectType).toBe("website");
+    expect(r.items.some((i) => i.slot === "hosting")).toBe(true);
   });
 
   it("strips WhatsApp export prefixes before checking", () => {
-    const r = buildReview({ request: "[05/12/26, 3:14 PM] Rohit: need a website quickly" });
-    expect(r.request).toBe("need a website quickly");
+    expect(buildReview({ request: "[05/12/26, 3:14 PM] Rohit: need a website quickly" }).request).toBe("need a website quickly");
   });
 
   it("lists content the AI didn't use, ignoring greetings", () => {
@@ -120,7 +146,7 @@ describe("buildReview: other cases", () => {
   });
 });
 
-describe("applyAnswer + readback", () => {
+describe("answers, replies and readback", () => {
   const base = buildReview({
     request: "Build a modern website quickly",
     aiItems: [{ slot: null, claim: "Deliverable: a website", quote: "website" }],
@@ -130,11 +156,23 @@ describe("applyAnswer + readback", () => {
     const pages = base.items.find((i) => i.slot === "pages")!;
     const r = applyAnswer(base, pages.id, "5 pages + contact form");
     const it = r.items.find((i) => i.id === pages.id)!;
-    expect(it.label).toBe("confirmed");
-    expect(it.quote?.source).toBe("user");
-    expect(r.questions.some((q) => q.slot === "pages")).toBe(false);
+    expect([it.label, it.by, it.quote?.source]).toEqual(["confirmed", "user", "user"]);
+    expect(r.questions.some((x) => x.slot === "pages")).toBe(false);
     expect(r.risk.p1Open).toBe(base.risk.p1Open - 1);
     expect(base.items.find((i) => i.id === pages.id)!.label).toBe("missing"); // original untouched
+  });
+
+  it("a client reply closes decisions, quoting the reply, and logs them", () => {
+    const reply = "We need it live before 20 March for our launch event. Budget around 40k. I'll send the text and photos.";
+    const r = applyReply(base, reply, [{ slot: "content", claim: "Client sends text and photos", quote: "I'll send the text and photos" }],
+      new Date("2026-12-05T12:00:00Z"));
+    expect(r.replies).toEqual([reply]);
+    const byslot = (s: string) => r.items.find((i) => i.slot === s)!;
+    expect([byslot("deadline").label, byslot("deadline").quote!.source, byslot("deadline").quote!.reply]).toEqual(["confirmed", "reply", 0]);
+    expect(reply.slice(byslot("budget").quote!.start, byslot("budget").quote!.end)).toBe("Budget around 40k");
+    expect(byslot("content").by).toBe("ai");
+    expect(r.log.map((l) => l.question)).toEqual(["Text and photos", "Deadline", "Budget"]);
+    expect(r.risk.p1Open).toBe(base.risk.p1Open - 1);
   });
 
   it("WhatsApp readback: bold labels, client facts, assumptions, ticked questions only", () => {
@@ -143,15 +181,20 @@ describe("applyAnswer + readback", () => {
     const text = buildReadback(r);
     expect(text).toContain("*What I heard:* a website");
     expect(text).toContain("*I've assumed (tell me if not):* 5 pages + contact form");
+    expect(text).toContain("*Not included unless you say so:* writing the page text");
     expect(text).toContain("*YES*");
     const asked = text.split("\n").filter((l) => /^\d\. /.test(l));
-    expect(asked.length).toBe(r.questions.filter((q) => q.included).length);
+    expect(asked.length).toBe(r.questions.filter((x) => x.included).length);
   });
 
-  it("Hinglish and email versions", () => {
-    expect(buildReadback(base, { lang: "hi" })).toContain("*Maine yeh samjha:*");
-    const email = buildReadback(base, { format: "email" });
-    expect(email.startsWith("Hi,")).toBe(true);
+  it("three tones, open vs suggested-default questions, and email format", () => {
+    const first = base.questions[0];
+    expect(buildReadback(base, { tone: "hinglish" })).toContain("*Maine yeh samjha:*");
+    expect(buildReadback(base, { style: "open" })).toContain(first.text.whatsapp.open);
+    expect(buildReadback(base, { style: "withDefault" })).toContain(first.text.whatsapp.withDefault);
+    const email = buildReadback(base, { tone: "formal", format: "email" });
+    expect(email.startsWith("Hello,")).toBe(true);
+    expect(email).toContain(first.text.formal.withDefault);
     expect(email).not.toContain("*");
   });
 });

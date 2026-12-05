@@ -43,10 +43,16 @@ Proposals table; once approved, move them to `DECISIONS.md` with the date and wh
   AI help in the README.
 
 ## The engine API (what the screens call)
-- `buildReview({ request, aiItems?, na? })` → `Review` (rules-only when `aiItems` is absent)
-- `applyAnswer(review, itemId, value)` → new `Review` (item becomes "Confirmed by you")
-- `buildReadback(review, { lang, format })` → the copy text (whatsapp | email | markdown | plain)
-- `SLOTS`, `PLAIN_PRIORITY` in `src/lib/engine/slots.ts`
+- `buildReview({ request, aiItems?, projectType? })` → `Review` (rules-only when `aiItems` is absent;
+  project type detected when absent)
+- `applyAnswer(review, itemId, value)` → new `Review` (item becomes "Confirmed by you", `by: "user"`)
+- `applyReply(review, replyText, aiItems?)` → new `Review` (Pass 2: closes decisions, quotes point into
+  `review.replies[quote.reply]`, adds log entries)
+- `changeProjectType(review, type, aiItems?)` → re-checked `Review` (the project-type chip)
+- `buildReadback(review, { tone, style, format })` → copy text. tone: formal | whatsapp | hinglish;
+  style: open | withDefault; format: whatsapp | email | markdown | plain
+- `SLOTS`, `PLAIN_PRIORITY` (slots.ts) · `PROJECT_TYPES`, `slotFor(type, slot)` (projectTypes.ts)
+- `item.by` (ai | code | user) drives the small provenance tag; never show a confidence %.
 
 ## Checks before every push
 `npm test` · `npm run typecheck` · `npx eslint src tests` · `npm run build` (before deploys)

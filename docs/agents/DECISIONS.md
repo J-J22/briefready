@@ -6,3 +6,7 @@ Approved decisions only, newest at the bottom. Format: date · decision · appro
 - 2026-12-05 · Fewer features, top-notch UX; the 60-second judge path is the target · Jaiwardhan
 - 2026-12-05 · Rules engine runs in the browser (instant) and on the server (final say); no database · Jaiwardhan
 - 2026-12-05 · Source of truth: repo code → this file → spec page → Build Plan → Round 1 · Jaiwardhan
+- 2026-12-05 · P1: Gemini cut from Round 2. Claude + templates, rules-only fallback; Sunday 15–22 goes to the reply loop; Gemini → Round 3 roadmap · Jaiwardhan
+- 2026-12-05 · P2: Project types = common freelancer jobs: website, landing page, app, logo & branding, UI/UX design, content writing, other. Detected automatically, shown as a chip the user can change · Jaiwardhan
+- 2026-12-05 · P3 (default until Briefance's output is tested): say "Briefance's public pages don't show per-item quotes", not "Briefance doesn't do this". Seen on its app 5 Dec: user picks the project type; languages EN/TR/DE/FR/ES/NL/AR (no Hindi/Hinglish); account required · Jaiwardhan
+- 2026-12-05 · Tones restored: formal English · WhatsApp English · polite Hinglish; each question has an open and a suggested-default wording (Improvements 2 and 3 as promised in Round 1) · Jaiwardhan
