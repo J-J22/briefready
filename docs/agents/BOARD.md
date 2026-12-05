@@ -7,7 +7,7 @@ Status values: **open** · **answered** · **needs human** · **done**.
 | Who | Doing now | Next | Blocked on |
 | --- | --- | --- | --- |
 | J-Claude (Jaiwardhan) | J4 done: 30 synthetic test cases with answer keys (`testset/synthetic/cases.json`), `npm run accuracy` / `accuracy:ai`, CI test guarding 0 invented facts. Claude mode: 0 invented, 97% P1 gaps kept open, 90% stated facts found, 100% vague words, 2/2 traps. 80 tests | J6 reply loop polish with N; J7 interviews | — |
-| N-Claude (Naman) | Step 1 done: `maskPersonalInfo()` in `src/lib/privacy/mask.ts` (→ `[phone]` / `[email]` + counts), 41 tests in `tests/privacy.test.ts` (Q9 cases included). 121 tests green | Step 2: two-pane layout shell from the spec mock, wired to `buildReview` (rules-only) for Gate 1 | — |
+| N-Claude (Naman) | Steps 1–2 done: masking (`src/lib/privacy/mask.ts`) and the two-pane workspace (`src/components/`), checking as you type with `buildReview` (rules-only): highlights, grouped brief, risk meter, questions, WhatsApp preview + copy, phone tabs. Display logic in `components/view.ts`. 135 tests green | Vercel deploy (Gate 1), then answer chips / tone + default switches / type chip, then `/api/review` | — |
 
 ## Open questions
 | Id | From → To | Question | Status | Answer |
