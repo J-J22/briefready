@@ -1,0 +1,80 @@
+"use client";
+
+// Things remembered on this device only (localStorage), never on our server:
+// the preferred question wording, the user's own "Not included" lines, and the last few checks.
+// Only masked text is ever saved (phones/emails are already replaced), and "Clear all" removes it.
+
+import { useSyncExternalStore } from "react";
+import type { ProjectType, QuestionStyle, Tone } from "@/lib/types";
+import type { Choices } from "./view";
+
+type Store<T> = { get: () => T; set: (next: T | ((prev: T) => T)) => void; use: () => T };
+
+function localStore<T>(key: string, fallback: T): Store<T> {
+  const listeners = new Set<() => void>();
+  let cache: { raw: string | null; value: T } = { raw: null, value: fallback };
+
+  const get = (): T => {
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(key);
+    } catch {
+      return cache.value; // storage blocked (private mode, settings): work from memory
+    }
+    if (raw === cache.raw) return cache.value;
+    let value = fallback;
+    try {
+      if (raw !== null) value = { ...fallback, ...JSON.parse(raw) };
+      if (Array.isArray(fallback)) value = (raw !== null ? JSON.parse(raw) : fallback) as T;
+    } catch {
+      value = fallback;
+    }
+    cache = { raw, value };
+    return value;
+  };
+
+  const set = (next: T | ((prev: T) => T)) => {
+    const value = typeof next === "function" ? (next as (p: T) => T)(get()) : next;
+    const raw = JSON.stringify(value);
+    cache = { raw, value };
+    try {
+      localStorage.setItem(key, raw);
+    } catch {
+      /* full or blocked: keep it in memory for this visit */
+    }
+    listeners.forEach((l) => l());
+  };
+
+  const subscribe = (l: () => void) => {
+    listeners.add(l);
+    const onStorage = (e: StorageEvent) => e.key === key && l(); // other tabs
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(l);
+      window.removeEventListener("storage", onStorage);
+    };
+  };
+
+  return { get, set, use: () => useSyncExternalStore(subscribe, get, () => fallback) };
+}
+
+export type Prefs = { tone: Tone; style: QuestionStyle };
+export const prefsStore = localStore<Prefs>("briefready.prefs.v1", { tone: "whatsapp", style: "withDefault" });
+
+/** The user's own "Not included" line per project type (Q11). Missing = the engine's default. */
+export const notIncludedStore = localStore<Partial<Record<ProjectType, string>>>("briefready.notIncluded.v1", {});
+
+export type RecentCheck = {
+  id: string;
+  at: string; // ISO time of the last change
+  request: string; // masked
+  projectType?: ProjectType; // only when the user changed it
+  choices: Choices;
+};
+export const MAX_RECENT = 5;
+export const recentStore = localStore<RecentCheck[]>("briefready.recent.v1", []);
+
+/** Adds or updates a check, newest first, keeping the last few. */
+export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {
+  return [check, ...list.filter((c) => c.id !== check.id && c.request !== check.request)].slice(0, MAX_RECENT);
+}

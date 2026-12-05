@@ -1,51 +1,67 @@
+"use client";
+
+import { ShieldCheck } from "lucide-react";
 import type { Review } from "@/lib/types";
+import { Card, SectionTitle } from "./bits";
 import { segments } from "./view";
 
 const MARK = {
-  confirmed: { cls: "bg-okb", label: "said clearly" },
-  unclear: { cls: "bg-unb", label: "vague" },
+  confirmed: { color: "#d4ecdc", label: "said clearly" },
+  unclear: { color: "#f8e3bd", label: "vague" },
 } as const;
 
-/** Left pane: the client's own words (masked), with what was found highlighted. */
-export function ClientPane({ review, maskNote }: { review: Review | null; maskNote: string }) {
+/** Left pane: the client's own words (masked), with what was found highlighted.
+ *  Hovering a highlight lights up its brief line, and the other way round. */
+export function ClientPane({
+  review, maskNote, active, onActive,
+}: { review: Review; maskNote: string; active: string | null; onActive: (id: string | null) => void }) {
+  let n = 0; // order of highlights, for the paint-in stagger
   return (
-    <section className="bg-white border border-line rounded-[10px] p-3.5 min-h-[200px]" aria-labelledby="said-h">
-      <h2 id="said-h" className="mb-2.5 text-[11px] tracking-widest uppercase text-mute font-semibold">
-        Client&apos;s words (masked)
-      </h2>
+    <Card className="p-4 md:p-5">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <SectionTitle id="said-h">Client&apos;s words</SectionTitle>
+        <span className="flex items-center gap-2.5 text-[11.5px] text-mute">
+          <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-sm" style={{ background: MARK.confirmed.color }} /> said clearly</span>
+          <span className="inline-flex items-center gap-1"><i className="size-2.5 rounded-sm" style={{ background: MARK.unclear.color }} /> vague</span>
+        </span>
+      </div>
 
-      {!review ? (
-        <p className="text-sm text-[#7a8089]">
-          Your client&apos;s message appears here with highlights:
-          <br />
-          <span className="bg-okb px-1 rounded">✓ green</span> = said clearly ·{" "}
-          <span className="bg-unb px-1 rounded">? amber</span> = vague.
-        </p>
-      ) : (
-        <p className="font-serif text-[17px] leading-[1.75] whitespace-pre-wrap break-words">
-          {segments(review).map((s, k) =>
-            s.kind === "plain" ? (
-              <span key={k}>{s.text}</span>
-            ) : (
-              <mark key={k} data-item={s.itemId} title={MARK[s.kind].label} className={`${MARK[s.kind].cls} text-ink rounded px-0.5`}>
-                {s.text}
-                <span className="sr-only"> ({MARK[s.kind].label})</span>
-              </mark>
-            ),
+      <p className="font-serif text-[17px] leading-[1.8] whitespace-pre-wrap break-words" aria-labelledby="said-h">
+        {segments(review).map((s, k) => {
+          if (s.kind === "plain") return <span key={k}>{s.text}</span>;
+          const on = active === s.itemId;
+          return (
+            <mark
+              key={`${s.itemId}:${s.text}`}
+              data-item={s.itemId}
+              onMouseEnter={() => onActive(s.itemId)}
+              onMouseLeave={() => onActive(null)}
+              className={`paint text-ink rounded-[5px] px-[3px] -mx-[1px] transition-shadow duration-200 ${on ? "shadow-[0_0_0_2px_#0f5e63]" : ""}`}
+              style={{ ["--mark" as string]: MARK[s.kind].color, animationDelay: `${Math.min(n++, 8) * 60}ms` }}
+            >
+              {s.text}
+              <span className="sr-only"> ({MARK[s.kind].label})</span>
+            </mark>
+          );
+        })}
+      </p>
+
+      {(review.dropped.length > 0 || maskNote) && (
+        <div className="mt-4 space-y-2 text-[12.5px] text-mute">
+          {review.dropped.length > 0 && (
+            <p className="flex gap-2 rounded-lg bg-soft px-3 py-2">
+              <ShieldCheck className="size-4 shrink-0 text-acc mt-px" aria-hidden="true" />
+              <span>
+                <b className="text-ink font-medium">
+                  {review.dropped.length} AI claim{review.dropped.length > 1 ? "s" : ""} dropped
+                </b>{" "}
+                because the words weren&apos;t in the message: {review.dropped.map((d) => `"${d.claim}"`).join(", ")}
+              </span>
+            </p>
           )}
-        </p>
+          {maskNote && <p>{maskNote} before the check.</p>}
+        </div>
       )}
-
-      {review && review.dropped.length > 0 && (
-        <p className="mt-2.5 text-[12.5px] bg-soft rounded-lg px-2.5 py-2 text-mute">
-          <b>
-            {review.dropped.length} AI claim{review.dropped.length > 1 ? "s" : ""} dropped
-          </b>{" "}
-          by the quote check (not found in the client&apos;s words):{" "}
-          {review.dropped.map((d) => `"${d.claim}"`).join(", ")}
-        </p>
-      )}
-      {maskNote && <p className="mt-2.5 text-[12.5px] text-mute">🔒 {maskNote} before checking.</p>}
-    </section>
+    </Card>
   );
 }

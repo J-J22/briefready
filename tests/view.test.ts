@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, SAMPLE_LABELS, briefGroups, riskView, segments } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, applyChoices, briefGroups, riskView, segments, whatsappRuns } from "@/components/view";
+import { saveRecent } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
 const rules = (request: string) => buildReview({ request });
@@ -112,5 +113,74 @@ describe("constants shared with the server", () => {
 
   it("there is one sample button per saved sample", () => {
     expect(SAMPLE_LABELS).toHaveLength(SAVED_SAMPLES.length);
+  });
+});
+
+describe("applyChoices (the freelancer's answers and ticks)", () => {
+  const base = () => rules(web.request);
+
+  it("an answer turns the open decision into 'Confirmed by you' and drops its question", () => {
+    const r = applyChoices(base(), { answers: [{ slot: "revisions", value: "2 rounds of changes" }], ticks: {} });
+    const item = r.items.find((i) => i.slot === "revisions")!;
+    expect(item).toMatchObject({ label: "confirmed", by: "user", claim: "2 rounds of changes" });
+    expect(r.questions.map((q) => q.slot)).not.toContain("revisions");
+  });
+
+  it("undo is just dropping the answer: the result equals the untouched review", () => {
+    const answered = { answers: [{ slot: "revisions" as const, value: "2 rounds" }], ticks: {} };
+    expect(applyChoices(base(), answered)).not.toEqual(base());
+    expect(applyChoices(base(), NO_CHOICES)).toEqual(base());
+  });
+
+  it("keeps the answer's line id, so the screen can animate the same line moving", () => {
+    const before = base().items.find((i) => i.slot === "revisions")!.id;
+    const after = applyChoices(base(), { answers: [{ slot: "revisions", value: "2" }], ticks: {} })
+      .items.find((i) => i.slot === "revisions")!.id;
+    expect(after).toBe(before);
+  });
+
+  it("skips an answer once the client's own words settle that decision", () => {
+    const r = applyChoices(rules("Build a website, budget 40k"), { answers: [{ slot: "budget", value: "₹25–60k" }], ticks: {} });
+    const budget = r.items.filter((i) => i.slot === "budget");
+    expect(budget).toHaveLength(1);
+    expect(budget[0]).toMatchObject({ by: "code", label: "confirmed" });
+  });
+
+  it("ticks override which questions go in the message", () => {
+    const q = base().questions;
+    const r = applyChoices(base(), { answers: [], ticks: { [q[0].slot]: false, [q[4].slot]: true } });
+    expect(r.questions[0].included).toBe(false);
+    expect(r.questions[4].included).toBe(true);
+  });
+});
+
+describe("whatsappRuns (message preview)", () => {
+  it("splits *bold* from plain text and keeps every character", () => {
+    const text = "*What I heard:* a site\nReply *YES* if ok";
+    const runs = whatsappRuns(text);
+    expect(runs.filter((r) => r.bold).map((r) => r.text)).toEqual(["What I heard:", "YES"]);
+    expect(runs.map((r) => (r.bold ? `*${r.text}*` : r.text)).join("")).toBe(text);
+  });
+
+  it("leaves a lone asterisk alone", () => {
+    expect(whatsappRuns("5 * 3")).toEqual([{ text: "5 * 3", bold: false }]);
+  });
+});
+
+describe("saveRecent (recent checks on this device)", () => {
+  const check = (id: string, request = id) => ({ id, at: "2026-12-06T00:00:00Z", request, choices: NO_CHOICES });
+
+  it("puts the newest first, updates in place and keeps only the last five", () => {
+    let list: ReturnType<typeof saveRecent> = [];
+    for (const id of ["a", "b", "c", "d", "e", "f"]) list = saveRecent(list, check(id));
+    expect(list.map((c) => c.id)).toEqual(["f", "e", "d", "c", "b"]);
+    list = saveRecent(list, check("d", "d edited"));
+    expect(list.map((c) => c.id)).toEqual(["d", "f", "e", "c", "b"]);
+    expect(list[0].request).toBe("d edited");
+  });
+
+  it("doesn't keep two entries for the same message", () => {
+    const list = saveRecent([check("a", "same text")], check("b", "same text"));
+    expect(list.map((c) => c.id)).toEqual(["b"]);
   });
 });

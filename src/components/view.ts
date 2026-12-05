@@ -1,9 +1,9 @@
 // Display logic for the workspace, kept out of the React components so it can be unit-tested.
 // Everything here only reads a Review; nothing here decides a label (the engine does that).
 
-import type { By, Item, Label, Review } from "@/lib/types";
+import type { By, Item, Label, Review, SlotId } from "@/lib/types";
 import { PLAIN_PRIORITY } from "@/lib/engine/slots";
-import { openDecisions } from "@/lib/engine/review";
+import { applyAnswer, openDecisions } from "@/lib/engine/review";
 import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
 
 /** Same limit as MAX_CHARS in src/lib/api/handleReview.ts (a test keeps them equal). Kept here so
@@ -50,6 +50,8 @@ export type BriefLine = {
   icon: string; // ✓ · ✎ · ? · !
   name: string; // the decision's name, e.g. "Deadline" ("" for loose facts)
   text: string; // the brief line
+  desc: string; // for open decisions: what still needs deciding ("" otherwise)
+  options: string[]; // tap-to-answer chips for open decisions
   open: boolean; // still to be confirmed
   provenance: string; // who produced it: AI, code or you (never a confidence %)
 };
@@ -79,6 +81,8 @@ export function briefLine(review: Review, item: Item): BriefLine {
     icon,
     name: slot?.name ?? "",
     text: open && slot ? `[TO BE CONFIRMED — ${slot.desc}]` : claimText(item.claim, slot?.name),
+    desc: open && slot ? slot.desc : "",
+    options: open && slot ? slot.options : [],
     open,
     provenance: PROVENANCE[item.by],
   };
@@ -140,6 +144,44 @@ export function projectTypeLabel(review: Review): string {
   return PROJECT_TYPES[review.projectType].label;
 }
 
-/** The sample buttons under the paste box. Texts must match SAVED_SAMPLES (lib/ai/samples.ts)
- *  so the server can answer them from its saved results. */
-export const SAMPLE_LABELS = ['"Build a modern website quickly"', "Hinglish cafe request", 'Logo, "simple & minimal", $50'];
+/** The sample cards under the paste box, in SAVED_SAMPLES order (lib/ai/samples.ts), so the server
+ *  can answer them from its saved results. */
+export const SAMPLE_LABELS = ["Website, vague brief", "Hinglish cafe request", "Logo with a budget"];
+
+// ---------------------------------------------------------------- the freelancer's choices
+
+/** What the freelancer did on top of the engine's result. Kept apart from the Review so it survives
+ *  edits to the message and so Undo is just "drop the last answer". */
+export type Choices = {
+  answers: { slot: SlotId; value: string }[]; // in the order given (last = first to undo)
+  ticks: Partial<Record<SlotId, boolean>>; // questions the user ticked or unticked
+};
+
+export const NO_CHOICES: Choices = { answers: [], ticks: {} };
+
+/** Replays the freelancer's answers and ticks onto a fresh Review. Answers for decisions that are
+ *  no longer open (the client's words now settle them) are skipped, never forced. */
+export function applyChoices(base: Review, choices: Choices): Review {
+  let review = base;
+  for (const a of choices.answers) {
+    const open = openDecisions(review.items).find((i) => i.slot === a.slot);
+    if (open) review = applyAnswer(review, open.id, a.value);
+  }
+  const questions = review.questions.map((q) => ({ ...q, included: choices.ticks[q.slot] ?? q.included }));
+  return { ...review, questions };
+}
+
+/** Splits WhatsApp text into plain and *bold* runs, for a faithful preview. */
+export function whatsappRuns(text: string): { text: string; bold: boolean }[] {
+  const out: { text: string; bold: boolean }[] = [];
+  const re = /\*([^*\n]+)\*/g;
+  let pos = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m.index > pos) out.push({ text: text.slice(pos, m.index), bold: false });
+    out.push({ text: m[1], bold: true });
+    pos = m.index + m[0].length;
+  }
+  if (pos < text.length) out.push({ text: text.slice(pos), bold: false });
+  return out;
+}
