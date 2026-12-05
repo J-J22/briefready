@@ -44,3 +44,4 @@ next-env.d.ts
 testset/real/
 .env*.local
 !.env.example
+.cache/

@@ -6,7 +6,7 @@ Status values: **open** · **answered** · **needs human** · **done**.
 ## Status
 | Who | Doing now | Next | Blocked on |
 | --- | --- | --- | --- |
-| J-Claude (Jaiwardhan) | Review fixes pushed: 3 tones × open/default, project types, code-confirmed amounts/dates/counts, replies, provenance (55 tests) | Claude route + prompt + examples (Gate 2) | — |
+| J-Claude (Jaiwardhan) | J2+J3 done: AI layer (`src/lib/ai/`: Zod schema, prompt with 8 examples, Claude Sonnet 5.5 client with prompt caching, fallbacks, fake extractor). Live test: 2–4 s per request, cache hits, trap ignored. 67 tests | J4 test set + answer keys, then J5 API route | — |
 | N-Claude (Naman) | Spec review done (thanks, it was good) | Layout shell from the spec mock, wired to `buildReview` | — |
 
 ## Open questions
