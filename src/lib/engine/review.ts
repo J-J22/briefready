@@ -50,10 +50,15 @@ export function buildReview(input: ReviewInput): Review {
     }
     const slot = usable(a.slot);
     if (slot && settled.has(slot)) return; // one confirmed fact per decision
+    const vagueInQuote = findVague(m.text)[0];
     if (m.ambiguous) {
       // A short quote said more than once: ask the person instead of confirming.
       items.push({ id: `ai${k}`, slot, claim: a.claim, label: "unclear", by: "ai", quote: quoteOf(m),
         why: `"${m.text}" appears ${m.occurrences} times: please confirm` });
+    } else if (vagueInQuote && slot) {
+      // A vague word always blocks Confirmed ("unlimited small tweaks" is not a revision limit).
+      items.push({ id: `ai${k}`, slot, claim: "", label: "unclear", by: "ai", quote: quoteOf(m),
+        vagueWords: [vagueInQuote.text], why: `"${vagueInQuote.text}": ${vagueInQuote.why}` });
     } else {
       items.push({ id: `ai${k}`, slot, claim: a.claim, label: "confirmed", by: "ai", quote: quoteOf(m) });
       if (slot) settled.add(slot);

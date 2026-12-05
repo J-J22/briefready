@@ -58,6 +58,8 @@ Proposals table; once approved, move them to `DECISIONS.md` with the date and wh
 
 ## Checks before every push
 `npm test` · `npm run typecheck` · `npx eslint src tests` · `npm run build` (before deploys)
+Accuracy: `npm run accuracy` (rules-only, free) · `npm run accuracy:ai` (real Claude, a few cents).
+Test cases + answer keys: `testset/synthetic/cases.json`; real consented messages go in git-ignored `testset/real/cases.json` (same format).
 
 ## Hard rules
 - Never show an AI claim as Confirmed unless `findQuote` found it word for word.

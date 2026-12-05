@@ -209,3 +209,13 @@ describe("answers, replies and readback", () => {
     expect(email).not.toContain("*");
   });
 });
+
+describe("vague words block Confirmed even for AI facts", () => {
+  it("'unlimited small tweaks' stays an open question, not a revision limit", () => {
+    const request = "Need a job portal, want custom code and unlimited small tweaks till it looks right.";
+    const r = buildReview({ request, aiItems: [{ slot: "revisions", claim: "Unlimited revisions", quote: "unlimited small tweaks till it looks right" }] });
+    const rev = r.items.find((i) => i.slot === "revisions")!;
+    expect(rev.label).toBe("unclear");
+    expect(rev.why).toMatch(/small tweaks/);
+  });
+});

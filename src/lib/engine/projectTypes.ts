@@ -189,16 +189,19 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
 // Checked in this order; the first match wins.
 const RULES: [ProjectType, RegExp][] = [
   ["landing", /\b(landing page|one[- ]page(?:r| site)?|single[- ]page)\b/i],
-  ["design", /\b(ui\s*\/?\s*ux|figma|wireframes?|prototype|mock-?ups?|redesign)\b/i],
-  ["app", /\b(app|apps|android|ios|iphone|mobile application|web app|saas|dashboard)\b/i],
+  ["design", /\b(ui\s*\/?\s*ux|figma|wireframes?)\b/i],
+  ["app", /\b(app|apps|android|ios|iphone|mobile application|web app)\b/i],
   ["branding", /\b(logo|branding|brand identity|visiting card|business card)\b/i],
-  ["content", /\b(articles?|blog posts?|copy ?writing|content writ\w*|captions?|scripts?|ghostwrit\w*)\b/i],
-  ["website", /\b(website|web ?site|site|web ?page|wordpress|shopify|e-?commerce|online store|portfolio)\b/i],
+  ["content", /\b(website copy|copy ?writ\w*|writer|blog ?posts?|blogs|articles?|captions?|scripts?|ghostwrit\w*)\b/i],
+  ["website", /\b(website|web ?site|site|web ?page|wordpress|shopify|e-?commerce|online store)\b/i],
 ];
+
+// A logo job that also mentions a real site ("a website with our logo") is a website job.
+const SITE_JOB = /\b(website|web ?site|online store|shopify|e-?commerce|landing page|\d+\s?page site)\b/i;
 
 /** Guesses the project type from the client's message. Defaults to "website". */
 export function detectProjectType(text: string): ProjectType {
-  const hasSite = RULES.find(([t]) => t === "website")![1].test(text);
+  const hasSite = SITE_JOB.test(text);
   for (const [type, re] of RULES) {
     if (!re.test(text)) continue;
     // "a website with a logo" is a website job, not a logo job.

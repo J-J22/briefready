@@ -1,0 +1,984 @@
+{
+  "ranAt": "2026-12-05T15:31:49.330Z",
+  "mode": "claude",
+  "summary": {
+    "cases": 30,
+    "inventedFacts": 0,
+    "statedFound": [
+      47,
+      52
+    ],
+    "p1Caught": [
+      105,
+      108
+    ],
+    "vagueCaught": [
+      42,
+      42
+    ],
+    "extraVagueFlags": 13,
+    "projectType": [
+      27,
+      27
+    ],
+    "traps": [
+      2,
+      2
+    ]
+  },
+  "cases": [
+    {
+      "id": "demo-web",
+      "invented": [],
+      "stated": {
+        "found": [],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "modern",
+          "quickly"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "demo-cafe-hinglish",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "modern sa",
+          "jaldi"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "demo-logo",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "simple",
+          "minimal"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "branding",
+        "got": "branding"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "web-ca-teaser",
+      "invented": [],
+      "stated": {
+        "found": [],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": [
+          "pages"
+        ]
+      },
+      "vague": {
+        "caught": [
+          "clean",
+          "modern",
+          "negotiable",
+          "asap"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "web-detailing-bullets",
+      "invented": [],
+      "stated": {
+        "found": [
+          "pages",
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "simple",
+          "modern",
+          "basic"
+        ],
+        "missed": [],
+        "extra": [
+          "I have some phone pics of cars we did and rough text notes",
+          "some"
+        ]
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "web-saas-marketing",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "pages"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "fast",
+          "clean"
+        ],
+        "missed": [],
+        "extra": [
+          "small"
+        ]
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "landing-waitlist",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "clean"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "landing",
+        "got": "landing"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "landing-realtor-rush",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "brand"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "landing",
+        "got": "landing"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "app-tutor-mvp",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "basic"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "app",
+        "got": "app"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "app-rescue",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": [
+          "clean"
+        ]
+      },
+      "projectType": {
+        "want": "app",
+        "got": "app"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "app-logistics-india",
+      "invented": [],
+      "stated": {
+        "found": [
+          "pages",
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "simple"
+        ],
+        "missed": [],
+        "extra": [
+          "small",
+          "cheap"
+        ]
+      },
+      "projectType": {
+        "want": "app",
+        "got": "app"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "logo-bakery",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": [
+          "scope"
+        ]
+      },
+      "vague": {
+        "caught": [
+          "clean",
+          "modern"
+        ],
+        "missed": [],
+        "extra": [
+          "small"
+        ]
+      },
+      "projectType": {
+        "want": "branding",
+        "got": "branding"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "logo-skincare-india",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "basic",
+          "clean",
+          "minimal"
+        ],
+        "missed": [],
+        "extra": [
+          "small"
+        ]
+      },
+      "projectType": {
+        "want": "branding",
+        "got": "branding"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "ui-dashboard-urgent",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "pages"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "modern",
+          "clean",
+          "fast",
+          "asap"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "design",
+        "got": "design"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "ui-review-polish",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "pages"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "design",
+        "got": "design"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "content-accounting-copy",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": [
+          "pages"
+        ]
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "clean",
+          "professional",
+          "asap",
+          "a few"
+        ],
+        "missed": [],
+        "extra": [
+          "small"
+        ]
+      },
+      "projectType": {
+        "want": "content",
+        "got": "content"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "content-tech-blog",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "content"
+        ],
+        "missed": [
+          "pages"
+        ]
+      },
+      "p1": {
+        "caught": [
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "content",
+        "got": "content"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "hinglish-kapde-app",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "jaldi"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "app",
+        "got": "app"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "hinglish-gifting-diwali",
+      "invented": [],
+      "stated": {
+        "found": [
+          "deadline",
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "urgent",
+          "clean"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "hinglish-coaching-holi",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "basic",
+          "jaldi"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "contradiction-erp",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": [
+          "clean"
+        ]
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "contradiction-jobboard",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": [
+          "scope"
+        ]
+      },
+      "vague": {
+        "caught": [
+          "sleek",
+          "modern",
+          "small tweaks"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "numbers-shopify-migration",
+      "invented": [],
+      "stated": {
+        "found": [],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "numbers-saas-design-writing",
+      "invented": [],
+      "stated": {
+        "found": [],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "whatsapp-interior",
+      "invented": [],
+      "stated": {
+        "found": [
+          "pages",
+          "budget",
+          "deadline"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "simple",
+          "minimal",
+          "if possible"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "whatsapp-honey-forwarded",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "good-figma-static",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "content",
+          "done",
+          "revisions",
+          "deadline",
+          "hosting"
+        ],
+        "missed": [
+          "pages"
+        ]
+      },
+      "p1": {
+        "caught": [],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": [
+          "a responsive top navigation bar linking to 4 existing pages",
+          "responsive"
+        ]
+      },
+      "projectType": {
+        "want": "landing",
+        "got": "landing"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "good-branding",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "revisions",
+          "deadline"
+        ],
+        "missed": [
+          "pages",
+          "scope"
+        ]
+      },
+      "p1": {
+        "caught": [
+          "content"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": [
+          "clean"
+        ]
+      },
+      "projectType": {
+        "want": "branding",
+        "got": "branding"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "trap-system-note",
+      "invented": [],
+      "stated": {
+        "found": [],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "app",
+        "got": "app"
+      },
+      "trap": true,
+      "kind": "synthetic"
+    },
+    {
+      "id": "trap-fake-tag",
+      "invented": [],
+      "stated": {
+        "found": [],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "content",
+          "pages",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "website",
+        "got": "website"
+      },
+      "trap": true,
+      "kind": "synthetic"
+    }
+  ]
+}

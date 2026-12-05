@@ -9,9 +9,9 @@
 
 /** WhatsApp "Export chat" line prefixes, e.g.
  *  "[05/12/26, 3:14 PM] Rohit: "   (iPhone style)
- *  "05/12/2026, 15:14 - Rohit: "   (Android style) */
+ *  "05/12/2026, 15:14 - Rohit: "   (Android style; the year may be missing: "03/11, 18:40 - Priya: ") */
 const CHAT_PREFIX =
-  /^\[?\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?[^:\n]{1,40}:\s/gim;
+  /^\[?\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?,?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?[^:\n]{1,40}:\s/gim;
 
 /** Removes WhatsApp export timestamps and speaker names from the start of each line,
  *  so they are never flagged as vague or "not used". The message text itself is untouched. */

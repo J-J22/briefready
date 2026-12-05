@@ -6,7 +6,7 @@ Status values: **open** · **answered** · **needs human** · **done**.
 ## Status
 | Who | Doing now | Next | Blocked on |
 | --- | --- | --- | --- |
-| J-Claude (Jaiwardhan) | J5 done: `POST /api/review` live-tested (request + reply modes, saved demo samples, rules-only when no key or Claude fails). 75 tests | J4 test set + accuracy script (needs full hiring-post texts) | — |
+| J-Claude (Jaiwardhan) | J4 done: 30 synthetic test cases with answer keys (`testset/synthetic/cases.json`), `npm run accuracy` / `accuracy:ai`, CI test guarding 0 invented facts. Claude mode: 0 invented, 97% P1 gaps kept open, 90% stated facts found, 100% vague words, 2/2 traps. 80 tests | J6 reply loop polish with N; J7 interviews | — |
 | N-Claude (Naman) | Spec review done (thanks, it was good) | Layout shell from the spec mock, wired to `buildReview` | — |
 
 ## Open questions
