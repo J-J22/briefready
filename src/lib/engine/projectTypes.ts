@@ -21,6 +21,17 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   landing: {
     label: "Landing page", na: ["maintenance"],
     override: {
+      scope: {
+        desc: "what's in and out (copywriting, ads setup, tracking)",
+        options: ["Design + build only", "Include copywriting", "Include ads/pixel setup"],
+        question: q(
+          ["Which of these should be included: page copywriting, ads setup, analytics or pixel tracking?",
+            "Shall we keep copywriting and ads/pixel setup out of scope, and quote them separately if needed?"],
+          ["Should I include copywriting, ads setup or tracking pixels, or just design + build?",
+            "Shall I do design + build only, with copywriting and ads setup quoted separately?"],
+          ["Copywriting, ads setup ya tracking pixel bhi chahiye, ya sirf design + build?",
+            "Sirf design + build, copywriting aur ads setup alag se quote karun. Theek hai?"]),
+      },
       pages: {
         name: "Sections and form", desc: "which sections, and what the form collects",
         options: ["Hero + 4 sections + form", "One section + form"],
@@ -38,6 +49,28 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   app: {
     label: "App", na: [],
     override: {
+      scope: {
+        desc: "what's in and out (admin panel, payments, store publishing)",
+        options: ["No admin panel in phase 1", "Include admin panel", "Include store publishing"],
+        question: q(
+          ["Which of these are in scope for phase 1: an admin panel, payments, publishing to the app stores?",
+            "Shall we keep phase 1 to the core user screens, with an admin panel and store publishing quoted separately?"],
+          ["For phase 1, do you need an admin panel, payments or store publishing too?",
+            "Shall I keep phase 1 to the main user screens, with admin panel + store publishing quoted separately?"],
+          ["Phase 1 mein admin panel, payments ya store publishing bhi chahiye?",
+            "Phase 1 mein sirf main screens, admin panel aur store publishing alag se. Theek hai?"]),
+      },
+      done: {
+        desc: "what must work for you to sign off (test builds, store approval)",
+        options: ["Working test builds on Android + iOS", "Published on the Play Store"],
+        question: q(
+          ["What must work for you to sign off phase 1: test builds on your phone, or the app published in the stores?",
+            "Shall we treat phase 1 as complete when the app works on test builds for Android and iOS, with store publishing as a separate step?"],
+          ["What counts as done: working test builds, or published on the stores?",
+            "Shall we call phase 1 done once test builds work on Android + iOS, with store publishing as a separate step?"],
+          ["Done kab maanoge: test build phone pe chal jaye, ya store pe publish ho?",
+            "Android + iOS test build chal gaya toh phase 1 done, store publishing alag step. Theek hai?"]),
+      },
       pages: {
         name: "Screens and features", desc: "screens, and login, payments or notifications",
         options: ["Up to 8 screens + login", "Web app only", "Payments too"],
@@ -67,6 +100,17 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   branding: {
     label: "Logo & branding", na: ["hosting", "maintenance"],
     override: {
+      scope: {
+        desc: "what's in and out (logo only, or style guide, social kit, stationery)",
+        options: ["Logo only", "Logo + mini style guide", "Full brand kit"],
+        question: q(
+          ["Is this the logo only, or should it include a style guide, social media kit or stationery?",
+            "Shall we keep this to the logo and a one-page style guide, with a social kit and stationery quoted separately?"],
+          ["Logo only, or also a style guide, social media kit or stationery?",
+            "Shall I do the logo + a 1-page style guide, and quote social kit/stationery separately?"],
+          ["Sirf logo chahiye, ya style guide, social media kit, stationery bhi?",
+            "Logo + 1-page style guide, baaki social kit/stationery alag se. Theek hai?"]),
+      },
       pages: {
         name: "Files and formats", desc: "which logo versions and file formats",
         reason: { en: "The files and formats you need decide how much finishing work there is.", hi: "Kaunse files chahiye, isse finishing ka kaam tay hota hai." },
@@ -108,6 +152,17 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   design: {
     label: "UI/UX design", na: ["hosting", "maintenance"],
     override: {
+      scope: {
+        desc: "what's in and out (wireframes, prototype, development)",
+        options: ["UI design only", "Wireframes + UI", "UI + clickable prototype"],
+        question: q(
+          ["Should this include wireframes, a clickable prototype or a design system, or high-fidelity screens only?",
+            "Shall we keep it to high-fidelity screens in Figma, with development not included?"],
+          ["Just final screens, or also wireframes, a clickable prototype or a design system?",
+            "Shall I do final screens in Figma only, no coding?"],
+          ["Sirf final screens, ya wireframes, prototype ya design system bhi?",
+            "Sirf Figma mein final screens, coding nahi. Theek hai?"]),
+      },
       pages: {
         name: "Screens to design", desc: "which screens or pages, and for which devices",
         options: ["Up to 10 screens, desktop + mobile", "Mobile only"],
@@ -136,6 +191,17 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   content: {
     label: "Content writing", na: ["hosting", "maintenance"],
     override: {
+      scope: {
+        desc: "what's in and out (keyword research, images, publishing)",
+        options: ["Writing only", "Writing + SEO keywords", "Writing + publishing"],
+        question: q(
+          ["Should I include keyword research, images or publishing, or the writing only?",
+            "Shall we keep it to writing and editing, with keyword research and publishing quoted separately?"],
+          ["Just the writing, or also keyword research, images or publishing?",
+            "Shall I do writing + edits only, and quote SEO research/publishing separately?"],
+          ["Sirf writing, ya keyword research, images ya publishing bhi?",
+            "Sirf writing aur edits, SEO research/publishing alag se. Theek hai?"]),
+      },
       pages: {
         name: "Pieces and length", desc: "how many pieces and roughly how many words",
         reason: { en: "The number and length of pieces decide the price.", hi: "Kitne pieces aur kitne lambe, usi se price tay hota hai." },
@@ -189,6 +255,17 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   video: {
     label: "Video editing", na: ["hosting"],
     override: {
+      scope: {
+        desc: "what's in and out (scripting, voice-over, thumbnails, motion graphics)",
+        options: ["Editing only", "Editing + thumbnails", "Editing + motion graphics"],
+        question: q(
+          ["Should this include scripting, voice-over, thumbnails or motion graphics, or editing only?",
+            "Shall we keep it to editing, colour and captions, with thumbnails and motion graphics quoted separately?"],
+          ["Just editing, or also thumbnails, motion graphics or voice-over?",
+            "Shall I do editing + captions only, and quote thumbnails/motion graphics separately?"],
+          ["Sirf editing, ya thumbnails, motion graphics, voice-over bhi?",
+            "Sirf editing + captions, thumbnails/motion graphics alag se. Theek hai?"]),
+      },
       pages: {
         name: "Length and versions", desc: "how many videos, how long, and which formats (16:9, 9:16)",
         reason: { en: "Length and number of versions decide the editing time.", hi: "Video ki length aur versions se editing time tay hota hai." },
@@ -251,7 +328,41 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
     notIncluded: "scriptwriting, voice-over, stock footage and music licences, thumbnails",
   },
   other: {
-    label: "Other", na: [], override: {},
+    label: "Other", na: [], override: {
+      scope: {
+        desc: "what is in and out of scope",
+        options: ["Core task only", "Include extras"],
+        question: q(
+          ["What exactly is included in this job, and is there anything you would like me to leave out?",
+            "Shall we keep this to the core task you described, and quote any extras separately?"],
+          ["What exactly should I include, and anything to leave out?",
+            "Shall I stick to the core task, and quote extras separately?"],
+          ["Exactly kya kya karna hai, aur kya nahi?",
+            "Sirf main kaam, extras alag se quote karun. Theek hai?"]),
+      },
+      pages: {
+        name: "Deliverables", desc: "what exactly gets delivered",
+        options: ["One deliverable", "A short written list of deliverables"],
+        question: q(
+          ["What exactly should be delivered at the end?",
+            "Shall we agree a short written list of deliverables before I start?"],
+          ["What exactly should I deliver at the end?",
+            "Shall we agree a short list of deliverables before I start?"],
+          ["End mein exactly kya deliver karna hai?",
+            "Shuru karne se pehle deliverables ki chhoti list tay kar lein?"]),
+      },
+      done: {
+        desc: "what you need at the end to call it finished",
+        options: ["Final files delivered and approved", "Approved in one review call"],
+        question: q(
+          ["What do you need at the end to consider the job finished?",
+            "Shall we treat the job as done when you approve the final delivery in writing?"],
+          ["What counts as done for you?",
+            "Shall we call it done once you approve the final delivery in writing?"],
+          ["Aapke liye done kab maana jaye?",
+            "Final delivery aap likh ke approve kar do, tab done. Theek hai?"]),
+      },
+    },
     notIncluded: "anything not listed above",
   },
 };
