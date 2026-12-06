@@ -8,6 +8,7 @@ import { EyeOff, FileText, Lock, Plus } from "lucide-react";
 import { Logo, Reveal, Wordmark } from "../parts";
 import { BriefField } from "./BriefField";
 import { PasteBox } from "./PasteBox";
+import { Rail } from "./Rail";
 import { Heading, Section } from "./Story";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -21,7 +22,7 @@ export function Privacy() {
   return (
     <Section id="privacy" tone="night">
       <Heading dark eyebrow="Privacy" title="Private by design." />
-      <div className="flex flex-wrap gap-5">
+      <Rail dark label="Privacy" className="flex flex-wrap gap-5">
         {items.map(({ Icon, t, b }, i) => (
           <Reveal key={t} delay={i * 0.08} className="group flex min-w-0 flex-[1_1_280px] flex-col gap-3.5 rounded-[22px] border border-white/10 bg-white/[.04] p-7 transition-colors hover:border-mint/30 hover:bg-white/[.06]">
             <span className="grid size-12 place-items-center rounded-[15px] bg-mint/12 text-mint transition-transform duration-300 group-hover:scale-105">
@@ -31,7 +32,7 @@ export function Privacy() {
             <p className="m-0 text-[17px] leading-7 text-haze md:text-[18px]">{b}</p>
           </Reveal>
         ))}
-      </div>
+      </Rail>
     </Section>
   );
 }

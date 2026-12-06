@@ -30,7 +30,7 @@ function Word({ children, i, className = "" }: { children: React.ReactNode; i: n
  *  "Not the guess." is written in from the left and "guess" gets the Unclear dotted line. */
 function Headline() {
   return (
-    <h1 className="isolate m-0 text-center text-[clamp(40px,11.5vw,148px)] font-semibold leading-[0.95] tracking-[-0.05em] text-white">
+    <h1 className="isolate m-0 text-center text-[clamp(48px,12.5vw,148px)] font-semibold leading-[0.95] tracking-[-0.05em] text-white">
       <span className="sr-only">Quote the work. Not the guess.</span>
       <span aria-hidden="true">
         <Word i={0}>Quote</Word> <Word i={1}>the</Word>{" "}
@@ -59,7 +59,8 @@ function Headline() {
         >
           <span className="animate-sheen bg-[linear-gradient(90deg,#34D399_0%,#6EE7B7_30%,#A5B4FC_60%,#6EE7B7_80%,#34D399_100%)] bg-[length:200%_100%] bg-clip-text text-transparent">
             Not the{" "}
-            <span className="relative">
+            {/* its own gradient: a positioned child doesn't get the parent's clipped background */}
+            <span className="relative animate-sheen bg-[linear-gradient(90deg,#34D399_0%,#6EE7B7_30%,#A5B4FC_60%,#6EE7B7_80%,#34D399_100%)] bg-[length:200%_100%] bg-clip-text text-transparent">
               guess.
               {/* the Unclear dotted line */}
               <motion.span

@@ -263,3 +263,26 @@
     animation-duration: calc(var(--d, 120) * 2s);
   }
 }
+
+/* Rail: on phones a group of cards becomes one swipeable row (see Rail.tsx). The row bleeds to the
+   screen edges so the next card peeks in; padding keeps the cards' shadows from being cut off. */
+@media (max-width: 767px) {
+  .m-rail {
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    margin: -8px -16px -24px;
+    padding: 8px 16px 24px;
+    scrollbar-width: none;
+  }
+  .m-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .m-rail > * {
+    flex: 0 0 86% !important;
+    scroll-snap-align: start;
+  }
+}

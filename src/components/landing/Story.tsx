@@ -8,6 +8,7 @@ import { Code2, HelpCircle, Pause, Play, MessageCircle, RotateCw, SearchX, Shiel
 import { SLOT_BY_ID } from "@/lib/engine/slots";
 import { CopyButton, Eyebrow, Label, Num, Provenance, Reveal, StatusChip } from "../parts";
 import { SlideCard } from "./SlideCard";
+import { Rail } from "./Rail";
 import { BriefField } from "./BriefField";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -21,7 +22,7 @@ export function Section({ id, tone, field = 0, children, className = "" }: { id?
       style={{ ["--sec" as string]: tone === "white" ? "#ffffff" : tone === "page" ? "#f6f8fb" : "#070b1a" }}
     >
       {tone !== "night" && <BriefField seed={field} />}
-      <div className="relative mx-auto max-w-[1240px] px-4 py-16 sm:px-8 md:py-[88px]">{children}</div>
+      <div className="relative mx-auto max-w-[1240px] px-4 py-12 sm:px-8 sm:py-16 md:py-[88px]">{children}</div>
     </section>
   );
 }
@@ -29,10 +30,10 @@ export function Section({ id, tone, field = 0, children, className = "" }: { id?
 export function Heading({ eyebrow, title, dark = false, max = 760 }: { eyebrow: string; title: ReactNode; dark?: boolean; max?: number }) {
   return (
     // A soft clearing in the section's own colour keeps the background lanes away from the words.
-    <Reveal className="relative isolate mb-10 flex flex-col items-center gap-[18px] text-center before:absolute before:-inset-x-28 before:-inset-y-12 before:-z-10 before:bg-[radial-gradient(closest-side,var(--sec)_55%,transparent)] md:mb-12">
+    <Reveal className="relative isolate mb-8 flex flex-col items-center gap-3.5 text-center md:mb-12 md:gap-[18px] before:absolute before:-inset-x-28 before:-inset-y-12 before:-z-10 before:bg-[radial-gradient(closest-side,var(--sec)_55%,transparent)]">
       <Eyebrow dark={dark}>{eyebrow}</Eyebrow>
       <h2
-        className={`m-0 text-[34px] font-semibold leading-[40px] tracking-[-0.035em] [text-wrap:balance] md:text-[52px] md:leading-[58px] ${dark ? "text-snow" : "text-ink"}`}
+        className={`m-0 text-[30px] font-semibold leading-[36px] tracking-[-0.03em] [text-wrap:balance] sm:text-[34px] sm:leading-[40px] md:text-[52px] md:leading-[58px] md:tracking-[-0.035em] ${dark ? "text-snow" : "text-ink"}`}
         style={{ maxWidth: max }}
       >
         {title}
@@ -139,7 +140,7 @@ export function Problem() {
   return (
     <Section tone="white">
       <Heading eyebrow="The problem" title="Scope creep starts in the first message." max={720} />
-      <div className="flex flex-wrap gap-5">
+      <Rail label="The problem" className="flex flex-wrap gap-5">
         <Reveal as="article" className={card}>
           <SlideCard
             front={
@@ -245,7 +246,7 @@ export function Problem() {
             }
           />
         </Reveal>
-      </div>
+      </Rail>
     </Section>
   );
 }
@@ -334,7 +335,7 @@ export function How() {
   return (
     <Section id="how" tone="page" field={1}>
       <Heading eyebrow="How it works" title="Quote-ready in under a minute." />
-      <ol className="m-0 flex list-none flex-wrap gap-5 p-0">
+      <Rail as="ol" label="How it works" className="m-0 flex list-none flex-wrap gap-5 p-0">
         {steps.map((s, i) => (
           <Reveal as="li" key={s.title} delay={i * 0.08} className="lift flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-3xl border border-line bg-white p-7 shadow-card">
             <motion.span
@@ -353,7 +354,7 @@ export function How() {
             </div>
           </Reveal>
         ))}
-      </ol>
+      </Rail>
     </Section>
   );
 }

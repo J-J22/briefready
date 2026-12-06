@@ -8,6 +8,7 @@ import { Check, CircleCheckBig, MessageSquareReply, Quote, RotateCcw, BadgeCheck
 import type { Tone } from "@/lib/types";
 import { SLOT_BY_ID } from "@/lib/engine/slots";
 import { CopyButton, Label, Reveal, Segmented, StatusChip, type StatusKind } from "../parts";
+import { Rail } from "./Rail";
 import { Heading, Section } from "./Story";
 import { SlideCard } from "./SlideCard";
 
@@ -298,16 +299,13 @@ export function Features() {
   return (
     <Section id="features" tone="page" field={2}>
       <Heading eyebrow="Features" title="Everything a careful freelancer would ask." />
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-stretch gap-5">
-          <QuestionsCard />
-          <HinglishCard />
-        </div>
-        <div className="flex flex-wrap items-stretch gap-5">
-          <ReplyCard />
-          <ReadyCard />
-        </div>
-      </div>
+      {/* two cards per row on wide screens (their widths decide the wrap); one swipeable row on phones */}
+      <Rail label="Features" className="flex flex-wrap items-stretch gap-5">
+        <QuestionsCard />
+        <HinglishCard />
+        <ReplyCard />
+        <ReadyCard />
+      </Rail>
     </Section>
   );
 }
@@ -325,16 +323,25 @@ function Typing() {
 }
 
 export function BeforeAfter() {
+  // Each side plays when it is on screen: on phones "What you send back" is a screen below
+  // "What the client sent", so it waits until you reach it instead of playing out of sight.
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const sendRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.15 });
+  const sendInView = useInView(sendRef, { once: true, amount: 0.3 });
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
+  const found4 = step >= 4;
   useEffect(() => {
     if (!inView) return;
-    const times = [300, 900, 1300, 1700, 2100, 2700, 3900, 4900, 5600];
-    const ts = times.map((t, i) => setTimeout(() => setStep(i + 1), t));
+    const ts = [300, 900, 1300, 1700].map((t, i) => setTimeout(() => setStep((s) => Math.max(s, i + 1)), t));
     return () => ts.forEach(clearTimeout);
   }, [inView, run]);
+  useEffect(() => {
+    if (!sendInView || !found4) return;
+    const ts = [400, 1000, 2200, 3200, 3900].map((t, i) => setTimeout(() => setStep((s) => Math.max(s, i + 5)), t));
+    return () => ts.forEach(clearTimeout);
+  }, [sendInView, found4, run]);
 
   const found: [StatusKind, string][] = [["confirmed", "Budget"], ["confirmed", "Deadline"], ["unclear", "“modern sa”"], ["missing", "7 decisions"]];
   const appear = (at: number) => ({ initial: { opacity: 0, y: 10, scale: 0.97 }, animate: step >= at ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 10, scale: 0.97 }, transition: { duration: 0.4, ease: EASE } });
@@ -362,7 +369,7 @@ export function BeforeAfter() {
         </div>
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3.5">
           <span className="font-mono text-[12.5px] font-medium uppercase leading-[18px] tracking-[0.04em] text-ok">What you send back</span>
-          <div className="flex min-h-[420px] flex-1 flex-col gap-3 rounded-3xl border border-line bg-wabg p-6 shadow-card [background-image:radial-gradient(rgba(16,24,40,.06)_1px,transparent_1px)] [background-size:16px_16px]">
+          <div ref={sendRef} className="flex min-h-[300px] flex-1 flex-col gap-3 rounded-3xl md:min-h-[420px] border border-line bg-wabg p-6 shadow-card [background-image:radial-gradient(rgba(16,24,40,.06)_1px,transparent_1px)] [background-size:16px_16px]">
             <AnimatePresence>{step >= 5 && step < 7 && <Typing key="t" />}</AnimatePresence>
             <motion.div {...appear(7)} className={`max-w-[92%] self-end rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 shadow-[0_1px_1px_rgba(16,24,40,.08)] ${step < 7 ? "hidden" : ""}`}>
               <div className="whitespace-pre-line text-[17px] leading-[26px]">

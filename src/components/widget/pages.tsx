@@ -155,7 +155,7 @@ export function RiskBlock({ review, onOpen }: { review: Review; onOpen?: () => v
         <span className="text-[16px] font-semibold text-ink" aria-live="polite">{v.detail}</span>
         {onOpen && (
           <span className="ml-auto inline-flex items-center gap-1 text-[14px] font-medium text-body group-hover:text-ink">
-            See all
+            <span className="max-[420px]:sr-only">See all</span>
             <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </span>
         )}
@@ -237,9 +237,13 @@ export function LineRow({
           active ? "bg-soft" : "hover:bg-soft"
         }`}
       >
-        <span className="max-[420px]:col-span-2"><StatusChip kind={kindOf(l)} size="sm" /></span>
+        <span className="max-[420px]:hidden"><StatusChip kind={kindOf(l)} size="sm" /></span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[16px] font-semibold leading-[22px] text-ink">{lineName(l)}</span>
+          {/* phones: the chip sits on the name's line instead of a line of its own */}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="hidden max-[420px]:inline-flex"><StatusChip kind={kindOf(l)} size="sm" /></span>
+            <span className="text-[16px] font-semibold leading-[22px] text-ink">{lineName(l)}</span>
+          </span>
           <LineText l={l} n={n} />
         </span>
         <ChevronRight className="size-4 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -422,7 +426,7 @@ export function SendBar({ review, right }: { review: Review; right?: ReactNode }
       />
       <span className="flex-1" />
       {right}
-      <CopyButton text={text} />
+      <CopyButton text={text} className="max-sm:w-full" />
     </div>
   );
 }
