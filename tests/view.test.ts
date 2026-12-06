@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, markNumbers, riskView, segments, slotCells, whatsappRuns, whyParts } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, markNumbers, riskView, segments, slotCells, tally, verdict, whatsappRuns, whyParts } from "@/components/view";
 import { saveRecent } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
@@ -218,5 +218,35 @@ describe("widget helpers", () => {
 
   it("offers each example exactly once", () => {
     expect([...SAMPLE_ORDER].sort()).toEqual(SAVED_SAMPLES.map((_, i) => i));
+  });
+});
+
+describe("tally and verdict (the full window's board)", () => {
+  it("counts every point once: said + unclear + not mentioned = all points", () => {
+    for (const s of SAVED_SAMPLES) {
+      const r = withAi(s);
+      const t = tally(r);
+      const all = briefGroups(r).reduce((n, g) => n + g.lines.length, 0);
+      expect(t.said + t.unclear + t.missing).toBe(all);
+    }
+  });
+
+  it("answering a missing point moves it from not mentioned to said", () => {
+    const r = withAi(web);
+    const before = tally(r);
+    const missing = r.items.find((i) => i.label === "missing" && i.slot)!;
+    const after = tally(applyAnswer(r, missing.id, "Yes"));
+    expect(after.missing).toBe(before.missing - 1);
+    expect(after.said).toBe(before.said + 1);
+  });
+
+  it("says what to do next in one plain sentence, matching the risk level", () => {
+    const high = withAi(web);
+    expect(high.risk.level).toBe("high");
+    expect(verdict(high)).toBe(`Ask ${high.risk.p1Open} thing${high.risk.p1Open === 1 ? "" : "s"} before you quote`);
+    let r = high;
+    for (const i of r.items.filter((x) => x.slot && x.label !== "confirmed")) r = applyAnswer(r, i.id, "Yes");
+    expect(r.risk.level).toBe("ready");
+    expect(verdict(r)).toMatch(/^Ready to quote/);
   });
 });

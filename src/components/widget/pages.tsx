@@ -19,9 +19,9 @@ import {
   DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AiState } from "../check/CheckProvider";
-import { CopyButton, CopyIcon, Label, Num, Provenance, Segmented, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
+import { CopyButton, CopyIcon, Num, Provenance, Segmented, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
-import { briefGroups, briefLine, riskView, slotCells, whatsappRuns, whyParts, type BriefLine } from "../view";
+import { briefGroups, briefLine, riskView, slotCells, tally, whatsappRuns, whyParts, type BriefLine } from "../view";
 import { around } from "./Message";
 
 export type WPage =
@@ -35,6 +35,11 @@ export type WPage =
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 // ---------------------------------------------------------------- small pieces
+
+/** A plain section heading inside the widget (sentence case, readable size). */
+function Caption({ children }: { children: ReactNode }) {
+  return <span className="text-[14px] font-semibold leading-5 text-body">{children}</span>;
+}
 
 export function AiPill({ ai }: { ai: AiState }) {
   const map: Record<Exclude<AiState, "empty">, { text: string; cls: string; icon: ReactNode }> = {
@@ -55,7 +60,7 @@ export function AiPill({ ai }: { ai: AiState }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.2 }}
-          className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium ${s.cls}`}
+          className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium ${s.cls}`}
           aria-live="polite"
         >
           {s.icon}
@@ -76,7 +81,7 @@ export function TypeMenu({ review, onType }: { review: Review; onType: (t: Proje
           aria-label={`Project type: ${label}. Change`}
           className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[10px] border border-line2 bg-white pl-3 pr-2.5 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
         >
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-mute">Type</span>
+          <span className="text-[13px] font-medium text-mute">Type</span>
           {label}
           <ChevronDown className="size-4 text-mute" aria-hidden="true" />
         </button>
@@ -116,10 +121,11 @@ const CELL: Record<ReturnType<typeof slotCells>[number]["kind"], string> = {
   client: "bg-okbar", reply: "bg-repbar", user: "bg-youbar", unclear: "bg-unbar", missing: "bg-soft2",
 };
 
-/** "High risk · 4 to ask before quoting · 3 of 11 settled" and one block per decision. */
-export function RiskBlock({ review, onOpen, big = false }: { review: Review; onOpen?: () => void; big?: boolean }) {
+/** "High risk · 4 to ask before quoting", one block per decision, and what the colours mean. */
+export function RiskBlock({ review, onOpen }: { review: Review; onOpen?: () => void }) {
   const v = riskView(review);
   const cells = slotCells(review);
+  const { said, unclear, missing } = tally(review);
   const badge =
     v.level === "ready" ? { cls: "bg-ok text-white", Icon: CircleCheckBig }
     : v.level === "medium" ? { cls: "bg-unb text-un", Icon: AlertTriangle }
@@ -127,7 +133,7 @@ export function RiskBlock({ review, onOpen, big = false }: { review: Review; onO
   const Body = onOpen ? motion.button : motion.div;
   return (
     <Body
-      {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": `${v.text}. ${v.settled} of ${v.total} settled. See all decisions` } : {})}
+      {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": `${v.text}. ${said} said clearly, ${unclear} unclear, ${missing} not mentioned. See all points` } : {})}
       className={`group flex w-full flex-col gap-2.5 border-y border-line bg-soft px-[18px] py-3 text-left ${onOpen ? "transition-colors hover:bg-[#f3f5f8]" : ""}`}
     >
       <div className="flex w-full flex-wrap items-center gap-2">
@@ -146,11 +152,13 @@ export function RiskBlock({ review, onOpen, big = false }: { review: Review; onO
             </motion.span>
           </AnimatePresence>
         </span>
-        <span className={`font-semibold text-ink ${big ? "text-[16px]" : "text-[15px]"}`} aria-live="polite">{v.detail}</span>
-        <span className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-mute">
-          <Roll value={v.settled} /> of {v.total} settled
-          {onOpen && <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
-        </span>
+        <span className="text-[16px] font-semibold text-ink" aria-live="polite">{v.detail}</span>
+        {onOpen && (
+          <span className="ml-auto inline-flex items-center gap-1 text-[14px] font-medium text-body group-hover:text-ink">
+            See all
+            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        )}
       </div>
       <div className="grid w-full gap-[3px]" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {cells.map((c, i) => (
@@ -160,10 +168,16 @@ export function RiskBlock({ review, onOpen, big = false }: { review: Review; onO
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.4, delay: 0.05 + i * 0.035, ease: EASE }}
-            className={`block origin-left rounded-[3px] transition-colors duration-500 ${big ? "h-2" : "h-1.5"} ${CELL[c.kind]}`}
+            className={`block h-1.5 origin-left rounded-[3px] transition-colors duration-500 ${CELL[c.kind]}`}
           />
         ))}
       </div>
+      {/* what the colours mean, so the bar reads on its own */}
+      <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-body">
+        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-okbar" aria-hidden="true" /><Roll value={said} /> said clearly</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-unbar" aria-hidden="true" />{unclear} unclear</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-line2 bg-soft2" aria-hidden="true" />{missing} not mentioned</span>
+      </span>
     </Body>
   );
 }
@@ -219,13 +233,13 @@ export function LineRow({
         onClick={onOpen}
         onMouseEnter={() => onActive?.(l.item.id)}
         onMouseLeave={() => onActive?.(null)}
-        className={`group grid w-full grid-cols-[112px_minmax(0,1fr)_16px] items-center gap-3 rounded-lg py-2 text-left transition-colors max-[420px]:grid-cols-[minmax(0,1fr)_16px] ${
+        className={`group grid w-full grid-cols-[112px_minmax(0,1fr)_16px] items-center gap-3 rounded-lg px-1 py-2.5 text-left transition-colors max-[420px]:grid-cols-[minmax(0,1fr)_16px] ${
           active ? "bg-soft" : "hover:bg-soft"
         }`}
       >
         <span className="max-[420px]:col-span-2"><StatusChip kind={kindOf(l)} size="sm" /></span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[15px] font-semibold leading-[22px] text-ink">{lineName(l)}</span>
+          <span className="text-[16px] font-semibold leading-[22px] text-ink">{lineName(l)}</span>
           <LineText l={l} n={n} />
         </span>
         <ChevronRight className="size-4 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -234,30 +248,30 @@ export function LineRow({
   );
 }
 
-function Checked({ review }: { review: Review }) {
+export function Checked({ review }: { review: Review }) {
   const n = review.dropped.length;
   return n > 0 ? (
-    <div className="flex items-start gap-2 rounded-[10px] border border-line bg-soft px-3 py-[9px] text-[13px] font-medium leading-[18px] text-body">
+    <div className="flex items-start gap-2 rounded-[10px] border border-line bg-soft px-3 py-[9px] text-[14px] font-medium leading-5 text-body">
       <SearchX className="mt-px size-4 flex-none" aria-hidden="true" />
       <span>
         {n} AI claim{n > 1 ? "s" : ""} dropped: {review.dropped.map((d) => `“${d.quote}”`).join(", ")} {n > 1 ? "aren’t" : "isn’t"} in the message
       </span>
     </div>
   ) : (
-    <div className="flex items-center gap-2 rounded-[10px] border border-[#abefc6] bg-okb px-3 py-[9px] text-[13px] font-medium leading-[18px] text-ok">
+    <div className="flex items-center gap-2 rounded-[10px] border border-[#abefc6] bg-okb px-3 py-[9px] text-[14px] font-medium leading-5 text-ok">
       <ShieldCheck className="size-4 flex-none" aria-hidden="true" />
       <span>Every line checked against the message</span>
     </div>
   );
 }
 
-function QuickBanner({ ai }: { ai: AiState }) {
+export function QuickBanner({ ai }: { ai: AiState }) {
   if (ai !== "off" && ai !== "failed") return null;
   return (
     <motion.div
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
-      className="flex items-start gap-2 rounded-[10px] border border-line bg-white px-3 py-[9px] text-[13px] leading-[18px] text-body"
+      className="flex items-start gap-2 rounded-[10px] border border-line bg-white px-3 py-[9px] text-[14px] leading-5 text-body"
     >
       <Zap className="mt-px size-4 flex-none text-mute" aria-hidden="true" />
       <span>
@@ -298,46 +312,42 @@ type Ctx = {
 export type PageCtx = Ctx;
 
 /** The widget's home page: progress, the key lines, the top questions, Copy. */
-export function OverviewPage({ c, full = false, top }: { c: Ctx; full?: boolean; top?: ReactNode }) {
+export function OverviewPage({ c, top }: { c: Ctx; top?: ReactNode }) {
   const { review } = c;
   const lines = useMemo(() => linesFor(review), [review]);
-  const shown = full ? lines : lines.slice(0, 3);
+  const shown = lines.slice(0, 3);
   const { tone, style } = prefsStore.use();
   const qs = review.questions.filter((q) => q.included);
   return (
     <div className="flex flex-col">
       {top}
-      <RiskBlock review={review} onOpen={() => c.push({ name: "all" })} big={full} />
+      <RiskBlock review={review} onOpen={() => c.push({ name: "all" })} />
 
       <div className="px-[18px] pt-1">
-        {full ? (
-          <AllGroups c={c} />
-        ) : (
-          <ul className="m-0 list-none p-0">
-            <AnimatePresence initial={false}>
-              {shown.map((l, i) => (
-                <LineRow
-                  key={l.item.id}
-                  l={l}
-                  n={c.nums.get(l.item.id)}
-                  first={i === 0}
-                  active={c.active === l.item.id}
-                  onActive={c.setActive}
-                  onOpen={() => c.push({ name: "line", id: l.item.id })}
-                />
-              ))}
-            </AnimatePresence>
-          </ul>
-        )}
-        {!full && lines.length > shown.length && (
+        <ul className="m-0 list-none p-0">
+          <AnimatePresence initial={false}>
+            {shown.map((l, i) => (
+              <LineRow
+                key={l.item.id}
+                l={l}
+                n={c.nums.get(l.item.id)}
+                first={i === 0}
+                active={c.active === l.item.id}
+                onActive={c.setActive}
+                onOpen={() => c.push({ name: "line", id: l.item.id })}
+              />
+            ))}
+          </AnimatePresence>
+        </ul>
+        {lines.length > shown.length && (
           <button
             type="button"
             onClick={() => c.push({ name: "all" })}
-            className="group mb-1 flex w-full items-center justify-between border-t border-line py-2.5 text-[14px] font-semibold text-ink"
+            className="group mb-1 flex w-full items-center justify-between border-t border-line px-1 py-3 text-[15px] font-semibold text-ink"
           >
             See all {lines.length} points
-            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-mute">
-              {openDecisions(review.items).length} open
+            <span className="inline-flex items-center gap-1 text-[14px] font-medium text-body">
+              {openDecisions(review.items).length} to settle
               <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
           </button>
@@ -351,8 +361,8 @@ export function OverviewPage({ c, full = false, top }: { c: Ctx; full?: boolean;
 
       <div className="px-[18px] pt-3">
         <button type="button" onClick={() => c.push({ name: "questions" })} className="group flex w-full items-center justify-between pb-0.5">
-          <Label>Questions to send</Label>
-          <span className="inline-flex items-center gap-1 text-[13px] font-medium text-mute group-hover:text-ink">
+          <Caption>Questions to send</Caption>
+          <span className="inline-flex items-center gap-1 text-[14px] font-medium text-body group-hover:text-ink">
             {qs.length > 0 ? `All ${qs.length}` : "Edit"}
             <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </span>
@@ -362,7 +372,7 @@ export function OverviewPage({ c, full = false, top }: { c: Ctx; full?: boolean;
         ) : (
           <ol className="m-0 list-none p-0">
             <AnimatePresence initial={false} mode="popLayout">
-              {qs.slice(0, full ? 5 : 2).map((q, i) => (
+              {qs.slice(0, 2).map((q, i) => (
                 <motion.li
                   key={`${q.slot}:${tone}:${style}`}
                   layout="position"
@@ -370,10 +380,10 @@ export function OverviewPage({ c, full = false, top }: { c: Ctx; full?: boolean;
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.25, delay: i * 0.04 }}
-                  className={`flex items-start gap-2.5 py-2 ${i ? "border-t border-line" : ""}`}
+                  className={`flex items-start gap-3 py-2.5 ${i ? "border-t border-line" : ""}`}
                 >
-                  <span className="w-3.5 flex-none font-mono text-[12px] font-semibold leading-5 text-mute">{i + 1}</span>
-                  <span className="text-[15px] leading-[22px] text-ink">{q.text[tone][style]}</span>
+                  <span className="mt-px grid size-[22px] flex-none place-items-center rounded-full bg-soft2 text-[12.5px] font-semibold text-body">{i + 1}</span>
+                  <span className="text-[16px] leading-6 text-ink">{q.text[tone][style]}</span>
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -387,8 +397,8 @@ export function OverviewPage({ c, full = false, top }: { c: Ctx; full?: boolean;
         className="group mx-[18px] mt-2 flex items-center gap-2.5 rounded-[10px] border border-dashed border-line2 px-3 py-2.5 text-left transition-colors hover:border-repline hover:bg-[#f5f9ff]"
       >
         <MessageSquareReply className="size-[18px] flex-none text-rep" aria-hidden="true" />
-        <span className="flex-1 text-[14px] leading-5 text-body">
-          <strong className="font-semibold text-ink">Client replied?</strong> Paste it and gaps close themselves.
+        <span className="flex-1 text-[15px] leading-[22px] text-body">
+          <strong className="font-semibold text-ink">Client replied?</strong> Paste it and the gaps close themselves.
         </span>
         <ChevronRight className="size-4 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </button>
@@ -425,7 +435,7 @@ function AllGroups({ c }: { c: Ctx }) {
       {groups.map((g, gi) => (
         <section key={g.title} className="pt-3">
           <h4 className="m-0 flex items-center justify-between pb-1">
-            <Label>{g.title}</Label>
+            <Caption>{g.title}</Caption>
             <span className="font-mono text-[12px] text-mute">{g.lines.length}</span>
           </h4>
           <ul className="m-0 list-none p-0">
@@ -496,7 +506,7 @@ export function LinePage({ c, id }: { c: Ctx; id: string }) {
       {/* Proof */}
       <div className="rounded-xl border border-line bg-soft p-3.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <Label>{kind === "missing" ? "In the message" : kind === "user" ? "Your answer" : item.quote?.source === "reply" ? "Proof, from the reply" : "Proof"}</Label>
+          <Caption>{kind === "missing" ? "In the message" : kind === "user" ? "Your answer" : item.quote?.source === "reply" ? "Proof, from the reply" : "Proof"}</Caption>
           <Provenance by={item.by} text={l.provenance} />
         </div>
         {ctx ? (
@@ -531,7 +541,7 @@ export function LinePage({ c, id }: { c: Ctx; id: string }) {
       {/* Answer it */}
       {l.open && item.slot && slot && (
         <div className="flex flex-col gap-2.5">
-          <Label>Settle it yourself</Label>
+          <Caption>Settle it yourself</Caption>
           <div className="flex flex-wrap gap-2">
             {slot.options.map((o, i) => (
               <motion.button
@@ -619,7 +629,7 @@ function AskInstead({ text }: { text: string }) {
   return (
     <div className="flex items-start gap-3 rounded-xl border border-line px-3.5 py-3">
       <div className="min-w-0 flex-1">
-        <Label>Or ask the client</Label>
+        <Caption>Or ask the client</Caption>
         <p className="m-0 mt-1 text-[15px] leading-[22px] text-ink">{text}</p>
       </div>
       <button
@@ -759,7 +769,7 @@ export function PreviewPage({ c }: { c: Ctx }) {
 
       <div className="mx-[18px] rounded-xl border border-line px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
-          <Label>Not included unless they ask</Label>
+          <Caption>Not included unless they ask</Caption>
           {!editing && (
             <button type="button" onClick={() => { setDraft(notIncluded); setEditing(true); }} className="inline-flex items-center gap-1 text-[13px] font-medium text-body hover:text-ink">
               <Pencil className="size-3.5" aria-hidden="true" /> Edit

@@ -225,3 +225,24 @@ export function whatsappRuns(text: string): { text: string; bold: boolean }[] {
   if (pos < text.length) out.push({ text: text.slice(pos), bold: false });
   return out;
 }
+
+// ---------------------------------------------------------------- the full window's board
+
+/** How many points the client said clearly, left vague, or didn't mention (same lines as the
+ *  widget's "See all N points"). */
+export function tally(review: Review): { said: number; unclear: number; missing: number } {
+  return {
+    said: review.items.filter((i) => i.label === "confirmed").length,
+    unclear: review.items.filter((i) => i.label === "unclear").length,
+    missing: openDecisions(review.items).filter((i) => i.label === "missing").length,
+  };
+}
+
+/** The headline of the full window: what to do next, in one plain sentence. */
+export function verdict(review: Review): string {
+  const { level, p1Open } = review.risk;
+  if (level === "high") return `Ask ${p1Open} thing${p1Open === 1 ? "" : "s"} before you quote`;
+  const p2 = openDecisions(review.items).filter((i) => i.priority === "P2").length;
+  if (level === "medium") return `Safe to quote. Ask ${p2} thing${p2 === 1 ? "" : "s"} before you start`;
+  return "Ready to quote. Every key decision is settled";
+}

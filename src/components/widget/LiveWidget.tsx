@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, ScissorsLineDashed } from "lucide-react";
 import { useCheck } from "../check/CheckProvider";
-import { Label, Segmented } from "../parts";
+import { Segmented } from "../parts";
 import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, markNumbers } from "../view";
 import { Message } from "./Message";
 import { AiPill, AllPage, LinePage, OverviewPage, PreviewPage, QuestionsPage, ReplyPage, SendBar, TypeMenu, type PageCtx, type WPage } from "./pages";
@@ -45,7 +45,7 @@ export function ExampleTabs({ className = "" }: { className?: string }) {
 }
 
 /** The widget's inside: the page stack and the send bar. Remounted when the example changes. */
-function Body({ full, onExpand }: { full: boolean; onExpand?: () => void }) {
+function Body({ onExpand }: { onExpand?: () => void }) {
   const c = useCheck();
   const nav = useStack<WPage>({ name: "overview" });
   const [active, setActive] = useState<string | null>(null);
@@ -62,7 +62,7 @@ function Body({ full, onExpand }: { full: boolean; onExpand?: () => void }) {
   const header = (
     <div className="flex flex-col gap-2.5 px-[18px] pb-3.5 pt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Label>Client’s message</Label>
+        <h3 className="m-0 text-[15px] font-semibold text-ink">Client’s message</h3>
         <AiPill ai={c.ai} />
         <span className="flex-1" />
         <TypeMenu review={review} onType={c.setType} />
@@ -81,7 +81,7 @@ function Body({ full, onExpand }: { full: boolean; onExpand?: () => void }) {
 
   const p = nav.page;
   const page =
-    p.name === "overview" ? <OverviewPage c={ctx} full={full} top={full ? undefined : header} />
+    p.name === "overview" ? <OverviewPage c={ctx} top={header} />
     : p.name === "line" ? <LinePage c={ctx} id={p.id} />
     : p.name === "all" ? <AllPage c={ctx} />
     : p.name === "questions" ? <QuestionsPage c={ctx} />
@@ -125,15 +125,7 @@ function Body({ full, onExpand }: { full: boolean; onExpand?: () => void }) {
     </div>
   );
 
-  if (!full) return body;
-
-  // Full window: the client's words stay in view on the left; the pages run on the right.
-  return (
-    <div className="grid min-h-0 gap-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <aside className="border-b border-line lg:sticky lg:top-0 lg:self-start lg:border-b-0 lg:border-r">{header}</aside>
-      {body}
-    </div>
-  );
+  return body;
 }
 
 function TooLong({ length }: { length: number }) {
@@ -142,7 +134,7 @@ function TooLong({ length }: { length: number }) {
       <span className="grid size-10 flex-none place-items-center rounded-xl bg-soft2 text-body"><ScissorsLineDashed className="size-5" aria-hidden="true" /></span>
       <div>
         <p className="m-0 text-[16px] font-semibold text-ink">That message is a bit long</p>
-        <p className="m-0 mt-1 text-[15px] leading-[22px] text-body">
+        <p className="m-0 mt-1 text-[15px] leading-[23px] text-body">
           It has {length.toLocaleString("en-IN")} characters. Keep it under {MAX_CHARS.toLocaleString("en-IN")}: paste the part
           that describes the work, and leave out long signatures or earlier chats.
         </p>
@@ -161,12 +153,12 @@ function Empty() {
 }
 
 /** The white card with the example tabs and the live result. */
-export function WidgetCard({ full = false, onExpand }: { full?: boolean; onExpand?: () => void }) {
+export function WidgetCard({ onExpand }: { onExpand?: () => void }) {
   const c = useCheck();
   return (
     <div className="flex flex-col">
       <ExampleTabs className="mx-3.5 mt-3.5" />
-      {c.tooLong ? <TooLong length={c.text.length} /> : !c.review ? <Empty /> : <Body key={c.sample ?? "yours"} full={full} onExpand={onExpand} />}
+      {c.tooLong ? <TooLong length={c.text.length} /> : !c.review ? <Empty /> : <Body key={c.sample ?? "yours"} onExpand={onExpand} />}
     </div>
   );
 }
@@ -182,7 +174,7 @@ export function LiveWidget({ onExpand }: { onExpand: () => void }) {
       />
       <div className="relative rounded-3xl border border-white/15 bg-[linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04))] p-2 shadow-float">
         <div className="flex items-center gap-2.5 px-1.5 pb-3 pt-1">
-          <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-snow">
+          <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-snow">
             <span className="size-2 animate-pulse-dot rounded-full bg-mint" />
             Try it live
           </span>
@@ -190,7 +182,7 @@ export function LiveWidget({ onExpand }: { onExpand: () => void }) {
           <button
             type="button"
             onClick={onExpand}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-medium text-haze transition-colors hover:bg-white/10 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13.5px] font-medium text-haze2 transition-colors hover:bg-white/10 hover:text-white"
           >
             <Maximize2 className="size-3.5" aria-hidden="true" /> Open full brief
           </button>

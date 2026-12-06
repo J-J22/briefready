@@ -10,8 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useCheck } from "../check/CheckProvider";
 import { Logo } from "../parts";
 import { recentStore } from "../storage";
-import { MAX_CHARS } from "../view";
-import { WidgetCard } from "./LiveWidget";
+import { Board } from "./Board";
 
 export function RecentMenu({ dark = false }: { dark?: boolean }) {
   const c = useCheck();
@@ -62,8 +61,6 @@ export function RecentMenu({ dark = false }: { dark?: boolean }) {
 }
 
 export function FullBrief({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const c = useCheck();
-  const shown = c.text;
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <AnimatePresence>
@@ -98,31 +95,7 @@ export function FullBrief({ open, onOpenChange }: { open: boolean; onOpenChange:
                   </Dialog.Close>
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                  <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-3 sm:p-6">
-                    <div className="rounded-2xl border border-line bg-white p-1.5 shadow-xs">
-                      <label htmlFor="full-msg" className="sr-only">Client’s message</label>
-                      <textarea
-                        id="full-msg"
-                        value={shown}
-                        onChange={(e) => c.setText(e.target.value)}
-                        rows={2}
-                        placeholder="Paste or type the client’s message… it checks as you type."
-                        className="block w-full resize-y rounded-xl bg-white px-3.5 py-2.5 font-serif text-[18px] leading-[28px] text-ink outline-none placeholder:text-mute"
-                      />
-                      <div className="flex items-center justify-between px-3.5 pb-1.5 text-[12.5px] text-mute">
-                        <span>Phones and emails are hidden on your device first.</span>
-                        <span className={`font-mono ${c.tooLong ? "text-un" : ""}`}>{shown.length.toLocaleString("en-IN")} / {MAX_CHARS.toLocaleString("en-IN")}</span>
-                      </div>
-                    </div>
-                    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                      <WidgetCard full />
-                    </div>
-                    <p className="m-0 px-1 pb-2 text-[12.5px] text-mute">
-                      Nothing you paste is stored on our servers. Briefs are drafts to agree with your client, not legal advice.
-                    </p>
-                  </div>
-                </div>
+                <Board />
               </motion.div>
             </Dialog.Content>
           </Dialog.Portal>
