@@ -11,6 +11,7 @@ import { Hero } from "./Hero";
 import { How, Marquee, Problem, Proof } from "./Story";
 import { BeforeAfter, Features } from "./Features";
 import { Cta, Faq, Footer, Privacy } from "./Closing";
+import { Sheet } from "./Sheet";
 
 export function Landing() {
   const [full, setFull] = useState(false);
@@ -23,14 +24,20 @@ export function Landing() {
         <main>
           <Hero onExpand={open} />
           <Marquee />
-          <Problem />
-          <How />
+          <Sheet under="#0A1126">
+            <Problem />
+            <How />
+          </Sheet>
           <Proof />
-          <Features />
-          <BeforeAfter />
+          <Sheet under="#070B1A">
+            <Features />
+            <BeforeAfter />
+          </Sheet>
           <Privacy />
-          <Faq />
-          <Cta onOpen={open} />
+          <Sheet under="#070B1A">
+            <Faq />
+            <Cta onOpen={open} />
+          </Sheet>
         </main>
         <Footer />
         <FullBrief open={full} onOpenChange={setFull} />

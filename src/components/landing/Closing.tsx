@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { EyeOff, FileText, Lock, Plus } from "lucide-react";
 import { Logo, Reveal, Wordmark } from "../parts";
+import { BriefField } from "./BriefField";
 import { PasteBox } from "./PasteBox";
 import { Heading, Section } from "./Story";
 
@@ -46,7 +47,7 @@ const FAQ = [
 export function Faq() {
   const [open, setOpen] = useState(0);
   return (
-    <Section id="faq" tone="white">
+    <Section id="faq" tone="white" field={4}>
       <div className="mx-auto max-w-[880px]">
         <Heading eyebrow="FAQ" title="Questions freelancers ask first." />
         <div className="flex flex-col gap-3.5">
@@ -97,8 +98,9 @@ export function Faq() {
 
 export function Cta({ onOpen }: { onOpen: () => void }) {
   return (
-    <section className="bg-page">
-      <div className="mx-auto max-w-[1240px] px-4 pb-16 pt-4 sm:px-8 md:pb-[88px]">
+    <section className="relative bg-page">
+      <BriefField seed={5} />
+      <div className="relative mx-auto max-w-[1240px] px-4 pb-16 pt-4 sm:px-8 md:pb-[88px]">
         <Reveal className="on-dark relative flex flex-col items-center gap-9 overflow-hidden rounded-[32px] bg-[linear-gradient(135deg,#0A1126_0%,#1A1F4E_60%,#14275A_100%)] px-5 py-14 text-center shadow-[0_30px_60px_-30px_rgba(16,24,40,.6)] md:px-[72px] md:py-20">
           <motion.div
             aria-hidden="true"

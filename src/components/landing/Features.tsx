@@ -296,7 +296,7 @@ function ReadyCard() {
 
 export function Features() {
   return (
-    <Section id="features" tone="page">
+    <Section id="features" tone="page" field={2}>
       <Heading eyebrow="Features" title="Everything a careful freelancer would ask." />
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-stretch gap-5">
@@ -340,7 +340,7 @@ export function BeforeAfter() {
   const appear = (at: number) => ({ initial: { opacity: 0, y: 10, scale: 0.97 }, animate: step >= at ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 10, scale: 0.97 }, transition: { duration: 0.4, ease: EASE } });
 
   return (
-    <Section tone="white">
+    <Section tone="white" field={3}>
       <Heading eyebrow="Before and after" title={<>From “jaldi chahiye” to a clear reply.</>} />
       <div ref={ref} className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3.5">

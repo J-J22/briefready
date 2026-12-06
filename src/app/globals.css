@@ -228,3 +228,57 @@
     animation: none !important;
   }
 }
+
+/* BriefField: client-message fragments behind the light sections. Faint until one is "checked". */
+.bf-frag {
+  opacity: 0.085;
+  transition: opacity 0.7s var(--ease-out-quint);
+}
+.bf-frag.bf-on {
+  opacity: 0.62;
+}
+.bf-word {
+  opacity: 0;
+  transition: opacity 0.45s ease 0.3s;
+}
+.bf-on .bf-word {
+  opacity: 1;
+}
+.bf-mark {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background-repeat: no-repeat;
+  background-position: 0 0, 0 100%;
+  background-size: 0% 100%, 0% 2px;
+  outline: 1.5px dashed transparent;
+  outline-offset: 3px;
+  transition: background-size 0.6s var(--ease-out-quint), outline-color 0.5s ease;
+}
+.bf-on .bf-mark {
+  background-size: 100% 100%, 100% 2px;
+}
+.bf-c .bf-mark { background-image: linear-gradient(#d1fadf, #d1fadf), linear-gradient(#079455, #079455); }
+.bf-u .bf-mark { background-image: linear-gradient(#fdefd5, #fdefd5), repeating-linear-gradient(90deg, #dc6803 0 2px, transparent 2px 4px); }
+.bf-m.bf-on .bf-mark { outline-color: #98a2b3; }
+
+.bf-drift {
+  animation: bf-drift 18s ease-in-out infinite alternate;
+}
+@keyframes bf-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -22px, 0); }
+}
+
+/* Reduced motion: fragments stay put; the check is a plain fade (the mark snaps on at the start of
+   the fade-in and off after the fade-out, so nothing sweeps). */
+@media (prefers-reduced-motion: reduce) {
+  .bf-drift {
+    animation: none;
+  }
+  .bf-mark {
+    transition: background-size 0s linear 0.7s, outline-color 0.5s ease;
+  }
+  .bf-on .bf-mark {
+    transition-delay: 0s;
+  }
+}

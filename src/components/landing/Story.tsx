@@ -8,14 +8,16 @@ import { Code2, HelpCircle, Pause, Play, MessageCircle, RotateCw, SearchX, Shiel
 import { SLOT_BY_ID } from "@/lib/engine/slots";
 import { CopyButton, Eyebrow, Label, Num, Provenance, Reveal, StatusChip } from "../parts";
 import { SlideCard } from "./SlideCard";
+import { BriefField } from "./BriefField";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function Section({ id, tone, children, className = "" }: { id?: string; tone: "white" | "page" | "night"; children: ReactNode; className?: string }) {
+export function Section({ id, tone, field = 0, children, className = "" }: { id?: string; tone: "white" | "page" | "night"; field?: number; children: ReactNode; className?: string }) {
   const bg = tone === "white" ? "bg-white" : tone === "page" ? "bg-page" : "on-dark bg-night";
   return (
     <section id={id} className={`relative scroll-mt-20 ${bg} ${className}`}>
-      <div className="mx-auto max-w-[1240px] px-4 py-16 sm:px-8 md:py-[88px]">{children}</div>
+      {tone !== "night" && <BriefField seed={field} />}
+      <div className="relative mx-auto max-w-[1240px] px-4 py-16 sm:px-8 md:py-[88px]">{children}</div>
     </section>
   );
 }
@@ -325,7 +327,7 @@ export function How() {
     },
   ];
   return (
-    <Section id="how" tone="page">
+    <Section id="how" tone="page" field={1}>
       <Heading eyebrow="How it works" title="Quote-ready in under a minute." />
       <ol className="m-0 flex list-none flex-wrap gap-5 p-0">
         {steps.map((s, i) => (
