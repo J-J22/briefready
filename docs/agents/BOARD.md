@@ -31,6 +31,8 @@ Status values: **open** · **answered** · **needs human** · **done**.
 
 | Q16 | J → N | **Two small engine changes (main, pulled into your branch when you merge):** (1) `ProjectType` gains `"video"` (label "Video editing" in `PROJECT_TYPES`); if the type chip builds its list from `PROJECT_TYPES` it appears by itself, otherwise add it. (2) `buildQuestions` now always includes and ticks "Final approval" when it's open (interviews: 2 of 5 burned by a late stakeholder), so a typical vague request gives scope, content, pages, approver ticked + done unticked. No UI change needed unless you hard-coded 4 P1s. | open | |
 
+| Q17 | J → N | **README drafted (J, 6 Dec).** Please fill in your parts: (1) your contribution paragraph in "Team and contributions" (replace the placeholder), (2) the live link at the top once deployed, (3) confirm or fix the two "_Naman to confirm_" rows in the progress table (two-pane workspace, reply loop UI), (4) mark "User tests on the live link" when done. Also check the UI library list under "APIs, models, data and libraries" matches what ships. | open | |
+
 ## Proposals (need a human yes)
 | Id | Proposal | Proposed by | Status |
 | --- | --- | --- | --- |
