@@ -14,6 +14,7 @@ export type Slot = {
   desc: string; // inside "[TO BE CONFIRMED — …]"
   options: string[]; // tap-to-answer chips
   question: QuestionText;
+  reason: { en: string; hi: string }; // "why I'm asking", shown under the question
 };
 
 /** Plain words shown on screen instead of P-codes. */
@@ -36,6 +37,7 @@ const q = (
 export const SLOTS: Slot[] = [
   {
     id: "scope", name: "What's included", priority: "P1",
+    reason: { en: "Anything not ruled out now tends to become free extra work later.", hi: "Jo abhi clear nahi hota, woh baad mein free ka extra kaam ban jata hai." },
     desc: "what is in and out of scope",
     options: ["No SEO or blog in phase 1", "Include basic SEO"],
     question: q(
@@ -48,6 +50,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "content", name: "Text and photos", priority: "P1",
+    reason: { en: "Late text and photos are the most common reason projects launch late.", hi: "Text aur photos late aaye toh project late hota hai, isliye pehle pooch raha hoon." },
     desc: "who writes the text and sends photos, and by when",
     options: ["You send text + photos", "I write the text (extra)"],
     question: q(
@@ -60,6 +63,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "pages", name: "Pages and features", priority: "P1",
+    reason: { en: "The amount of work decides the price more than anything else.", hi: "Kitna kaam hai, usi se price tay hota hai." },
     desc: "page count, and payments, booking or login",
     options: ["5 pages + contact form", "1-page site", "Online shop"],
     question: q(
@@ -72,6 +76,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "done", name: 'What "done" means', priority: "P1",
+    reason: { en: "Agreeing on 'done' now avoids endless 'one last change' later.", hi: "Done kab hai yeh pehle tay ho jaye toh 'bas ek aur change' wala chakkar nahi hota." },
     desc: "what must work for you to sign off",
     options: ["Live on your domain, tested on phone", "Design approved only"],
     question: q(
@@ -84,6 +89,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "revisions", name: "Revision rounds", priority: "P1",
+    reason: { en: "A fixed number of rounds keeps the price fair for both of us.", hi: "Rounds fix ho toh price dono ke liye fair rehta hai." },
     desc: "how many rounds of changes",
     options: ["2 rounds of changes", "3 rounds of changes"],
     question: q(
@@ -96,6 +102,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "deadline", name: "Deadline", priority: "P2",
+    reason: { en: "I plan the work backwards from your date, not from 'ASAP'.", hi: "Main aapki date ke hisaab se plan karta hoon, 'jaldi' se nahi." },
     desc: "launch date, and whether it is tied to an event",
     options: ["Within 2 weeks", "Within a month", "Fixed event date"],
     question: q(
@@ -108,6 +115,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "approver", name: "Final approval", priority: "P2",
+    reason: { en: "Late feedback from someone new is the top reason work gets redone.", hi: "Baad mein koi naya banda feedback de toh kaam dobara karna padta hai." },
     desc: "who signs off",
     options: ["You sign off alone", "A partner reviews too"],
     question: q(
@@ -120,6 +128,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "budget", name: "Budget", priority: "P2",
+    reason: { en: "A rough range lets me suggest the right approach instead of guessing.", hi: "Range pata ho toh sahi option suggest kar sakta hoon, guess nahi karna padega." },
     desc: "budget range",
     options: ["under ₹25k", "₹25–60k", "₹60k+"],
     question: q(
@@ -132,6 +141,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "brand", name: "Logo and look", priority: "P2",
+    reason: { en: "Words like 'modern' mean different things to everyone; examples remove the guesswork.", hi: "'Modern' sabke liye alag hota hai, examples se guess khatam ho jata hai." },
     desc: "logo, colours, 2 sites you like and 1 you don't",
     options: ["Logo + colours ready", "Need a logo too", "Will share 2 sites I like"],
     question: q(
@@ -144,6 +154,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "hosting", name: "Domain and hosting", priority: "P3",
+    reason: { en: "Domain and hosting access is a common reason launch day slips.", hi: "Domain aur hosting access ki wajah se launch aksar late hota hai." },
     desc: "domain and hosting owner",
     options: ["Already own domain + hosting", "Need help buying them"],
     question: q(
@@ -156,6 +167,7 @@ export const SLOTS: Slot[] = [
   },
   {
     id: "maintenance", name: "After launch", priority: "P3",
+    reason: { en: "It decides whether I build it for you to edit yourself, or quote a support plan.", hi: "Isse pata chalta hai aap khud edit karoge ya support plan chahiye." },
     desc: "who updates the site after launch",
     options: ["You'll update it yourself", "Monthly maintenance plan"],
     question: q(

@@ -14,7 +14,7 @@ export type Tone = "formal" | "whatsapp" | "hinglish";
 export type QuestionStyle = "open" | "withDefault";
 
 /** Common freelance jobs; decides which decisions apply and the "Not included" line. */
-export type ProjectType = "website" | "landing" | "app" | "branding" | "design" | "content" | "other";
+export type ProjectType = "website" | "landing" | "app" | "branding" | "design" | "content" | "video" | "other";
 
 /** The 11 decisions every brief needs (the "Missing" checklist). */
 export type SlotId =
@@ -55,6 +55,7 @@ export type Question = {
   priority: Priority;
   text: Record<Tone, Record<QuestionStyle, string>>;
   options: string[]; // tap-to-answer chips, ranges for money and time
+  reason: { en: string; hi: string }; // "why I'm asking": shown under the question, optional in the readback
   included: boolean; // ticked to send
   aboutQuote?: string; // the client's words this question is about
   wordedBy: "template" | "claude";

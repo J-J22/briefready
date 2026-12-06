@@ -51,6 +51,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
       },
       hosting: {
         name: "Store accounts and servers", desc: "who owns the app store accounts and servers",
+        reason: { en: "Store accounts should be in your name, and approval takes days.", hi: "Store accounts aapke naam pe hone chahiye, approval mein din lagte hain." },
         options: ["You own the store accounts", "I set them up for you"],
         question: q(
           ["Do you have Google Play / App Store developer accounts and a server?",
@@ -68,6 +69,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
     override: {
       pages: {
         name: "Files and formats", desc: "which logo versions and file formats",
+        reason: { en: "The files and formats you need decide how much finishing work there is.", hi: "Kaunse files chahiye, isse finishing ka kaam tay hota hai." },
         options: ["Logo + icon, PNG + SVG", "Full brand kit"],
         question: q(
           ["Which deliverables do you need: logo variations, file formats, a brand guide?",
@@ -79,6 +81,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
       },
       content: {
         name: "Name and references", desc: "the exact name or tagline, and logos you like",
+        reason: { en: "The exact name and your references shape every concept.", hi: "Exact naam aur references se hi concepts bante hain." },
         options: ["Name as written, no tagline", "Will share reference logos"],
         question: q(
           ["What exact name and tagline should the logo show, and do you have reference logos you like?",
@@ -135,6 +138,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
     override: {
       pages: {
         name: "Pieces and length", desc: "how many pieces and roughly how many words",
+        reason: { en: "The number and length of pieces decide the price.", hi: "Kitne pieces aur kitne lambe, usi se price tay hota hai." },
         options: ["4 articles × 1,000 words", "Website copy, 5 pages"],
         question: q(
           ["How many pieces do you need, and roughly how long should each be?",
@@ -146,6 +150,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
       },
       content: {
         name: "Briefing material", desc: "notes, sources and keywords you'll share",
+        reason: { en: "What you share decides how much research I need to quote for.", hi: "Aap kya share karoge, isse pata chalta hai kitni research quote karun." },
         options: ["You share notes + keywords", "I research from scratch"],
         question: q(
           ["Will you share notes, sources or keywords, or should I research from scratch?",
@@ -157,6 +162,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
       },
       brand: {
         name: "Tone and audience", desc: "who it's for and how it should sound",
+        reason: { en: "Tone is easier to agree now than to rewrite later.", hi: "Tone abhi tay ho toh baad mein rewrite nahi karna padta." },
         options: ["Friendly, for customers", "Formal, for businesses"],
         question: q(
           ["Who is the audience, and what tone should the writing have?",
@@ -180,6 +186,70 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
     },
     notIncluded: "images, publishing, SEO tools, translations",
   },
+  video: {
+    label: "Video editing", na: ["hosting"],
+    override: {
+      pages: {
+        name: "Length and versions", desc: "how many videos, how long, and which formats (16:9, 9:16)",
+        reason: { en: "Length and number of versions decide the editing time.", hi: "Video ki length aur versions se editing time tay hota hai." },
+        options: ["One 60-sec reel, 9:16", "One 8–10 min YouTube video, 16:9", "3 videos, 16:9 + 9:16 cuts"],
+        question: q(
+          ["How many videos do you need, roughly how long should each be, and in which formats (for example 16:9 for YouTube, 9:16 for Reels)?",
+            "Shall we plan one video of about 8–10 minutes in 16:9, with one 9:16 short cut from it?"],
+          ["How many videos, how long each, and which format (16:9 YouTube / 9:16 Reels)?",
+            "Shall we do one 8–10 min video in 16:9 + one 9:16 short from it?"],
+          ["Kitne videos chahiye, har ek kitna lamba, aur kaunsa format (16:9 YouTube / 9:16 Reels)?",
+            "Ek 8–10 min ka 16:9 video + usse ek 9:16 short. Chalega?"]),
+      },
+      content: {
+        name: "Footage and assets", desc: "raw footage, music, logos and any stock clips",
+        reason: { en: "Waiting for footage is the usual reason edits run late.", hi: "Footage late aaye toh editing late hoti hai." },
+        options: ["You send all footage + music", "I source stock footage (extra)"],
+        question: q(
+          ["Will you provide all the raw footage, music and logos, or should I quote for stock footage and licensed music?",
+            "Shall we assume you will send all raw footage and any logos, and I will use royalty-free music?"],
+          ["Will you send all the raw footage and music, or should I quote for stock clips?",
+            "Shall I assume you send all footage + logos and I use royalty-free music?"],
+          ["Raw footage aur music aap bhejoge, ya stock clips main arrange karun (extra)?",
+            "Saari footage aur logo aap bhej doge, music royalty-free main daal dunga. Theek hai?"]),
+      },
+      brand: {
+        name: "Style and references", desc: "editing style, captions, music mood, 1–2 reference videos",
+        options: ["Fast cuts + captions (Reels style)", "Clean, minimal cuts", "Will share reference videos"],
+        question: q(
+          ["Could you share one or two videos whose editing style you like, and tell me whether you want captions?",
+            "Shall we go with clean cuts and burned-in captions, unless you share a reference video you prefer?"],
+          ["Can you share 1–2 videos whose editing style you like? Captions yes or no?",
+            "Shall I go with clean cuts + captions, unless you send a reference video?"],
+          ["1–2 reference videos bhejo jinki editing pasand hai? Captions chahiye ya nahi?",
+            "Clean cuts + captions karun, jab tak aap koi reference na bhejo?"]),
+      },
+      done: {
+        desc: "the final export (resolution, format) and who signs off",
+        options: ["1080p MP4, approved after review", "4K master + social cuts"],
+        question: q(
+          ["What should the final delivery be (resolution and file format), and what do you need to approve it?",
+            "Shall we treat the job as done when you approve a 1080p MP4 export?"],
+          ["What's the final delivery: resolution, format? When do you call it done?",
+            "Shall we call it done once you approve the 1080p MP4?"],
+          ["Final delivery kaisi chahiye: resolution, format? Done kab maanoge?",
+            "1080p MP4 approve ho gaya toh done. Theek hai?"]),
+      },
+      maintenance: {
+        name: "One-off or series", desc: "a single video or a regular series",
+        reason: { en: "A series is priced differently from a one-off video.", hi: "Series ka rate one-off video se alag hota hai." },
+        options: ["One-off project", "Weekly or monthly series"],
+        question: q(
+          ["Is this a one-off video, or will there be a regular series afterwards?",
+            "Shall we price this as a one-off, and agree a monthly rate if it becomes a series?"],
+          ["Is this one video, or a regular series?",
+            "Shall I price it as a one-off, and we agree a monthly rate if it becomes a series?"],
+          ["Yeh ek hi video hai ya regular series chalegi?",
+            "Abhi one-off ka quote, series bani toh monthly rate tay kar lenge. Theek hai?"]),
+      },
+    },
+    notIncluded: "scriptwriting, voice-over, stock footage and music licences, thumbnails",
+  },
   other: {
     label: "Other", na: [], override: {},
     notIncluded: "anything not listed above",
@@ -189,6 +259,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
 // Checked in this order; the first match wins.
 const RULES: [ProjectType, RegExp][] = [
   ["landing", /\b(landing page|one[- ]page(?:r| site)?|single[- ]page)\b/i],
+  ["video", /\b(video edit\w*|video editor|editing (?:videos?|reels?|vlogs?)|reels?|youtube|shorts|vlogs?|premiere pro|after effects|davinci|capcut|footage)\b/i],
   ["design", /\b(ui\s*\/?\s*ux|figma|wireframes?)\b/i],
   ["app", /\b(app|apps|android|ios|iphone|mobile application|web app)\b/i],
   ["branding", /\b(logo|branding|brand identity|visiting card|business card)\b/i],

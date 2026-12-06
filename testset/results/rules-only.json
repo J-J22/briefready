@@ -1,25 +1,25 @@
 {
-  "ranAt": "2026-12-05T15:25:21.190Z",
+  "ranAt": "2026-12-06T05:33:01.069Z",
   "mode": "rules-only",
   "summary": {
-    "cases": 30,
+    "cases": 32,
     "inventedFacts": 0,
     "statedFound": [
-      40,
-      52
+      43,
+      57
     ],
     "p1Caught": [
-      108,
-      108
+      114,
+      114
     ],
     "vagueCaught": [
-      42,
-      42
+      45,
+      45
     ],
     "extraVagueFlags": 11,
     "projectType": [
-      27,
-      27
+      29,
+      29
     ],
     "traps": [
       2,
@@ -975,6 +975,72 @@
         "got": "website"
       },
       "trap": true,
+      "kind": "synthetic"
+    },
+    {
+      "id": "video-youtube-fiverr",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget"
+        ],
+        "missed": [
+          "content"
+        ]
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "engaging"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "video",
+        "got": "video"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "video-reels-hinglish",
+      "invented": [],
+      "stated": {
+        "found": [
+          "pages",
+          "budget"
+        ],
+        "missed": [
+          "content"
+        ]
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "viral",
+          "jaldi"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "video",
+        "got": "video"
+      },
       "kind": "synthetic"
     }
   ]

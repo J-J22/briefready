@@ -20,6 +20,8 @@ describe("11-decision checklist", () => {
         expect(s.question[tone].withDefault).not.toBe(s.question[tone].open);
       }
       expect(SLOT_BY_ID[s.id]).toBe(s);
+      expect(s.reason.en.length).toBeGreaterThan(10);
+      expect(s.reason.hi.length).toBeGreaterThan(10);
     }
   });
 });
@@ -34,8 +36,14 @@ describe("project types", () => {
     ["a website with our logo on top", "website"],
     ["need 4 blog posts on fitness", "content"],
     ["help me with something", "website"],
+    ["need a video editor for my youtube channel", "video"],
+    ["bhai 3 reels edit karne hai, capcut ya premiere pro", "video"],
   ])("%s → %s", (text, type) => {
     expect(detectProjectType(text)).toBe(type);
+  });
+  it("type-specific reasons where the default wouldn't fit", () => {
+    expect(slotFor("video", "pages").reason.en).toMatch(/editing time/);
+    expect(slotFor("website", "pages").reason.en).toMatch(/price/);
   });
   it("overrides wording for a type and keeps the default elsewhere", () => {
     expect(slotFor("branding", "pages").name).toBe("Files and formats");

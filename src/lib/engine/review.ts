@@ -120,18 +120,29 @@ export function buildReview(input: ReviewInput): Review {
   };
 }
 
-/** One question per open decision, most important first; the top few ticked to send. */
+/** Decisions that always get a ticked question when open, even though their priority is lower.
+ *  "Final approval": in our interviews (6 Dec), 2 of 5 freelancers were burned by a new person
+ *  changing direction late. It stays P2 ("ask before starting") but is always asked. */
+const ALWAYS_ASK: SlotId[] = ["approver"];
+
+/** One question per open decision, most important first (max 5); the top few ticked to send. */
 export function buildQuestions(items: Item[], projectType: ProjectType): Question[] {
-  return openDecisions(items)
-    .slice(0, MAX_QUESTIONS)
-    .map((it, i) => {
+  const open = openDecisions(items);
+  const forced = open.filter((i) => ALWAYS_ASK.includes(i.slot as SlotId));
+  const rest = open.filter((i) => !ALWAYS_ASK.includes(i.slot as SlotId)).slice(0, MAX_QUESTIONS - forced.length);
+  const restTicked = new Set(rest.slice(0, DEFAULT_INCLUDED - forced.length).map((i) => i.id));
+  const picked = new Set([...forced, ...rest].map((i) => i.id));
+  return open
+    .filter((i) => picked.has(i.id)) // keeps priority order
+    .map((it) => {
       const s = slotFor(projectType, it.slot as SlotId);
       return {
         slot: s.id,
         priority: s.priority,
         text: s.question,
         options: [...s.options],
-        included: i < DEFAULT_INCLUDED,
+        reason: { ...s.reason },
+        included: ALWAYS_ASK.includes(s.id) || restTicked.has(it.id),
         aboutQuote: it.quote?.text,
         wordedBy: "template" as const,
       };

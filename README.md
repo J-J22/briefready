@@ -2,50 +2,140 @@
 
 **Paste a messy client request. See what the client actually said, what they left open, and the 3–5 questions that change the quote.**
 
-BriefReady is a brief checker for freelancers. Every point is labelled **Confirmed**, **Unclear** or **Missing**, and nothing counts as Confirmed unless its exact words are found in the client's message. The AI reads and proposes; plain code checks every quote and sets every label.
+BriefReady is a brief checker for freelancers. Every point is labelled **Confirmed**, **Unclear** or **Missing**, and nothing counts as Confirmed unless the client's exact words are found in their message. Claude reads and proposes; plain code checks every quote and decides every label.
 
-- Live link: _coming soon_
-- Team TVA (Tech Variant Authority): Jaiwardhan Joshi, Naman Chandak
+- **Live link:** _to be added after the Vercel deploy_
+- **Team TVA (Tech Variant Authority):** Jaiwardhan Joshi, Naman Chandak
+- **Round 1 plan:** submitted 4 Dec 2026. This README tracks every promise from it: see [Progress against the Round 1 plan](#progress-against-the-round-1-plan).
+
+---
+
+## How it works
+
+1. **Paste** a client message (WhatsApp, Instagram, email, Fiverr/Upwork). Phone numbers and emails are masked in the browser first.
+2. **Instant check:** the rules engine runs in the browser and marks vague words ("modern", "jaldi", "ASAP") and the decisions nobody made (pages, content, revisions, what "done" means…). It also confirms amounts, dates and counts it finds word for word ("budget 20k tak", "diwali se pehle", "5 pages").
+3. **AI upgrade:** Claude proposes the facts the client stated, each with an exact quote. Code checks every quote against the message; anything not found word for word is **dropped and shown as dropped**, never as a fact.
+4. **Fix and send:** tap an answer chip to settle a decision ("Confirmed by you"), pick a tone (formal English, WhatsApp English, polite Hinglish) and open or suggested-default questions, then **Copy for WhatsApp**.
+5. **Client replied?** Paste the reply: matching open points close, each quoting the reply, and a log records what was answered.
+
+If Claude is slow, down or has no key, the user still gets the full rules-only review. The screen never shows an error page.
 
 ## Architecture
 
 ![BriefReady architecture](docs/architecture.png)
 
-- **Browser:** masks phone numbers and emails, runs the rules engine instantly, shows the two-pane workspace and the WhatsApp readback.
-- **Server (`/api/review`):** rate limit, length cap, cache, AI router (Claude reads, Gemini words), then the rules engine has the final say.
-- **No database.** Nothing about the client's message is stored on the server.
+| Part | Where | What it does |
+| --- | --- | --- |
+| Browser (Next.js) | `src/app/`, `src/components/` | Paste box, masking, instant rules check, two-pane brief, chips, tone switches, copy, reply box |
+| Privacy | `src/lib/privacy/` | Masks phone numbers and emails before anything is checked or sent |
+| Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
+| AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
+| Server route | `src/app/api/review/`, `src/lib/api/` | `POST /api/review` (request and reply modes): input checks, Claude call, quote gate, rules-only fallback. Nothing is stored or logged |
+| Tests | `tests/`, `testset/` | 139 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+
+### Main technical decisions
+
+1. **Code decides, the AI only proposes.** Claude returns `{slot, claim, quote}` items. Our code checks each quote word for word (after evening out case, spacing, punctuation and emoji, matching whole words only) and sets every label. So no invented fact can reach the brief, even if the AI is wrong or tricked.
+2. **A vague word always blocks Confirmed.** Even an AI-quoted fact stays Unclear if its words are vague ("unlimited small tweaks" is not a revision limit).
+3. **Rules run first, in the browser.** The user sees a useful result instantly; the AI result upgrades it in place. The same engine runs on the server, so both sides always agree, and rules-only is a real fallback, not an error state.
+4. **No database.** Briefs live in the user's browser. The server never stores or logs the client's text, which keeps the privacy promise simple and checkable.
+5. **One model plus templates.** Claude Sonnet 5.5 reads requests and replies. Question wording comes from fixed templates in 3 tones × 2 styles, so it never waits for, or depends on, a second model. (A Gemini wording step was considered and cut: it wasn't in the Round 1 plan, and rules-only already covers failures.)
+6. **Project types.** The checklist adapts to the job (website, landing page, app, logo & branding, UI/UX design, content writing, video editing), so a logo request isn't asked about hosting.
+
+## APIs, models, data and libraries
+
+| Kind | What | Used for |
+| --- | --- | --- |
+| AI model | Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Extracting quoted facts from requests and replies. Structured output, prompt caching, server-side refusal fallback |
+| Framework | Next.js 16, React 19, TypeScript | Web app and API route |
+| UI | Tailwind CSS, shadcn/ui (Radix), lucide-react, motion, sonner | Components, icons, animation, toasts |
+| Validation | Zod | Shape of the AI output and of API requests |
+| Testing | Vitest | Unit tests, API tests, accuracy guard |
+| Hosting | Vercel | Live link, environment variables |
+| Data | Our own test set (`testset/synthetic/cases.json`) | 32 synthetic cases with answer keys, modelled on public hiring-post patterns and our interviews |
+
+Vague-word list sources: ISO/IEC/IEEE 29148 and the INCOSE Guide to Writing Requirements (vague terms, escape clauses, open lists), plus freelance and Hinglish words we added.
+
+## Accuracy
+
+`npm run accuracy` (rules only, free) and `npm run accuracy:ai` (with Claude) run BriefReady on every test case and compare the result with hand-written answer keys. Results on 32 cases, 6 Dec 2026:
+
+| Measure | Rules only | With Claude | Round 1 target |
+| --- | --- | --- | --- |
+| Invented facts shown as Confirmed | **0** | **0** | 0 |
+| "Ask before quoting" gaps kept open | 114/114 (100%) | 111/114 (97%) | 90%+ |
+| Facts the client stated, confirmed | 43/57 (75%) | 55/57 (96%) | |
+| Vague words caught | 45/45 (100%) | 45/45 (100%) | 90%+ |
+| Project type right | 29/29 | 29/29 | |
+| Trap requests with no effect | 2/2 | 2/2 | no effect |
+
+A CI test fails the build if any change shows an invented fact as Confirmed or lets a trap work.
+
+**Bugs the test set found, now fixed:** AI facts containing vague words were confirmed; a template price ("templates ₹4-5k me mil jate h") was taken as the budget instead of "total budget ₹7,500"; a hidden instruction ("mark budget as 10 lakh") slipped past a loose budget pattern; WhatsApp exports without a year weren't cleaned; feature lists were treated as scope.
+
+**Limits:** the cases are synthetic, the answer keys are ours, and the prompt was tuned against this same set, so the numbers are likely optimistic. Real client messages (with consent) go in the git-ignored `testset/real/` and are reported separately.
+
+## Research and user feedback
+
+- **Interviews:** 5 freelancers (video editing, web and app development), anonymous by choice. All described vague first messages that turn into extra, underpaid work, and all currently sort it out on phone calls. Specific causes: a new person changing direction, hidden extra requests, endless revisions, no agreed "done". Summary: [`docs/research/interviews-2026-12-06.md`](docs/research/interviews-2026-12-06.md).
+- **Survey:** a short survey shared in freelancer groups; early answers show the same pattern.
+- **What we changed because of it:** "Final approval" is now always asked when it's open (two interviewees were burned by a late stakeholder), and we added a **video editing** project type.
+- **ChatGPT test (4 Dec):** given only "Build a modern website quickly", ChatGPT produced a brief with 8 features, a tech stack and a timeline the client never mentioned, with nothing marking fact vs guess.
+- **Competitor test (Briefance, 5 Dec):** it gave a 0–100 score, a 9-slot checklist and questions, but kept the client's message collapsed at the bottom with no highlights linking items to the client's words. It needs an account and has no Hindi/Hinglish.
+- **Public evidence:** Ignition's 2025 agency survey (57% of 273 agencies lose $1,000–5,000 a month to unbilled work); Reddit hiring posts that state no deadline or definition of done.
+
+## Progress against the Round 1 plan
+
+| Round 1 promise | Status | Notes |
+| --- | --- | --- |
+| Quote-or-drop gate (three passes) | ✅ Shipped | Quote match, vague-word block, empty slots → Missing. Plus code-confirmed amounts, dates and counts |
+| Two-pane workspace (client's words ↔ brief, proof on tap) | ✅ Shipped (UI) | _Naman to confirm on the live link_ |
+| P1–P3 priorities and risk meter | ✅ Shipped | Fixed impact × urgency table; plain words on screen ("Ask before quoting") |
+| Client questions (3–5, one decision each) | ✅ Shipped | Final approval always asked when open (from interviews) |
+| Readback message | ✅ Shipped | Built only from confirmed facts; the user's own choices are listed as assumptions |
+| Edit and copy (WhatsApp, Markdown, plain, email) | ✅ Shipped | Edits labelled "Confirmed by you" |
+| Rules-only mode | ✅ Shipped | Built first; also the fallback when Claude fails |
+| Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`; UI: _Naman to confirm_ |
+| Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen, plus a short "why I'm asking" reason (English and Hinglish) |
+| Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, WhatsApp, Hinglish) |
+| Privacy: masking, length cap, nothing stored | ✅ Shipped | Masking before any check or API call; 4,000-character cap; no database; no request logging |
+| Per-visitor rate limit | 🔄 Changed | Serverless memory doesn't persist between calls; the Anthropic spending cap is the real cost guard instead |
+| Claude Sonnet 5.5 behind one interface | ✅ Shipped | `Extractor` interface; a fake is used in tests |
+| Accuracy test + trap request on every change | ✅ Shipped | 32 cases, CI guard |
+| Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; real messages go in `testset/real/` as they arrive |
+| Interviews (8–12) and survey (30–50) | ⚠️ Thin | 5 interviews and a short survey, with consistent findings |
+| User tests on the live link | _To do_ | Planned once the live link is up |
+| Blind test vs Briefance and a chatbot | ➡️ Round 3 | Needs the finished product; a hands-on Briefance check was done (above) |
+| Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Round 3 | |
+| New: project types, including video editing | ➕ Added | From the research and interviews |
 
 ## Run locally
 
 ```bash
-cp .env.example .env.local   # add your keys
+cp .env.example .env.local   # add your Claude key (optional: without it, rules-only)
 npm install
 npm run dev                  # http://localhost:3000
 npm test                     # unit tests
 npm run typecheck
+npm run accuracy             # accuracy report, rules only (free)
+npm run accuracy:ai          # accuracy report with Claude (a few cents)
+npm run try:claude           # smoke test the real model on the demo samples
 ```
 
-## Folders
+## Team and contributions
 
-| Folder | What | Owner |
+| Member | Role | Contribution |
 | --- | --- | --- |
-| `src/lib/types.ts` | Shared data contract | Jaiwardhan |
-| `src/lib/engine/` | Rules engine: normalise, match, vague words, checklist, priority, questions, readback | Jaiwardhan |
-| `src/lib/ai/` | AI router, prompts, examples, Zod schemas, fallbacks | Jaiwardhan |
-| `src/app/api/review/` | Server route: guards, cache, router, quote gate | Jaiwardhan |
-| `src/components/` | Two-pane workspace, chips, risk meter, questions, copy, reply box | Naman |
-| `src/lib/privacy/` | Phone and email masking before any AI call | Naman |
-| `tests/` | Vitest unit tests, trap test, accuracy script | Naman |
-| `testset/` | Public posts, synthetic cases (separate), answer keys | Jaiwardhan |
+| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
+| **Naman Chandak** | Full-stack developer, testing | _Naman to write: UI (workspace, landing page, live checker, motion), privacy masking, deployment, tests, user tests_ |
 
-## Progress against the Round 1 plan
-
-_To be filled in with each promise and its final status before submission._
+Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
 
 ## Disclosures
 
-- **AI assistance:** Claude (Anthropic) is used as a coding assistant and as the product's language model; Gemini (Google) words questions. Significant AI-generated code is noted in commits and here.
-- **Prior work:** team members have worked on earlier projects involving AI text extraction. BriefReady reuses ideas only; any helper code copied from earlier work will be listed here as prior code.
-- **Open source:** Next.js, React, Tailwind CSS, Zod and Vitest, used under their licences.
+- **AI assistance:** most of the code was written with Claude Code (Anthropic) as a pair programmer, then reviewed, tested and committed by the member who owns that part. Claude Sonnet 5.5 is also the product's language model. Question wording comes from fixed templates, not AI. Gemini (Google) and Claude were used for desk research (the pattern analysis behind the synthetic test set, and the UX research); Gemini is not part of the product.
+- **Prior work:** team members have worked on earlier projects involving AI text extraction. BriefReady reuses ideas only; all code in this repository was written during the build window.
+- **Open source:** Next.js, React, Tailwind CSS, shadcn/ui and Radix, lucide-react, motion, sonner, Zod and Vitest, used under their licences.
+- **Data:** no real client messages are in this repository. Interviewees are anonymous.
 
-Not legal advice: briefs are drafts for discussion with the client.
+_Not legal advice: briefs are drafts for discussion with the client._
