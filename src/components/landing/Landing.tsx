@@ -29,15 +29,11 @@ export function Landing() {
             <How />
           </Sheet>
           <Proof />
-          <Sheet under="#070B1A">
-            <Features />
-            <BeforeAfter />
-          </Sheet>
+          <Features />
+          <BeforeAfter />
           <Privacy />
-          <Sheet under="#070B1A">
-            <Faq />
-            <Cta onOpen={open} />
-          </Sheet>
+          <Faq />
+          <Cta onOpen={open} />
         </main>
         <Footer />
         <FullBrief open={full} onOpenChange={setFull} />
