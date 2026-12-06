@@ -264,7 +264,7 @@ function ReadyCard() {
             </motion.span>
           </AnimatePresence>
         </span>
-        <span className="text-[16px] font-medium leading-[22px] text-body" aria-live="polite">{settled} of 11 settled</span>
+        <span className="text-[16px] font-medium leading-[22px] text-body" aria-live="polite">{settled} of 11 decisions settled</span>
       </div>
       <div className="grid grid-cols-11 gap-1" aria-hidden="true">
         {cells.map((k, i) => (
