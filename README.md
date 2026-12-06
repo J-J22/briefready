@@ -12,13 +12,13 @@ BriefReady is a brief checker for freelancers. Every point is labelled **Confirm
 ![BriefReady architecture](docs/architecture.png)
 
 - **Browser:** masks phone numbers and emails, runs the rules engine instantly, shows the two-pane workspace and the WhatsApp readback.
-- **Server (`/api/review`):** rate limit, length cap, cache, AI router (Claude reads, Gemini words), then the rules engine has the final say.
+- **Server (`/api/review`):** length cap, saved results for the demo samples, Claude (Sonnet 5.5) proposes facts with exact quotes, then the rules engine has the final say. If Claude is off or fails, the answer is a rules-only review. Cost is guarded by the Anthropic spending cap; the client's text is never logged or stored.
 - **No database.** Nothing about the client's message is stored on the server.
 
 ## Run locally
 
 ```bash
-cp .env.example .env.local   # add your keys
+cp .env.example .env.local   # add your Claude key (optional: without it, rules-only)
 npm install
 npm run dev                  # http://localhost:3000
 npm test                     # unit tests
@@ -31,8 +31,8 @@ npm run typecheck
 | --- | --- | --- |
 | `src/lib/types.ts` | Shared data contract | Jaiwardhan |
 | `src/lib/engine/` | Rules engine: normalise, match, vague words, checklist, priority, questions, readback | Jaiwardhan |
-| `src/lib/ai/` | AI router, prompts, examples, Zod schemas, fallbacks | Jaiwardhan |
-| `src/app/api/review/` | Server route: guards, cache, router, quote gate | Jaiwardhan |
+| `src/lib/ai/` | Claude extractor, prompt + examples, Zod schema, saved demo results | Jaiwardhan |
+| `src/app/api/review/` + `src/lib/api/` | Server route: input checks, Claude call, quote gate, rules-only fallback | Jaiwardhan |
 | `src/components/` | Two-pane workspace, chips, risk meter, questions, copy, reply box | Naman |
 | `src/lib/privacy/` | Phone and email masking before any AI call | Naman |
 | `tests/` | Vitest unit tests, trap test, accuracy script | Naman |
@@ -44,7 +44,7 @@ _To be filled in with each promise and its final status before submission._
 
 ## Disclosures
 
-- **AI assistance:** Claude (Anthropic) is used as a coding assistant and as the product's language model; Gemini (Google) words questions. Significant AI-generated code is noted in commits and here.
+- **AI assistance:** Claude (Anthropic) is used as a coding assistant and as the product's language model (Claude Sonnet 5.5). Question wording comes from fixed templates, not AI. Gemini (Google) was used only for desk research (pattern analysis behind the synthetic test set); it is not part of the product. Significant AI-generated code is noted in commits and here.
 - **Prior work:** team members have worked on earlier projects involving AI text extraction. BriefReady reuses ideas only; any helper code copied from earlier work will be listed here as prior code.
 - **Open source:** Next.js, React, Tailwind CSS, Zod and Vitest, used under their licences.
 

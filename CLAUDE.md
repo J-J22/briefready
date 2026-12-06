@@ -35,7 +35,7 @@ Proposals table; once approved, move them to `DECISIONS.md` with the date and wh
 
 ## Who owns what (commit only your own part)
 - **Jaiwardhan (J-Claude):** architecture, `src/lib/types.ts`, `src/lib/engine/`, `src/lib/ai/`,
-  `src/app/api/review/`, `testset/`, research.
+  `src/app/api/review/`, `testset/`, research, `README.md`.
 - **Naman (N-Claude):** `src/components/`, `src/app/page.tsx` and layout, `src/lib/privacy/`,
   `tests/` (engine tests may be added by either), deployment, user tests.
 - Need a change in the other side's files? Ask on the board; don't edit them.
