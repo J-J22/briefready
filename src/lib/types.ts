@@ -14,7 +14,7 @@ export type Tone = "formal" | "whatsapp" | "hinglish";
 export type QuestionStyle = "open" | "withDefault";
 
 /** Common freelance jobs; decides which decisions apply and the "Not included" line. */
-export type ProjectType = "website" | "landing" | "app" | "branding" | "design" | "content" | "other";
+export type ProjectType = "website" | "landing" | "app" | "branding" | "design" | "content" | "video" | "other";
 
 /** The 11 decisions every brief needs (the "Missing" checklist). */
 export type SlotId =

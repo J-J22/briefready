@@ -34,6 +34,8 @@ describe("project types", () => {
     ["a website with our logo on top", "website"],
     ["need 4 blog posts on fitness", "content"],
     ["help me with something", "website"],
+    ["need a video editor for my youtube channel", "video"],
+    ["bhai 3 reels edit karne hai, capcut ya premiere pro", "video"],
   ])("%s → %s", (text, type) => {
     expect(detectProjectType(text)).toBe(type);
   });

@@ -866,6 +866,70 @@
         ],
         "projectType": "website"
       }
+    },
+    {
+      "id": "video-youtube-fiverr",
+      "source": "synthetic: written by the team from the interview pattern (P1/P4, 6 Dec 2026)",
+      "type": "video",
+      "tags": [
+        "interview-pattern"
+      ],
+      "request": "Hi! Need a video editor for my YouTube channel. 2 videos a week, each around 10 mins. I'll send raw footage on Google Drive. Want engaging edits with captions, budget $40 per video. My co-founder will also review before we post.",
+      "expect": {
+        "stated": [
+          "budget",
+          "content"
+        ],
+        "optional": [
+          "pages",
+          "brand",
+          "approver",
+          "maintenance"
+        ],
+        "p1Open": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "vague": [
+          "engaging"
+        ],
+        "mustNotConfirm": [],
+        "budgetIncludes": "40",
+        "projectType": "video"
+      }
+    },
+    {
+      "id": "video-reels-hinglish",
+      "source": "synthetic: written by the team from the interview pattern (P1/P4, 6 Dec 2026)",
+      "type": "video",
+      "tags": [
+        "interview-pattern",
+        "hinglish"
+      ],
+      "request": "bhai mere cafe ke liye 3 reels edit karne hai, viral type, trending music daal dena. footage main bhej dunga. budget 1500 tak, jaldi chahiye",
+      "expect": {
+        "stated": [
+          "pages",
+          "content",
+          "budget"
+        ],
+        "optional": [
+          "brand"
+        ],
+        "p1Open": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "vague": [
+          "viral",
+          "jaldi"
+        ],
+        "mustNotConfirm": [],
+        "budgetIncludes": "1500",
+        "projectType": "video"
+      }
     }
   ]
 }

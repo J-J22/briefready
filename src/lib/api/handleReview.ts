@@ -15,7 +15,7 @@ import { findSavedReply, findSavedRequest } from "@/lib/ai/samples";
 
 export const MAX_CHARS = 4000;
 
-const PROJECT_TYPES = ["website", "landing", "app", "branding", "design", "content", "other"] as const;
+const PROJECT_TYPES = ["website", "landing", "app", "branding", "design", "content", "video", "other"] as const;
 
 const Body = z.discriminatedUnion("mode", [
   z.object({

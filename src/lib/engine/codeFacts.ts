@@ -25,8 +25,8 @@ const PATTERNS: { slot: SlotId; res: RegExp[]; claim: (m: string) => string }[] 
   // Dates: "20 March", "March 20", "15 Dec", "within 3 weeks", "by Friday", "diwali se pehle", "before Diwali"
   { slot: "deadline", claim: (m) => `Deadline: ${m}`,
     res: [new RegExp(String.raw`\b(?:by|before|till|until)?\s?\d{1,2}(?:st|nd|rd|th)?\s${MONTH}(?:\s\d{4})?|\b${MONTH}\s\d{1,2}(?:st|nd|rd|th)?\b|\b(?:within|in)\s\d+\s(?:days?|weeks?|months?)\b|\bby\s(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:before|by)\s${FESTIVAL}\b|\b${FESTIVAL}\s(?:se pehle|ke pehle|tak)\b`, "i")] },
-  // Counts: "5 pages", "8 screens"
-  { slot: "pages", claim: (m) => m, res: [/\b\d+\s(?:pages?|screens?|sections?)\b/i] },
+  // Counts: "5 pages", "8 screens", "3 reels"
+  { slot: "pages", claim: (m) => m, res: [/\b\d+\s(?:pages?|screens?|sections?|videos?|reels?|shorts)\b/i] },
   // Revisions: "2 revisions", "3 rounds of changes"
   { slot: "revisions", claim: (m) => m, res: [/\b\d+\s(?:revisions?|rounds? of (?:changes|revisions|edits|qa fixes))(?:\s(?:max|maximum))?\b/i] },
 ];

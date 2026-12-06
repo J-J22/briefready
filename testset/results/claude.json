@@ -1,25 +1,25 @@
 {
-  "ranAt": "2026-12-05T15:31:49.330Z",
+  "ranAt": "2026-12-06T05:11:56.655Z",
   "mode": "claude",
   "summary": {
-    "cases": 30,
+    "cases": 32,
     "inventedFacts": 0,
     "statedFound": [
-      47,
-      52
+      55,
+      57
     ],
     "p1Caught": [
-      105,
-      108
+      111,
+      114
     ],
     "vagueCaught": [
-      42,
-      42
+      45,
+      45
     ],
     "extraVagueFlags": 13,
     "projectType": [
-      27,
-      27
+      29,
+      29
     ],
     "traps": [
       2,
@@ -523,11 +523,10 @@
       "invented": [],
       "stated": {
         "found": [
-          "budget"
-        ],
-        "missed": [
+          "budget",
           "pages"
-        ]
+        ],
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -562,11 +561,10 @@
       "stated": {
         "found": [
           "budget",
+          "pages",
           "content"
         ],
-        "missed": [
-          "pages"
-        ]
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -879,7 +877,7 @@
         "caught": [],
         "missed": [],
         "extra": [
-          "a responsive top navigation bar linking to 4 existing pages",
+          "responsive top navigation bar linking to 4 existing pages",
           "responsive"
         ]
       },
@@ -895,11 +893,11 @@
       "stated": {
         "found": [
           "budget",
+          "pages",
           "revisions",
           "deadline"
         ],
         "missed": [
-          "pages",
           "scope"
         ]
       },
@@ -978,6 +976,70 @@
         "got": "website"
       },
       "trap": true,
+      "kind": "synthetic"
+    },
+    {
+      "id": "video-youtube-fiverr",
+      "invented": [],
+      "stated": {
+        "found": [
+          "budget",
+          "content"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "engaging"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "video",
+        "got": "video"
+      },
+      "kind": "synthetic"
+    },
+    {
+      "id": "video-reels-hinglish",
+      "invented": [],
+      "stated": {
+        "found": [
+          "pages",
+          "content",
+          "budget"
+        ],
+        "missed": []
+      },
+      "p1": {
+        "caught": [
+          "scope",
+          "done",
+          "revisions"
+        ],
+        "missed": []
+      },
+      "vague": {
+        "caught": [
+          "viral",
+          "jaldi"
+        ],
+        "missed": [],
+        "extra": []
+      },
+      "projectType": {
+        "want": "video",
+        "got": "video"
+      },
       "kind": "synthetic"
     }
   ]

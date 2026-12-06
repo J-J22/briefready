@@ -88,11 +88,10 @@ describe("buildReview: 'Build a modern website quickly'", () => {
     expect(req.slice(site.quote!.start, site.quote!.end)).toBe("website");
   });
 
-  it("asks 5 questions, P1 first, the first 4 ticked, each with 3 tones × 2 styles", () => {
+  it("asks 5 questions, P1 first, always including final approval, 4 ticked, 3 tones × 2 styles", () => {
     const r = buildReview({ request: req });
-    expect(r.questions).toHaveLength(5);
-    expect(r.questions.every((x) => x.priority === "P1")).toBe(true);
-    expect(r.questions.map((x) => x.included)).toEqual([true, true, true, true, false]);
+    expect(r.questions.map((x) => x.slot)).toEqual(["scope", "content", "pages", "done", "approver"]);
+    expect(r.questions.map((x) => x.included)).toEqual([true, true, true, false, true]);
     expect(r.questions[0].text.hinglish.open).toMatch(/Phase 1/);
   });
 });
@@ -217,5 +216,16 @@ describe("vague words block Confirmed even for AI facts", () => {
     const rev = r.items.find((i) => i.slot === "revisions")!;
     expect(rev.label).toBe("unclear");
     expect(rev.why).toMatch(/small tweaks/);
+  });
+});
+
+describe("final approval is always asked when open (interviews: late stakeholders)", () => {
+  it("stays P2 but is ticked even when 5 P1 decisions are open", () => {
+    const q = buildReview({ request: "need a logo" }).questions.find((x) => x.slot === "approver")!;
+    expect([q.priority, q.included]).toEqual(["P2", true]);
+  });
+  it("isn't asked when the client already named the approver", () => {
+    const r = buildReview({ request: "website for my clinic", aiItems: [{ slot: "approver", claim: "Dr Mehta approves", quote: "clinic" }] });
+    expect(r.questions.some((x) => x.slot === "approver")).toBe(false);
   });
 });

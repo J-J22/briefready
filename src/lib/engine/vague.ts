@@ -30,6 +30,10 @@ export const VAGUE_WORDS: VagueWord[] = [
   { phrase: "nice", slot: "brand", why: "a look, not a spec" },
   { phrase: "accha sa", slot: "brand", why: "a look, not a spec" },
   { phrase: "pop", slot: "brand", why: "a look, not a spec" },
+  { phrase: "engaging", slot: "brand", why: "a feeling, not a spec" },
+  { phrase: "viral", slot: "brand", why: "an outcome no one can promise" },
+  { phrase: "catchy", slot: "brand", why: "a feeling, not a spec" },
+  { phrase: "cinematic", slot: "brand", why: "a look, not a spec" },
   // Size and features
   { phrase: "simple", slot: "pages", why: "could mean 1 page or 10" },
   { phrase: "simple sa", slot: "pages", why: "could mean 1 page or 10" },

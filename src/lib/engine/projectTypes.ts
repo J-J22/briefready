@@ -180,6 +180,67 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
     },
     notIncluded: "images, publishing, SEO tools, translations",
   },
+  video: {
+    label: "Video editing", na: ["hosting"],
+    override: {
+      pages: {
+        name: "Length and versions", desc: "how many videos, how long, and which formats (16:9, 9:16)",
+        options: ["One 60-sec reel, 9:16", "One 8–10 min YouTube video, 16:9", "3 videos, 16:9 + 9:16 cuts"],
+        question: q(
+          ["How many videos do you need, roughly how long should each be, and in which formats (for example 16:9 for YouTube, 9:16 for Reels)?",
+            "Shall we plan one video of about 8–10 minutes in 16:9, with one 9:16 short cut from it?"],
+          ["How many videos, how long each, and which format (16:9 YouTube / 9:16 Reels)?",
+            "Shall we do one 8–10 min video in 16:9 + one 9:16 short from it?"],
+          ["Kitne videos chahiye, har ek kitna lamba, aur kaunsa format (16:9 YouTube / 9:16 Reels)?",
+            "Ek 8–10 min ka 16:9 video + usse ek 9:16 short. Chalega?"]),
+      },
+      content: {
+        name: "Footage and assets", desc: "raw footage, music, logos and any stock clips",
+        options: ["You send all footage + music", "I source stock footage (extra)"],
+        question: q(
+          ["Will you provide all the raw footage, music and logos, or should I quote for stock footage and licensed music?",
+            "Shall we assume you will send all raw footage and any logos, and I will use royalty-free music?"],
+          ["Will you send all the raw footage and music, or should I quote for stock clips?",
+            "Shall I assume you send all footage + logos and I use royalty-free music?"],
+          ["Raw footage aur music aap bhejoge, ya stock clips main arrange karun (extra)?",
+            "Saari footage aur logo aap bhej doge, music royalty-free main daal dunga. Theek hai?"]),
+      },
+      brand: {
+        name: "Style and references", desc: "editing style, captions, music mood, 1–2 reference videos",
+        options: ["Fast cuts + captions (Reels style)", "Clean, minimal cuts", "Will share reference videos"],
+        question: q(
+          ["Could you share one or two videos whose editing style you like, and tell me whether you want captions?",
+            "Shall we go with clean cuts and burned-in captions, unless you share a reference video you prefer?"],
+          ["Can you share 1–2 videos whose editing style you like? Captions yes or no?",
+            "Shall I go with clean cuts + captions, unless you send a reference video?"],
+          ["1–2 reference videos bhejo jinki editing pasand hai? Captions chahiye ya nahi?",
+            "Clean cuts + captions karun, jab tak aap koi reference na bhejo?"]),
+      },
+      done: {
+        desc: "the final export (resolution, format) and who signs off",
+        options: ["1080p MP4, approved after review", "4K master + social cuts"],
+        question: q(
+          ["What should the final delivery be (resolution and file format), and what do you need to approve it?",
+            "Shall we treat the job as done when you approve a 1080p MP4 export?"],
+          ["What's the final delivery: resolution, format? When do you call it done?",
+            "Shall we call it done once you approve the 1080p MP4?"],
+          ["Final delivery kaisi chahiye: resolution, format? Done kab maanoge?",
+            "1080p MP4 approve ho gaya toh done. Theek hai?"]),
+      },
+      maintenance: {
+        name: "One-off or series", desc: "a single video or a regular series",
+        options: ["One-off project", "Weekly or monthly series"],
+        question: q(
+          ["Is this a one-off video, or will there be a regular series afterwards?",
+            "Shall we price this as a one-off, and agree a monthly rate if it becomes a series?"],
+          ["Is this one video, or a regular series?",
+            "Shall I price it as a one-off, and we agree a monthly rate if it becomes a series?"],
+          ["Yeh ek hi video hai ya regular series chalegi?",
+            "Abhi one-off ka quote, series bani toh monthly rate tay kar lenge. Theek hai?"]),
+      },
+    },
+    notIncluded: "scriptwriting, voice-over, stock footage and music licences, thumbnails",
+  },
   other: {
     label: "Other", na: [], override: {},
     notIncluded: "anything not listed above",
@@ -189,6 +250,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
 // Checked in this order; the first match wins.
 const RULES: [ProjectType, RegExp][] = [
   ["landing", /\b(landing page|one[- ]page(?:r| site)?|single[- ]page)\b/i],
+  ["video", /\b(video edit\w*|video editor|editing (?:videos?|reels?|vlogs?)|reels?|youtube|shorts|vlogs?|premiere pro|after effects|davinci|capcut|footage)\b/i],
   ["design", /\b(ui\s*\/?\s*ux|figma|wireframes?)\b/i],
   ["app", /\b(app|apps|android|ios|iphone|mobile application|web app)\b/i],
   ["branding", /\b(logo|branding|brand identity|visiting card|business card)\b/i],
