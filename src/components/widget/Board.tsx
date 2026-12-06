@@ -16,7 +16,7 @@ import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts
 import { notIncludedStore, prefsStore } from "../storage";
 import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
 import { Message } from "./Message";
-import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
+import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReasonsSwitch, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -232,7 +232,7 @@ function Column({ kind, title, hint, items, limit, moreWord = "more", children }
 function ReplyCard({ review, open }: { review: Review; open: (p: WPage) => void }) {
   const prefs = prefsStore.use();
   const custom = notIncludedStore.use()[review.projectType];
-  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, format: "whatsapp" });
+  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
   const lang = prefs.tone === "hinglish" ? "hinglish" : "english";
   return (
     <Card className="flex min-w-0 flex-col gap-3 p-4">
@@ -257,11 +257,12 @@ function ReplyCard({ review, open }: { review: Review; open: (p: WPage) => void 
             className="max-h-[210px] overflow-y-auto rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 text-[15px] leading-[23px] text-ink shadow-[0_1px_1px_rgba(16,24,40,.08)] [scrollbar-width:thin]"
           >
             <div className="whitespace-pre-line">
-              {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>))}
+              {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
+      <ReasonsSwitch />
       <CopyButton text={text} size="lg" className="w-full" />
       <div className="grid grid-cols-2 gap-2">
         <button

@@ -250,3 +250,16 @@ describe("tally and verdict (the full window's board)", () => {
     expect(verdict(r)).toMatch(/^Ready to quote/);
   });
 });
+
+describe("whatsappRuns italics (why-I'm-asking reasons)", () => {
+  it("marks _italic_ runs and keeps every character", () => {
+    const text = "1. Shall I keep SEO out?\n_Anything not ruled out becomes free work._\nReply *YES*";
+    const runs = whatsappRuns(text);
+    expect(runs.filter((r) => r.italic).map((r) => r.text)).toEqual(["Anything not ruled out becomes free work."]);
+    expect(runs.map((r) => (r.bold ? `*${r.text}*` : r.italic ? `_${r.text}_` : r.text)).join("")).toBe(text);
+  });
+
+  it("leaves underscores inside words alone", () => {
+    expect(whatsappRuns("file_name_v2.png").every((r) => !r.italic)).toBe(true);
+  });
+});

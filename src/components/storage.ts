@@ -58,7 +58,8 @@ function localStore<T>(key: string, fallback: T): Store<T> {
   return { get, set, use: () => useSyncExternalStore(subscribe, get, () => fallback) };
 }
 
-export type Prefs = { tone: Tone; style: QuestionStyle };
+/** reasons: add the "why I'm asking" line to each question in the copied message (off by default: shorter message). */
+export type Prefs = { tone: Tone; style: QuestionStyle; reasons?: boolean };
 export const prefsStore = localStore<Prefs>("briefready.prefs.v1", { tone: "whatsapp", style: "withDefault" });
 
 /** The user's own "Not included" line per project type (Q11). Missing = the engine's default. */

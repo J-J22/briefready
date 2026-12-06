@@ -36,6 +36,31 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 // ---------------------------------------------------------------- small pieces
 
+/** The "why I'm asking" line for a question, in the reply's language. */
+export function reasonText(reason: { en: string; hi: string } | undefined, tone: Tone): string {
+  return reason ? reason[tone === "hinglish" ? "hi" : "en"] : "";
+}
+
+/** "Add reasons to message": puts each question's reason into the copied message. Off by default. */
+export function ReasonsSwitch() {
+  const prefs = prefsStore.use();
+  const on = !!prefs.reasons;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => prefsStore.set((p) => ({ ...p, reasons: !on }))}
+      className="group inline-flex items-center gap-2.5 self-start rounded-lg py-1 text-left text-[14px] font-medium text-body hover:text-ink"
+    >
+      <span className={`relative inline-flex h-[22px] w-[38px] flex-none items-center rounded-full p-0.5 transition-colors duration-200 ${on ? "bg-ok" : "bg-line2"}`} aria-hidden="true">
+        <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 35 }} className={`block size-[18px] rounded-full bg-white shadow-xs ${on ? "ml-auto" : ""}`} />
+      </span>
+      Add reasons to message
+    </button>
+  );
+}
+
 /** A plain section heading inside the widget (sentence case, readable size). */
 function Caption({ children }: { children: ReactNode }) {
   return <span className="text-[14px] font-semibold leading-5 text-body">{children}</span>;
@@ -422,7 +447,7 @@ export function OverviewPage({ c, top }: { c: Ctx; top?: ReactNode }) {
 export function SendBar({ review, right }: { review: Review; right?: ReactNode }) {
   const prefs = prefsStore.use();
   const custom = notIncludedStore.use()[review.projectType];
-  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, format: "whatsapp" });
+  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
   const lang = prefs.tone === "hinglish" ? "hinglish" : "english";
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2.5 border-t border-line px-[18px] pb-4 pt-3">
@@ -606,7 +631,7 @@ export function LinePage({ c, id }: { c: Ctx; id: string }) {
               </motion.form>
             )}
           </AnimatePresence>
-          {question && <AskInstead text={question} />}
+          {question && <AskInstead text={question} reason={reasonText(slot.reason, prefs.tone)} />}
         </div>
       )}
 
@@ -636,13 +661,14 @@ export function LinePage({ c, id }: { c: Ctx; id: string }) {
   );
 }
 
-function AskInstead({ text }: { text: string }) {
+function AskInstead({ text, reason }: { text: string; reason?: string }) {
   const { copied, copy } = useCopy();
   return (
     <div className="flex items-start gap-3 rounded-xl border border-line px-3.5 py-3">
       <div className="min-w-0 flex-1">
         <Caption>Or ask the client</Caption>
         <p className="m-0 mt-1 text-[15px] leading-[22px] text-ink">{text}</p>
+        {reason && <p className="m-0 mt-1 text-[13.5px] leading-5 text-body">Why: {reason}</p>}
       </div>
       <button
         type="button"
@@ -675,6 +701,7 @@ export function QuestionsPage({ c }: { c: Ctx }) {
       <div className="flex flex-col gap-2">
         <Segmented label="Language" full value={prefs.tone} options={TONES} onChange={(tone) => prefsStore.set((p) => ({ ...p, tone }))} />
         <Segmented label="Question style" full size="sm" value={prefs.style} options={STYLES} onChange={(style) => prefsStore.set((p) => ({ ...p, style }))} />
+        <ReasonsSwitch />
       </div>
       {qs.length === 0 ? (
         <p className="py-3 text-[15px] text-body">Every key decision is settled. Nothing left to ask.</p>
@@ -686,6 +713,7 @@ export function QuestionsPage({ c }: { c: Ctx }) {
               first={i === 0}
               text={q.text[prefs.tone][prefs.style]}
               about={slotFor(c.review.projectType, q.slot).name}
+              reason={reasonText(q.reason, prefs.tone)}
               included={q.included}
               onTick={(on) => c.tick(q.slot, on)}
             />
@@ -704,7 +732,7 @@ export function QuestionsPage({ c }: { c: Ctx }) {
   );
 }
 
-function QuestionRow({ text, about, included, onTick, first }: { text: string; about: string; included: boolean; onTick: (on: boolean) => void; first: boolean }) {
+function QuestionRow({ text, about, reason, included, onTick, first }: { text: string; about: string; reason: string; included: boolean; onTick: (on: boolean) => void; first: boolean }) {
   const { copied, copy } = useCopy();
   return (
     <li className={`flex items-start gap-3 py-3 ${first ? "" : "border-t border-line"}`}>
@@ -737,6 +765,7 @@ function QuestionRow({ text, about, included, onTick, first }: { text: string; a
             {text}
           </motion.p>
         </AnimatePresence>
+        {reason && <p className={`m-0 mt-1 text-[13.5px] leading-5 text-body ${included ? "" : "opacity-60"}`}>Why: {reason}</p>}
         <span className="font-mono text-[12px] text-mute">{about}</span>
       </div>
       <button
@@ -756,11 +785,11 @@ export function PreviewPage({ c }: { c: Ctx }) {
   const custom = notIncludedStore.use()[c.review.projectType];
   const notIncluded = custom ?? c.review.notIncluded;
   const review = { ...c.review, notIncluded };
-  const text = buildReadback(review, { tone: prefs.tone, style: prefs.style, format: "whatsapp" });
+  const text = buildReadback(review, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(notIncluded);
   const copyAs = async (format: ReadbackFormat) => {
-    await writeClipboard(buildReadback(review, { tone: prefs.tone, style: prefs.style, format }));
+    await writeClipboard(buildReadback(review, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format }));
   };
 
   return (
@@ -773,7 +802,7 @@ export function PreviewPage({ c }: { c: Ctx }) {
           className="ml-auto max-w-[94%] rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 shadow-[0_1px_1px_rgba(16,24,40,.08)]"
         >
           <div className="whitespace-pre-line text-[15px] leading-[23px] text-ink">
-            {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>))}
+            {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
           </div>
           <div className="mt-1 flex justify-end gap-1 text-[11px] text-mute">now <Check className="size-3.5 text-[#53bdeb]" aria-hidden="true" /></div>
         </motion.div>
