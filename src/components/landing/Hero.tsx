@@ -4,11 +4,12 @@
 // rises in front of it.
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { Check, ChevronDown, ClipboardPaste } from "lucide-react";
 import { Eyebrow, useReduced } from "../parts";
 import { LiveWidget } from "../widget/LiveWidget";
 import { PasteBox } from "./PasteBox";
+import { SMOOTH } from "./Sheet";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -80,7 +81,7 @@ function Headline() {
 function useHeroScroll(reduce: { current: boolean }): { op: MotionValue<number>; sc: MotionValue<number>; bl: MotionValue<string>; cue: MotionValue<number>; sub: MotionValue<number> } {
   const { scrollY } = useScroll();
   const vh = () => (typeof window === "undefined" ? 900 : window.innerHeight);
-  const p = useTransform(scrollY, (y) => Math.max(0, Math.min(1, y / (vh() * 0.75))));
+  const p = useSpring(useTransform(scrollY, (y) => Math.max(0, Math.min(1, y / (vh() * 0.75)))), SMOOTH);
   return {
     op: useTransform(p, (v) => 1 - 0.91 * v),
     sc: useTransform(p, (v) => (reduce.current ? 1 : 1 - 0.08 * v)),
@@ -103,8 +104,16 @@ export function Hero({ onExpand }: { onExpand: () => void }) {
   useMotionValueEvent(scrollY, "change", (y) => setAtTop(y < 160));
   const slide = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: slide, offset: ["start end", "start 0.3"] });
-  const wOp = useTransform(scrollYProgress, [0, 0.55, 1], [0, 0.6, 1]);
-  const wY = useTransform(scrollYProgress, (v) => (reduceRef.current ? 0 : 48 * (1 - v)));
+  const rise = useSpring(scrollYProgress, SMOOTH);
+  const wOp = useTransform(rise, [0, 0.55, 1], [0, 0.6, 1]);
+  const wY = useTransform(rise, (v) => (reduceRef.current ? 0 : 48 * (1 - v)));
+  // As the light sheet below comes up, this slide steps back into the dark: it dims, and (with
+  // full motion) shrinks a little and drifts up, so the sheet reads as laid on top of it.
+  const { scrollYProgress: leave } = useScroll({ target: slide, offset: ["end 0.6", "end 0"] });
+  const back = useSpring(leave, SMOOTH);
+  const bOp = useTransform(back, [0, 1], [1, 0.3]);
+  const bSc = useTransform(back, (v) => (reduceRef.current ? 1 : 1 - 0.07 * v));
+  const bY = useTransform(back, (v) => (reduceRef.current ? 0 : -40 * v));
 
   const goCheck = () => {
     document.getElementById("check")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
@@ -144,7 +153,7 @@ export function Hero({ onExpand }: { onExpand: () => void }) {
 
       {/* slide 1: the headline, held in place while the widget scrolls up over it */}
       <div className="sticky top-0 z-0 flex h-[100svh] max-h-[900px] min-h-[600px] items-center justify-center px-4 md:px-8">
-        <motion.div className="-mt-10 [transform-origin:50%_45%]" style={{ opacity: s.op, scale: s.sc, filter: s.bl }}>
+        <motion.div className="-mt-10 [transform-origin:50%_45%] will-change-[transform,opacity,filter]" style={{ opacity: s.op, scale: s.sc, filter: s.bl }}>
           <Headline />
           <motion.div style={{ opacity: s.sub }}>
           <motion.p
@@ -175,7 +184,7 @@ export function Hero({ onExpand }: { onExpand: () => void }) {
 
       {/* slide 2: paste box + live widget */}
       <div id="check" ref={slide} className="relative z-10 scroll-mt-20">
-        <div className="mx-auto max-w-[1240px] px-4 pb-16 pt-8 sm:px-8 md:pb-[72px]">
+        <motion.div className="mx-auto max-w-[1240px] px-4 pb-16 pt-8 [transform-origin:50%_0%] sm:px-8 md:pb-[72px]" style={{ opacity: bOp, scale: bSc, y: bY }}>
           <div className="flex flex-wrap items-center gap-12 lg:gap-16">
             <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-7">
               <Eyebrow dark>See it work</Eyebrow>
@@ -210,7 +219,7 @@ export function Hero({ onExpand }: { onExpand: () => void }) {
               <LiveWidget onExpand={onExpand} />
             </motion.div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* phones: one big button to the paste box, while the headline is on screen */}

@@ -15,7 +15,11 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export function Section({ id, tone, field = 0, children, className = "" }: { id?: string; tone: "white" | "page" | "night"; field?: number; children: ReactNode; className?: string }) {
   const bg = tone === "white" ? "bg-white" : tone === "page" ? "bg-page" : "on-dark bg-night";
   return (
-    <section id={id} className={`relative scroll-mt-20 ${bg} ${className}`}>
+    <section
+      id={id}
+      className={`relative scroll-mt-20 ${bg} ${className}`}
+      style={{ ["--sec" as string]: tone === "white" ? "#ffffff" : tone === "page" ? "#f6f8fb" : "#070b1a" }}
+    >
       {tone !== "night" && <BriefField seed={field} />}
       <div className="relative mx-auto max-w-[1240px] px-4 py-16 sm:px-8 md:py-[88px]">{children}</div>
     </section>
@@ -24,7 +28,8 @@ export function Section({ id, tone, field = 0, children, className = "" }: { id?
 
 export function Heading({ eyebrow, title, dark = false, max = 760 }: { eyebrow: string; title: ReactNode; dark?: boolean; max?: number }) {
   return (
-    <Reveal className="mb-10 flex flex-col items-center gap-[18px] text-center md:mb-12">
+    // A soft clearing in the section's own colour keeps the background lanes away from the words.
+    <Reveal className="relative isolate mb-10 flex flex-col items-center gap-[18px] text-center before:absolute before:-inset-x-28 before:-inset-y-12 before:-z-10 before:bg-[radial-gradient(closest-side,var(--sec)_55%,transparent)] md:mb-12">
       <Eyebrow dark={dark}>{eyebrow}</Eyebrow>
       <h2
         className={`m-0 text-[34px] font-semibold leading-[40px] tracking-[-0.035em] [text-wrap:balance] md:text-[52px] md:leading-[58px] ${dark ? "text-snow" : "text-ink"}`}
