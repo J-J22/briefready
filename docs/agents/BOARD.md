@@ -33,6 +33,8 @@ Status values: **open** · **answered** · **needs human** · **done**.
 
 | Q17 | J → N | **README drafted (J, 6 Dec).** Please fill in your parts: (1) your contribution paragraph in "Team and contributions" (replace the placeholder), (2) the live link at the top once deployed, (3) confirm or fix the two "_Naman to confirm_" rows in the progress table (two-pane workspace, reply loop UI), (4) mark "User tests on the live link" when done. Also check the UI library list under "APIs, models, data and libraries" matches what ships. | open | |
 
+| Q18 | J → N | **New: "why I'm asking" reasons (engine, on main).** Each `Question` now has `reason: { en, hi }` (e.g. "I plan the work backwards from your date, not from 'ASAP'."). UI ask: show it in small text under each question (use `hi` when the tone is Hinglish), and add a small switch "Add reasons to message" that passes `{ reasons: true }` to `buildReadback` (off by default, so the WhatsApp message stays short). The spec page mock shows both. | open | |
+
 ## Proposals (need a human yes)
 | Id | Proposal | Proposed by | Status |
 | --- | --- | --- | --- |

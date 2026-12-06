@@ -229,3 +229,23 @@ describe("final approval is always asked when open (interviews: late stakeholder
     expect(r.questions.some((x) => x.slot === "approver")).toBe(false);
   });
 });
+
+describe("why I'm asking", () => {
+  const r = buildReview({ request: "Build a modern website quickly" });
+  it("every question carries a reason in English and Hinglish", () => {
+    for (const q of r.questions) {
+      expect(q.reason.en).not.toBe("");
+      expect(q.reason.hi).not.toBe("");
+    }
+  });
+  it("the readback leaves reasons out by default and adds them when asked", () => {
+    const deadlineQ = buildReview({ request: "need a site for my bakery, budget 20k" }).questions[0];
+    const plain = buildReadback(r);
+    const withWhy = buildReadback(r, { reasons: true });
+    expect(plain).not.toContain(r.questions[0].reason.en);
+    expect(withWhy).toContain(`_${r.questions[0].reason.en}_`);
+    expect(buildReadback(r, { reasons: true, tone: "hinglish" })).toContain(r.questions[0].reason.hi);
+    expect(buildReadback(r, { reasons: true, format: "email" })).toContain(`(${r.questions[0].reason.en})`);
+    expect(deadlineQ.reason.en).not.toBe("");
+  });
+});

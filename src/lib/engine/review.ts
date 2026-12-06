@@ -141,6 +141,7 @@ export function buildQuestions(items: Item[], projectType: ProjectType): Questio
         priority: s.priority,
         text: s.question,
         options: [...s.options],
+        reason: { ...s.reason },
         included: ALWAYS_ASK.includes(s.id) || restTicked.has(it.id),
         aboutQuote: it.quote?.text,
         wordedBy: "template" as const,

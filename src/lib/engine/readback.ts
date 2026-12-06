@@ -42,7 +42,7 @@ const T: Record<Tone, {
 
 export function buildReadback(
   review: Review,
-  opts: { tone?: Tone; style?: QuestionStyle; format?: ReadbackFormat } = {},
+  opts: { tone?: Tone; style?: QuestionStyle; format?: ReadbackFormat; reasons?: boolean } = {},
 ): string {
   const tone = opts.tone ?? "whatsapp";
   const style = opts.style ?? "withDefault";
@@ -63,7 +63,13 @@ export function buildReadback(
   out += `${b(t.notIncluded)} ${review.notIncluded}\n`;
   if (questions.length) {
     out += `\n${b(t.confirm)}\n`;
-    questions.forEach((x, i) => (out += `${i + 1}. ${x.text[tone][style]}\n`));
+    questions.forEach((x, i) => {
+      out += `${i + 1}. ${x.text[tone][style]}\n`;
+      if (opts.reasons) {
+        const r = x.reason[tone === "hinglish" ? "hi" : "en"];
+        out += `   ${format === "whatsapp" ? `_${r}_` : format === "markdown" ? `*${r}*` : `(${r})`}\n`;
+      }
+    });
   }
   out += `\n${t.yes(b)}`;
   if (format === "email") out += t.bye;

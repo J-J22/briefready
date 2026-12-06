@@ -55,6 +55,7 @@ export type Question = {
   priority: Priority;
   text: Record<Tone, Record<QuestionStyle, string>>;
   options: string[]; // tap-to-answer chips, ranges for money and time
+  reason: { en: string; hi: string }; // "why I'm asking": shown under the question, optional in the readback
   included: boolean; // ticked to send
   aboutQuote?: string; // the client's words this question is about
   wordedBy: "template" | "claude";

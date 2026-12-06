@@ -96,7 +96,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Edit and copy (WhatsApp, Markdown, plain, email) | ✅ Shipped | Edits labelled "Confirmed by you" |
 | Rules-only mode | ✅ Shipped | Built first; also the fallback when Claude fails |
 | Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`; UI: _Naman to confirm_ |
-| Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen |
+| Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen, plus a short "why I'm asking" reason (English and Hinglish) |
 | Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, WhatsApp, Hinglish) |
 | Privacy: masking, length cap, nothing stored | ✅ Shipped | Masking before any check or API call; 4,000-character cap; no database; no request logging |
 | Per-visitor rate limit | 🔄 Changed | Serverless memory doesn't persist between calls; the Anthropic spending cap is the real cost guard instead |
