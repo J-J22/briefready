@@ -16,7 +16,7 @@ import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts
 import { notIncludedStore, prefsStore } from "../storage";
 import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
 import { Message } from "./Message";
-import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
+import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -279,6 +279,11 @@ function ReplyCard({ review, open }: { review: Review; open: (p: WPage) => void 
           <MessageSquareReply className="size-4 text-rep" aria-hidden="true" /> Client replied?
         </button>
       </div>
+      {review.log.length > 0 && (
+        <div className="border-t border-line pt-3">
+          <ReplyLog review={review} onOpen={(id) => open({ name: "line", id })} />
+        </div>
+      )}
     </Card>
   );
 }

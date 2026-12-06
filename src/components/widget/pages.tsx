@@ -402,7 +402,15 @@ export function OverviewPage({ c, top }: { c: Ctx; top?: ReactNode }) {
       >
         <MessageSquareReply className="size-[18px] flex-none text-rep" aria-hidden="true" />
         <span className="flex-1 text-[15px] leading-[22px] text-body">
-          <strong className="font-semibold text-ink">Client replied?</strong> Paste it and the gaps close themselves.
+          {review.log.length > 0 ? (
+            <>
+              <strong className="font-semibold text-ink">{review.log.length} settled by the reply.</strong> See the log, or paste another.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold text-ink">Client replied?</strong> Paste it and the gaps close themselves.
+            </>
+          )}
         </span>
         <ChevronRight className="size-4 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </button>
@@ -842,6 +850,65 @@ export function PreviewPage({ c }: { c: Ctx }) {
   );
 }
 
+/** The query log: every point a client's reply settled, with the reply's own words. Newest reply last. */
+export function ReplyLog({ review, onOpen, title = "Settled by the client’s replies" }: { review: Review; onOpen?: (id: string) => void; title?: string }) {
+  if (review.log.length === 0) return null;
+  const rows = review.log.map((e, k) => {
+    const item = review.items.find((i) => i.quote?.source === "reply" && i.quote.text === e.answer);
+    return { ...e, k, id: item?.id, reply: (item?.quote?.reply ?? 0) + 1 };
+  });
+  return (
+    <section className="flex flex-col gap-1.5" aria-label={title}>
+      <div className="flex items-center justify-between">
+        <Caption>{title}</Caption>
+        <span className="font-mono text-[12.5px] text-mute">{rows.length}</span>
+      </div>
+      <ol className="m-0 flex list-none flex-col p-0">
+        <AnimatePresence initial={false}>
+          {rows.map((r, i) => {
+            const body = (
+              <>
+                <span className="mt-0.5 grid size-6 flex-none place-items-center rounded-full bg-repb text-rep" aria-hidden="true">
+                  <Check className="size-3.5" strokeWidth={3} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-[15px] font-semibold leading-[22px] text-ink">{r.question}</span>
+                    <span className="text-[12.5px] text-mute">reply {r.reply}</span>
+                  </span>
+                  {r.answer && (
+                    <span className="font-serif text-[16px] italic leading-[23px] text-ink">
+                      <span className="hx hx-r">“{r.answer}”</span>
+                    </span>
+                  )}
+                </span>
+                {onOpen && r.id && <ChevronRight className="mt-1 size-4 flex-none text-mute" aria-hidden="true" />}
+              </>
+            );
+            return (
+              <motion.li
+                key={`${r.k}:${r.question}`}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: i * 0.05, ease: EASE }}
+                className={i ? "border-t border-line" : ""}
+              >
+                {onOpen && r.id ? (
+                  <button type="button" onClick={() => onOpen(r.id!)} className="flex w-full items-start gap-2.5 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-soft">
+                    {body}
+                  </button>
+                ) : (
+                  <div className="flex items-start gap-2.5 px-1 py-2.5">{body}</div>
+                )}
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
+      </ol>
+    </section>
+  );
+}
+
 export function ReplyPage({ c }: { c: Ctx }) {
   const [text, setText] = useState("");
   const example = c.sample !== null ? SAVED_SAMPLES[c.sample]?.replyItems?.reply : undefined;
@@ -904,14 +971,7 @@ export function ReplyPage({ c }: { c: Ctx }) {
         )}
       </AnimatePresence>
 
-      {fromReply.length > 0 && (
-        <ul className="m-0 list-none p-0">
-          {fromReply.map((i, k) => {
-            const l = briefLine(c.review, i);
-            return <LineRow key={i.id} l={l} first={k === 0} onOpen={() => c.push({ name: "line", id: i.id })} />;
-          })}
-        </ul>
-      )}
+      <ReplyLog review={c.review} onOpen={(id) => c.push({ name: "line", id })} />
 
       {c.review.log.length > 0 && (
         <button type="button" onClick={c.back} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink hover:bg-soft">
