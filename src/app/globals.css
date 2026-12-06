@@ -286,3 +286,9 @@
     scroll-snap-align: start;
   }
 }
+@media (max-width: 767px) {
+  /* cards in a swipe row keep their own height (no tall empty bottoms) */
+  .m-rail {
+    align-items: flex-start;
+  }
+}

@@ -14,7 +14,7 @@ import type { Item, Review } from "@/lib/types";
 import { useCheck } from "../check/CheckProvider";
 import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
-import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
+import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
 import { Message } from "./Message";
 import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
@@ -43,7 +43,7 @@ function MessageCard({ review, nums, active, setActive, open }: {
   const [editing, setEditing] = useState(!review);
   const value = c.sample === null && c.text.trim() ? "yours" : String(c.sample ?? "");
   const examples = [
-    ...SAMPLE_ORDER.map((i) => ({ value: String(i), label: SAMPLE_LABELS[i] })),
+    ...SAMPLE_ORDER.map((i) => ({ value: String(i), label: SAMPLE_LABELS[i], short: SAMPLE_SHORT[i] })),
     ...(value === "yours" ? [{ value: "yours", label: "Yours" }] : []),
   ];
   return (
@@ -96,7 +96,7 @@ function MessageCard({ review, nums, active, setActive, open }: {
           active={active}
           onActive={setActive}
           onPick={(id) => open({ name: "line", id })}
-          className="text-[21px] leading-[34px]"
+          className="text-[18px] leading-[30px] sm:text-[21px] sm:leading-[34px]"
         />
       )}
       {c.maskNote && <p className="m-0 mt-2 text-[13.5px] text-body">{c.maskNote} on your device before the check.</p>}

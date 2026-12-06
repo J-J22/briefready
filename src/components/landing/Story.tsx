@@ -443,7 +443,7 @@ export function Proof() {
             <Reveal className="overflow-hidden rounded-[22px] bg-white text-ink shadow-[0_40px_80px_-30px_rgba(0,0,0,.7)]">
               <div className="p-5">
                 <Label>Client’s message</Label>
-                <p className="m-0 mt-2.5 font-serif text-[20px] leading-[33px] md:text-[22px] md:leading-[35px]">
+                <p className="m-0 mt-2.5 font-serif text-[18px] leading-[30px] sm:text-[20px] sm:leading-[33px] md:text-[22px] md:leading-[35px]">
                   bhai ek {mark("p", "website chahiye apne cafe ke liye", 1, "c")}, {mark("u", "modern sa", 2, "u")}, menu aur photos daalne hai, {mark("b", "budget 20k tak", 3, "c")}…
                 </p>
               </div>
@@ -463,7 +463,7 @@ export function Proof() {
                     <span className="flex w-full flex-wrap items-center gap-2.5">
                       <StatusChip kind="confirmed" />
                       <span className="text-[17px] font-semibold leading-[22px]">{l.name}</span>
-                      <span className="ml-auto"><Provenance by={l.by} text={l.prov} /></span>
+                      <span className="ml-auto max-[420px]:hidden"><Provenance by={l.by} text={l.prov} /></span>
                     </span>
                     <span className="flex min-w-0 items-baseline gap-2.5">
                       <Label className="w-11 flex-none !text-[11px] !tracking-[0.06em]">Proof</Label>
@@ -472,6 +472,8 @@ export function Proof() {
                         <Num n={l.n} kind="confirmed" />
                       </span>
                     </span>
+                    {/* phones: who found it goes under the proof, not on a line of its own */}
+                    <span className="hidden pl-[54px] max-[420px]:block"><Provenance by={l.by} text={l.prov} /></span>
                   </button>
                 );
               })}

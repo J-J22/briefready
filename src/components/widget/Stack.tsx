@@ -84,13 +84,15 @@ export function PageBar({ title, onBack, right }: { title: string; onBack: () =>
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex h-9 items-center gap-1 rounded-lg pl-1.5 pr-2.5 text-[14px] font-medium text-body transition-colors hover:bg-soft2 hover:text-ink"
+        aria-label="Back"
+        className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg pl-1.5 pr-2.5 text-[14px] font-medium text-body transition-colors hover:bg-soft2 hover:text-ink max-[420px]:pr-1.5"
       >
         <ChevronLeft className="size-[18px]" aria-hidden="true" />
-        Back
+        <span className="max-[420px]:hidden">Back</span>
       </button>
       <h3 className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink">{title}</h3>
-      <div className="flex min-w-[72px] justify-end">{right}</div>
+      {/* as wide as Back, so the title stays centred */}
+      <div className="flex min-w-9 justify-end min-[421px]:min-w-[72px]">{right}</div>
     </div>
   );
 }

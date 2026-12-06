@@ -128,11 +128,12 @@ export function Label({ children, className = "" }: { children: ReactNode; class
 
 // ---------------------------------------------------------------- controls
 
-/** A small switch between a few options, with a sliding highlight. Keyboard: arrow keys. */
+/** A small switch between a few options, with a sliding highlight. Keyboard: arrow keys.
+ *  An option's `short` label replaces its label on narrow phones, so the switch never overflows. */
 export function Segmented<T extends string>({
   label, value, options, onChange, full = false, size = "md",
 }: {
-  label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; full?: boolean; size?: "sm" | "md";
+  label: string; value: T; options: { value: T; label: string; short?: string }[]; onChange: (v: T) => void; full?: boolean; size?: "sm" | "md";
 }) {
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -158,7 +159,7 @@ export function Segmented<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`relative whitespace-nowrap rounded-lg px-3 text-[13px] leading-none transition-colors duration-150 ${full ? "flex-1" : ""} ${
+            className={`relative whitespace-nowrap rounded-lg px-3 text-[13px] leading-none max-[380px]:px-2 transition-colors duration-150 ${full ? "flex-1" : ""} ${
               size === "sm" ? "h-8" : "h-[34px]"
             } ${on ? "font-semibold text-ink" : "font-medium text-body hover:text-ink"}`}
           >
@@ -169,7 +170,14 @@ export function Segmented<T extends string>({
                 transition={{ type: "spring", stiffness: 520, damping: 40 }}
               />
             )}
-            <span className="relative">{o.label}</span>
+            {o.short ? (
+              <>
+                <span className="relative max-[420px]:sr-only">{o.label}</span>
+                <span className="relative hidden max-[420px]:inline" aria-hidden="true">{o.short}</span>
+              </>
+            ) : (
+              <span className="relative">{o.label}</span>
+            )}
           </button>
         );
       })}

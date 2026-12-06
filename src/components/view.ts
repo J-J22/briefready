@@ -185,6 +185,8 @@ export function projectTypeLabel(review: Review): string {
 /** The sample cards under the paste box, in SAVED_SAMPLES order (lib/ai/samples.ts), so the server
  *  can answer them from its saved results. */
 export const SAMPLE_LABELS = ["One-liner", "Hinglish cafe", "Logo request"];
+/** The same, short enough for a 360px phone. */
+export const SAMPLE_SHORT = ["One-liner", "Hinglish", "Logo"];
 /** The order the examples are offered in (the Hinglish one first: it shows the most). */
 export const SAMPLE_ORDER = [1, 0, 2];
 

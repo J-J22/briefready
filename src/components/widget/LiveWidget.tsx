@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, ScissorsLineDashed } from "lucide-react";
 import { useCheck } from "../check/CheckProvider";
 import { Segmented } from "../parts";
-import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, markNumbers } from "../view";
+import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, markNumbers } from "../view";
 import { Message } from "./Message";
 import { AiPill, AllPage, LinePage, OverviewPage, PreviewPage, QuestionsPage, ReplyPage, SendBar, TypeMenu, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView, useStack } from "./Stack";
@@ -28,7 +28,7 @@ export function ExampleTabs({ className = "" }: { className?: string }) {
   const custom = c.sample === null && !!c.text.trim();
   const value = custom ? "yours" : String(c.sample ?? "");
   const options = [
-    ...SAMPLE_ORDER.map((i) => ({ value: String(i), label: SAMPLE_LABELS[i] })),
+    ...SAMPLE_ORDER.map((i) => ({ value: String(i), label: SAMPLE_LABELS[i], short: SAMPLE_SHORT[i] })),
     ...(custom ? [{ value: "yours", label: "Yours" }] : []),
   ];
   return (
@@ -73,7 +73,7 @@ function Body({ onExpand }: { onExpand?: () => void }) {
         active={active}
         onActive={setActive}
         onPick={(id) => nav.push({ name: "line", id })}
-        className="text-[19px] leading-[31px]"
+        className="text-[17px] leading-[29px] sm:text-[19px] sm:leading-[31px]"
       />
       {c.maskNote && <p className="m-0 text-[13px] text-mute">{c.maskNote} on your device before the check.</p>}
     </div>
