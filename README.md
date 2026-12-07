@@ -4,6 +4,8 @@
 
 BriefReady is a brief checker for freelancers. Every point is labelled **Confirmed**, **Unclear** or **Missing**, and nothing counts as Confirmed unless the client's exact words are found in their message. Claude reads and proposes; plain code checks every quote and decides every label.
 
+The same rule then carries the job through to an agreed deal: a scope the client says OK to, a check for every "can you also…", recaps of calls, and a quote the client accepts on one page.
+
 - **Live link:** https://briefready-indol.vercel.app (the checker itself: [/check](https://briefready-indol.vercel.app/check))
 - **Team TVA (Tech Variant Authority):** Jaiwardhan Joshi, Naman Chandak
 - **Round 1 plan:** submitted 4 Dec 2026. This README tracks every promise from it: see [Progress against the Round 1 plan](#progress-against-the-round-1-plan).
@@ -12,7 +14,7 @@ BriefReady is a brief checker for freelancers. Every point is labelled **Confirm
 
 ## How it works
 
-1. **Paste** a client message (WhatsApp, Instagram, email, Fiverr/Upwork). Phone numbers and emails are masked in the browser first.
+1. **Paste** a client message from any chat (WhatsApp, Instagram, email, Fiverr/Upwork), or upload a voice note or call recording. Phone numbers and emails in text are masked in the browser first.
 2. **Instant check:** the rules engine runs in the browser and marks vague words ("modern", "jaldi", "ASAP") and the decisions nobody made (pages, content, revisions, what "done" means…). It also confirms amounts, dates and counts it finds word for word ("budget 20k tak", "diwali se pehle", "5 pages").
 3. **AI upgrade:** Claude proposes the facts the client stated, each with an exact quote. Code checks every quote against the message; anything not found word for word is **dropped and shown as dropped**, never as a fact.
 4. **Fix and send:** tap an answer chip to settle a decision ("Confirmed by you"), pick a tone (formal English, WhatsApp English, polite Hinglish) and open or suggested-default questions, then **Copy for WhatsApp**.
@@ -27,8 +29,8 @@ Research and interviews showed that the costly part comes after the first brief:
 - **Scope card + "Reply OK".** The settled brief becomes a short agreement (deliverables, not included, revisions, final approval, deadline, budget; gaps shown as "to be confirmed") to send for a one-word OK. Locking it saves a copy in the browser, and a revision counter tracks rounds ("Round 2 of 2 used").
 - **"Is this extra?"** Paste a new ask from the client. Each part is checked against the locked scope and marked in scope, new work or unclear, showing both quotes: the new ask and what was agreed. The reply offers three ways forward: add it for ₹X / +N days, swap it for something already agreed, or keep it for phase 2.
 - **Voice notes and calls.** Upload or record audio (up to 4 MB, about 5 minutes). It is transcribed, the person reads and edits the text, and it is checked like any message. The recap starts "Here's what we agreed on the call".
-- **Deal page (quote + agreement).** From the locked scope, the freelancer adds prices and payment terms (never filled in by the AI) and sends one link. The client sees everything agreed, with their own words as proof, plus the price, advance, GST (only for registered freelancers), what's not included and the rule for extra asks. They tap Accept, and the reply's code carries a fingerprint of the exact deal they saw, so an edited link shows up as "different version". "Save as PDF" makes a printable copy. It's a quote and a record of acceptance, not legal advice.
 - **Client tap-to-answer link.** Instead of a list of questions, send a link. The client sees what you heard and taps answers on chips, with no login. The whole brief travels after the `#` in the link, so it never reaches a server. Their reply ends with a short code; paste it back and the brief fills in, quoting their answers.
+- **Deal page (quote + agreement).** From the locked scope, the freelancer adds prices and payment terms (never filled in by the AI) and sends one link. The client sees everything agreed, with their own words as proof, plus the price, advance, GST (only for registered freelancers), what's not included and the rule for extra asks. They tap Accept, and the reply's code carries a fingerprint of the exact deal they saw, so an edited link shows up as "different version". "Save as PDF" makes a printable copy. It's a quote and a record of acceptance, not legal advice.
 
 ## Architecture
 
@@ -41,7 +43,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
-| Scope and links | `src/lib/engine/scope.ts`, `change.ts`, `link.ts` | Scope card and lock, change check ("Is this extra?"), client link encode/decode and answer codes. All run in the browser |
+| Scope, links and deals | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint). All run in the browser |
 | Tests | `tests/`, `testset/` | 245 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
@@ -132,7 +134,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 ## Run locally
 
 ```bash
-cp .env.example .env.local   # add your Claude key (optional: without it, rules-only)
+cp .env.example .env.local   # optional keys: ANTHROPIC_API_KEY (without it: rules-only), GROQ_API_KEY (audio)
 npm install
 npm run dev                  # http://localhost:3000
 npm test                     # unit tests
