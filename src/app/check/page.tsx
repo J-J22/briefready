@@ -7,5 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default function Check() {
-  return <CheckPage />;
+  // Audio shows up only where the server can transcribe it. Read at build time: redeploy after adding the key.
+  return <CheckPage audio={!!process.env.GROQ_API_KEY} />;
 }

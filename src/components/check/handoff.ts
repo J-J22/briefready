@@ -16,6 +16,8 @@ export type Current = {
   sample: number | null;
   projectType?: ProjectType;
   choices?: Choices;
+  origin?: "call"; // the text is a call transcript
+  replies?: string[]; // masked client replies
 };
 
 const KEY = "briefready.current.v1";

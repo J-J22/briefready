@@ -18,7 +18,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { AiState } from "../check/CheckProvider";
+import type { AiState, ReplyResult } from "../check/CheckProvider";
 import { CopyButton, CopyIcon, Num, Provenance, Segmented, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
 import { briefGroups, briefLine, riskView, slotCells, tally, whatsappRuns, whyParts, type BriefLine } from "../view";
@@ -334,7 +334,7 @@ type Ctx = {
   tick: (slot: SlotId, on: boolean) => void;
   sendReply: (t: string) => Promise<void>;
   replying: boolean;
-  lastReply: { closed: string[] } | null;
+  lastReply: ReplyResult | null;
   sample: number | null;
 };
 
@@ -682,7 +682,7 @@ function AskInstead({ text, reason }: { text: string; reason?: string }) {
   );
 }
 
-const TONES: { value: Tone; label: string }[] = [
+export const TONES: { value: Tone; label: string }[] = [
   { value: "formal", label: "Formal" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "hinglish", label: "Hinglish" },
@@ -943,6 +943,7 @@ export function ReplyPage({ c }: { c: Ctx }) {
   const example = c.sample !== null ? SAVED_SAMPLES[c.sample]?.replyItems?.reply : undefined;
   const fromReply = c.review.items.filter((i) => i.quote?.source === "reply");
   const closed = c.lastReply?.closed ?? [];
+  const vague = c.lastReply?.vague ?? [];
 
   return (
     <div className="flex flex-col gap-3 px-[18px] pb-5 pt-4">
@@ -995,7 +996,19 @@ export function ReplyPage({ c }: { c: Ctx }) {
           >
             {closed.length
               ? <><strong className="font-semibold">{closed.length} gap{closed.length > 1 ? "s" : ""} closed:</strong> {closed.join(", ")}</>
-              : "Nothing in that reply settles an open point yet. Ask the questions again, or answer them yourself."}
+              : c.lastReply.link
+                ? "The client’s answers are in, but they settle no open point."
+                : "Nothing in that reply settles an open point yet. Ask the questions again, or answer them yourself."}
+            {vague.length > 0 && (
+              <p className="m-0 mt-1.5 text-un">
+                <strong className="font-semibold">Too vague to confirm:</strong> {vague.map((v) => `${v.name} (“${v.answer}”)`).join(", ")}
+              </p>
+            )}
+            {c.lastReply.note && (
+              <p className="m-0 mt-1.5 text-ink">
+                <strong className="font-semibold">The client wants to correct something:</strong> “{c.lastReply.note}” Update the brief if you agree.
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

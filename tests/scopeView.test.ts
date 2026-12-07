@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import type { ProjectType } from "@/lib/types";
+import { applyClientAnswers, buildClientReply, buildConfirmPayload } from "@/lib/engine/link";
+import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
+import { applyAnswer, buildReview } from "@/lib/engine/review";
+import { countRevision, lockScope } from "@/lib/engine/scope";
+import { SLOTS } from "@/lib/engine/slots";
+import { daysNumber, linkMessage, neutralOption, priceText, readClientReply, roundsText, saveScope, scopeChanged, scopeFor } from "@/components/scopeView";
+
+const review = buildReview({ request: "website chahiye, budget 20k" });
+const payload = { ...buildConfirmPayload(review), q: ["deadline", "content", "approver"] as ("deadline" | "content" | "approver")[] };
+const slot = (r: typeof review, s: string) => r.items.find((i) => i.slot === s)!;
+
+describe("client link", () => {
+  it("no chip on the client page says I or you (they'd swap meaning)", () => {
+    for (const t of Object.keys(PROJECT_TYPES) as ProjectType[]) {
+      for (const s of SLOTS) {
+        for (const o of slotFor(t, s.id).options) expect(neutralOption(o)).not.toMatch(/\b(I|me|my|you|your|we|our|us)\b/i);
+      }
+    }
+  });
+
+  it("a clear answer settles its point, quoting the client", () => {
+    const r = readClientReply(review, buildClientReply(payload, { deadline: "20 January 2027", content: "Client sends text + photos" }))!;
+    const next = applyClientAnswers(review, r.reply)!.review;
+    expect(r.vague).toEqual([]);
+    expect(slot(next, "deadline")).toMatchObject({ label: "confirmed", quote: { source: "reply", text: "20 January 2027" } });
+    expect(slot(next, "content").label).toBe("confirmed");
+  });
+
+  it("a vague typed answer never becomes Confirmed", () => {
+    const r = readClientReply(review, buildClientReply(payload, { deadline: "ASAP" }))!;
+    expect(r.vague).toEqual([{ name: "Deadline", answer: "ASAP" }]);
+    expect(slot(applyClientAnswers(review, r.reply)!.review, "deadline").label).not.toBe("confirmed");
+  });
+
+  it("every chip still counts as a clear answer", () => {
+    for (const t of Object.keys(PROJECT_TYPES) as ProjectType[]) {
+      const rv = buildReview({ request: "need some work done", projectType: t });
+      for (const s of SLOTS) {
+        for (const o of slotFor(t, s.id).options) {
+          const p = { ...buildConfirmPayload(rv), q: [s.id] };
+          expect(readClientReply(rv, buildClientReply(p, { [s.id]: neutralOption(o) }))!.vague).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("hides phones and emails inside answers and notes", () => {
+    const r = readClientReply(review, buildClientReply(payload, { approver: "Ravi, 98765 43210" }, "mail me at a@b.com"))!;
+    const out = applyClientAnswers(review, r.reply)!;
+    expect(slot(out.review, "approver").quote?.text).toBe("Ravi, [phone]");
+    expect(out.note).toBe("mail me at [email]");
+  });
+
+  it("a normal reply has no code", () => {
+    expect(readClientReply(review, "haan theek hai, 20 January tak")).toBeNull();
+  });
+
+  it("the message counts the questions", () => {
+    expect(linkMessage("u", 1, "whatsapp")).toContain("1 quick question.");
+    expect(linkMessage("u", 0, "formal")).not.toContain("question");
+  });
+});
+
+describe("locked scopes", () => {
+  const withRounds = applyAnswer(review, slot(review, "revisions").id, "2 rounds of changes");
+
+  it("locking again replaces the lock and keeps the rounds used", () => {
+    const first = saveScope([], lockScope(withRounds, new Date(1)));
+    const used = first.map(countRevision);
+    const again = saveScope(used, lockScope(withRounds, new Date(2)));
+    expect(again).toHaveLength(1);
+    expect(again[0].revisionsUsed).toBe(1);
+    expect(scopeFor(again, review)).toBe(again[0]);
+  });
+
+  it("notices when the brief moved on", () => {
+    const l = lockScope(review);
+    expect(scopeChanged(l, review)).toBe(false);
+    expect(scopeChanged(l, withRounds)).toBe(true);
+  });
+
+  it("says how many rounds are used", () => {
+    let l = lockScope(withRounds);
+    expect(roundsText(l)).toBe("0 of 2 rounds used");
+    l = countRevision(countRevision(countRevision(l)));
+    expect(roundsText(l)).toBe("3 rounds used, 2 included");
+    expect(roundsText(lockScope(review))).toBe("No limit agreed");
+  });
+});
+
+describe("price and days", () => {
+  it("formats plain numbers in rupees and leaves the rest", () => {
+    expect(priceText("5000")).toBe("₹5,000");
+    expect(priceText("1,50,000")).toBe("₹1,50,000");
+    expect(priceText("$50")).toBe("$50");
+    expect(priceText(" ")).toBeUndefined();
+    expect(daysNumber("3")).toBe(3);
+    expect(daysNumber("0")).toBeUndefined();
+  });
+});

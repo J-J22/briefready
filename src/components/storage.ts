@@ -1,11 +1,12 @@
 "use client";
 
 // Things remembered on this device only (localStorage), never on our server:
-// the preferred question wording, the user's own "Not included" lines, and the last few checks.
+// the preferred question wording, the user's own "Not included" lines, the last few checks and the
+// scopes agreed with clients.
 // Only masked text is ever saved (phones/emails are already replaced), and "Clear all" removes it.
 
 import { useSyncExternalStore } from "react";
-import type { ProjectType, QuestionStyle, Tone } from "@/lib/types";
+import type { LockedScope, ProjectType, QuestionStyle, Tone } from "@/lib/types";
 import type { Choices } from "./view";
 
 type Store<T> = { get: () => T; set: (next: T | ((prev: T) => T)) => void; use: () => T };
@@ -59,7 +60,7 @@ function localStore<T>(key: string, fallback: T): Store<T> {
 }
 
 /** reasons: add the "why I'm asking" line to each question in the copied message (off by default: shorter message). */
-export type Prefs = { tone: Tone; style: QuestionStyle; reasons?: boolean };
+export type Prefs = { tone: Tone; style: QuestionStyle; reasons?: boolean; from?: string }; // from: name shown on the client link
 export const prefsStore = localStore<Prefs>("briefready.prefs.v1", { tone: "whatsapp", style: "withDefault" });
 
 /** The user's own "Not included" line per project type (Q11). Missing = the engine's default. */
@@ -71,9 +72,14 @@ export type RecentCheck = {
   request: string; // masked
   projectType?: ProjectType; // only when the user changed it
   choices: Choices;
+  origin?: "call"; // a call transcript, not a typed message
+  replies?: string[]; // masked client replies
 };
 export const MAX_RECENT = 5;
 export const recentStore = localStore<RecentCheck[]>("briefready.recent.v1", []);
+
+/** Scopes the client said OK to, newest first (see saveScope in scopeView.ts). */
+export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", []);
 
 /** Adds or updates a check, newest first, keeping the last few. */
 export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {

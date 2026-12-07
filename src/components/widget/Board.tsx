@@ -7,22 +7,37 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ChevronRight, CircleCheckBig, ListChecks, MessageSquareReply, Pencil, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, CircleCheckBig, FileCheck2, FileQuestion, Link2, ListChecks, LockKeyhole, MessageSquareReply, Mic, Pencil, X } from "lucide-react";
 import { openDecisions } from "@/lib/engine/review";
 import { buildReadback } from "@/lib/engine/readback";
 import type { Item, Review } from "@/lib/types";
 import { useCheck } from "../check/CheckProvider";
+import { AudioInput } from "../check/AudioInput";
 import { SharedBox } from "../check/Transitions";
 import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts";
-import { notIncludedStore, prefsStore } from "../storage";
-import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
+import { ChangePage } from "../scope/ChangePage";
+import { LinkPage } from "../scope/LinkPage";
+import { LockedPage, ScopePage } from "../scope/ScopePages";
+import { roundsText, scopeDate, scopeFor } from "../scopeView";
+import { notIncludedStore, prefsStore, scopesStore } from "../storage";
+import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
 import { Message } from "./Message";
 import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReasonsSwitch, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const TITLES: Record<WPage["name"], string> = {
+/** The board's own pages. A locked scope opens without a message on screen: new asks come days later. */
+type BPage = WPage | { name: "scope" } | { name: "link" } | { name: "locked"; id: string } | { name: "change"; id: string };
+
+/** "Open this locked scope" from the header; n goes up with every click. */
+export type OpenScope = { id: string; n: number };
+
+const TITLES: Record<BPage["name"], string> = {
+  scope: "Scope card",
+  link: "Send as link",
+  locked: "Locked scope",
+  change: "Is this extra?",
   overview: "Brief",
   line: "Point",
   all: "All points",
@@ -37,11 +52,13 @@ function Card({ children, className = "" }: { children: ReactNode; className?: s
 
 // ---------------------------------------------------------------- the message
 
-function MessageCard({ review, nums, active, setActive, open }: {
-  review: Review | null; nums: Map<string, number>; active: string | null; setActive: (id: string | null) => void; open: (p: WPage) => void;
+function MessageCard({ audio, review, nums, active, setActive, open }: {
+  audio: boolean; review: Review | null; nums: Map<string, number>; active: string | null; setActive: (id: string | null) => void; open: (p: WPage) => void;
 }) {
   const c = useCheck();
   const [editing, setEditing] = useState(!review);
+  const [listening, setListening] = useState(false);
+  const call = c.origin === "call";
   const value = c.sample === null && c.text.trim() ? "yours" : String(c.sample ?? "");
   const examples = [
     ...SAMPLE_ORDER.map((i) => ({ value: String(i), label: SAMPLE_LABELS[i], short: SAMPLE_SHORT[i] })),
@@ -51,10 +68,19 @@ function MessageCard({ review, nums, active, setActive, open }: {
     <SharedBox>
       <Card className="px-4 py-3.5 sm:px-5">
         <div className="mb-2 flex flex-wrap items-center gap-2.5">
-          <h3 className="m-0 text-[16px] font-semibold text-ink">Client’s message</h3>
+          <h3 className="m-0 text-[16px] font-semibold text-ink">{call ? "Call transcript" : "Client’s message"}</h3>
           <AiPill ai={c.ai} />
           <span className="flex-1" />
           <Segmented label="Example messages" size="sm" value={value} options={examples} onChange={(v) => v !== "yours" && c.pickSample(Number(v))} />
+          {audio && !listening && (
+            <button
+              type="button"
+              onClick={() => setListening(true)}
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line2 px-3 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+            >
+              <Mic className="size-4" aria-hidden="true" /> Voice note or call
+            </button>
+          )}
           {review && <TypeMenu review={review} onType={c.setType} />}
           {review && !editing && (
             <button
@@ -67,7 +93,16 @@ function MessageCard({ review, nums, active, setActive, open }: {
           )}
         </div>
 
-        {editing || !review ? (
+        {audio && listening ? (
+          <AudioInput
+            onClose={() => setListening(false)}
+            onText={(text, kind) => {
+              c.loadAudio(text, kind);
+              setListening(false);
+              setEditing(false);
+            }}
+          />
+        ) : editing || !review ? (
           <div className="rounded-xl border border-line2 focus-within:border-ink">
             <label htmlFor="full-msg" className="sr-only">Client’s message</label>
             <textarea
@@ -82,7 +117,7 @@ function MessageCard({ review, nums, active, setActive, open }: {
             <div className="flex items-center justify-between gap-3 px-3.5 pb-2 text-[13.5px] text-body">
               <span>Phones and emails are hidden on your device first.</span>
               <span className="flex items-center gap-3">
-                <span className={`font-mono ${c.tooLong ? "text-un" : "text-mute"}`}>{c.text.length.toLocaleString("en-IN")} / {MAX_CHARS.toLocaleString("en-IN")}</span>
+                <span className={`font-mono ${c.tooLong ? "text-un" : "text-mute"}`}>{c.text.length.toLocaleString("en-IN")} / {c.maxChars.toLocaleString("en-IN")}</span>
                 {review && (
                   <button type="button" onClick={() => setEditing(false)} className="h-8 rounded-lg bg-ink px-3 text-[13.5px] font-semibold text-white">
                     Done
@@ -98,7 +133,7 @@ function MessageCard({ review, nums, active, setActive, open }: {
             active={active}
             onActive={setActive}
             onPick={(id) => open({ name: "line", id })}
-            className="text-[18px] leading-[30px] sm:text-[21px] sm:leading-[34px]"
+            className={call ? "max-h-[220px] overflow-y-auto text-[17px] leading-[29px]" : "text-[18px] leading-[30px] sm:text-[21px] sm:leading-[34px]"}
           />
         )}
         {c.maskNote && <p className="m-0 mt-2 text-[13.5px] text-body">{c.maskNote} on your device before the check.</p>}
@@ -232,7 +267,7 @@ function Column({ kind, title, hint, items, limit, moreWord = "more", children }
 
 // ---------------------------------------------------------------- the reply
 
-function ReplyCard({ review, open }: { review: Review; open: (p: WPage) => void }) {
+function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void }) {
   const prefs = prefsStore.use();
   const custom = notIncludedStore.use()[review.projectType];
   const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
@@ -277,10 +312,24 @@ function ReplyCard({ review, open }: { review: Review; open: (p: WPage) => void 
         </button>
         <button
           type="button"
+          onClick={() => open({ name: "link" })}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+        >
+          <Link2 className="size-4" aria-hidden="true" /> Send as link
+        </button>
+        <button
+          type="button"
           onClick={() => open({ name: "reply" })}
           className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:border-repline hover:bg-[#f5f9ff]"
         >
           <MessageSquareReply className="size-4 text-rep" aria-hidden="true" /> Client replied?
+        </button>
+        <button
+          type="button"
+          onClick={() => open({ name: "scope" })}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+        >
+          <FileCheck2 className="size-4 text-ok" aria-hidden="true" /> Scope card
         </button>
       </div>
       {review.log.length > 0 && (
@@ -292,13 +341,35 @@ function ReplyCard({ review, open }: { review: Review; open: (p: WPage) => void 
   );
 }
 
+/** Once the client has said OK: what's locked, and the way to check a new ask against it. */
+function LockedStrip({ review, open }: { review: Review; open: (p: BPage) => void }) {
+  const locked = scopeFor(scopesStore.use(), review);
+  if (!locked) return null;
+  return (
+    <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+      <p className="m-0 flex min-w-0 items-center gap-2 text-[15px] text-body">
+        <LockKeyhole className="size-4 flex-none text-ok" aria-hidden="true" />
+        <span><strong className="font-semibold text-ok">Scope locked</strong> {scopeDate(locked.lockedAt)} · {roundsText(locked)}</span>
+      </p>
+      <span className="flex-1" />
+      <button type="button" onClick={() => open({ name: "locked", id: locked.id })} className="h-10 rounded-lg px-3 text-[14px] font-semibold text-ink hover:bg-soft2">Open</button>
+      <button type="button" onClick={() => open({ name: "change", id: locked.id })} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]">
+        <FileQuestion className="size-4" aria-hidden="true" /> Is this extra?
+      </button>
+    </Card>
+  );
+}
+
 // ---------------------------------------------------------------- the details panel
 
-function Details({ pages, dir, ctx, close }: { pages: WPage[]; dir: number; ctx: PageCtx; close: () => void }) {
-  const p = pages[pages.length - 1];
-  const backRef = useRef(ctx.back);
+function Details({ pages, dir, ctx, open, back, close }: {
+  pages: BPage[]; dir: number; ctx: PageCtx | null; open: (p: BPage) => void; back: () => void; close: () => void;
+}) {
+  const top = pages[pages.length - 1];
+  const p = ctx || top?.name === "locked" || top?.name === "change" ? top : undefined;
+  const backRef = useRef(back);
   useEffect(() => {
-    backRef.current = ctx.back;
+    backRef.current = back;
   });
   // Esc steps back in the panel first, not out of the whole window. A capture listener on window
   // runs before the dialog's own one on document.
@@ -338,7 +409,7 @@ function Details({ pages, dir, ctx, close }: { pages: WPage[]; dir: number; ctx:
           >
             <PageBar
               title={TITLES[p.name]}
-              onBack={ctx.back}
+              onBack={back}
               right={
                 <button type="button" onClick={close} aria-label="Close details" className="grid size-9 place-items-center rounded-lg text-body hover:bg-soft2 hover:text-ink">
                   <X className="size-[18px]" aria-hidden="true" />
@@ -347,7 +418,12 @@ function Details({ pages, dir, ctx, close }: { pages: WPage[]; dir: number; ctx:
             />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <StackView id={`${pages.length}:${JSON.stringify(p)}`} dir={dir}>
-                {p.name === "line" ? <LinePage c={ctx} id={p.id} />
+                {p.name === "locked" ? <LockedPage id={p.id} openChange={() => open({ name: "change", id: p.id })} back={back} />
+                  : p.name === "change" ? <ChangePage id={p.id} />
+                  : !ctx ? null
+                  : p.name === "scope" ? <ScopePage review={ctx.review} openLocked={(id) => open({ name: "locked", id })} />
+                  : p.name === "link" ? <LinkPage review={ctx.review} openReply={() => open({ name: "reply" })} />
+                  : p.name === "line" ? <LinePage c={ctx} id={p.id} />
                   : p.name === "questions" ? <QuestionsPage c={ctx} />
                   : p.name === "preview" ? <PreviewPage c={ctx} />
                   : p.name === "reply" ? <ReplyPage c={ctx} />
@@ -376,7 +452,7 @@ function Columns({ review, nums, active, setActive, open }: {
   );
   return (
     <>
-      <Column kind="confirmed" title="Said clearly" hint="Quoted from the message" items={said}>{point}</Column>
+      <Column kind="confirmed" title="Said clearly" hint={review.origin === "call" ? "On the call, by either side" : "Quoted from the message"} items={said}>{point}</Column>
       <Column kind="unclear" title="Unclear" hint="Vague words to pin down" items={unclear}>{point}</Column>
       <Column
         kind="missing"
@@ -392,9 +468,9 @@ function Columns({ review, nums, active, setActive, open }: {
   );
 }
 
-export function Board() {
+export function Board({ audio, openScope }: { audio: boolean; openScope: OpenScope | null }) {
   const c = useCheck();
-  const [stack, setStack] = useState<{ pages: WPage[]; dir: number }>({ pages: [], dir: 1 });
+  const [stack, setStack] = useState<{ pages: BPage[]; dir: number }>({ pages: [], dir: 1 });
   const [active, setActive] = useState<string | null>(null);
   const review = c.review;
   const nums = useMemo(() => (review ? markNumbers(review) : new Map<string, number>()), [review]);
@@ -406,7 +482,14 @@ export function Board() {
     setStack({ pages: [], dir: -1 });
   }
 
-  const open = (p: WPage) => setStack((s) => ({ pages: [...s.pages, p], dir: 1 }));
+  // A scope picked in the header opens on its own, whatever the panel was showing.
+  const [scopeSeen, setScopeSeen] = useState(openScope);
+  if (scopeSeen !== openScope) {
+    setScopeSeen(openScope);
+    if (openScope) setStack({ pages: [{ name: "locked", id: openScope.id }], dir: 1 });
+  }
+
+  const open = (p: BPage) => setStack((s) => ({ pages: [...s.pages, p], dir: 1 }));
   const back = () => setStack((s) => ({ pages: s.pages.slice(0, -1), dir: -1 }));
   const close = () => setStack({ pages: [], dir: -1 });
 
@@ -422,10 +505,10 @@ export function Board() {
     <div className="relative min-h-0 flex-1">
       <div className="absolute inset-0 overflow-y-auto">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 p-3 sm:p-4">
-          <MessageCard review={review} nums={nums} active={active} setActive={setActive} open={open} />
+          <MessageCard audio={audio} review={review} nums={nums} active={active} setActive={setActive} open={open} />
           {c.tooLong ? (
             <Card className="px-5 py-4 text-[15px] text-body">
-              <strong className="font-semibold text-ink">That message is a bit long.</strong> Keep it under {MAX_CHARS.toLocaleString("en-IN")} characters:
+              <strong className="font-semibold text-ink">That message is a bit long.</strong> Keep it under {c.maxChars.toLocaleString("en-IN")} characters:
               paste the part that describes the work.
             </Card>
           ) : !review ? (
@@ -433,6 +516,7 @@ export function Board() {
           ) : (
             <motion.div key={c.sample ?? "yours"} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="flex flex-col gap-3">
               <Verdict review={review} />
+              <LockedStrip review={review} open={open} />
               <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(320px,1.2fr)]">
                 <Columns review={review} nums={nums} active={active} setActive={setActive} open={open} />
                 <div className="md:col-span-3 xl:col-span-1"><ReplyCard review={review} open={open} /></div>
@@ -448,7 +532,7 @@ export function Board() {
           )}
         </div>
       </div>
-      {ctx && <Details pages={stack.pages} dir={stack.dir} ctx={ctx} close={close} />}
+      <Details pages={stack.pages} dir={stack.dir} ctx={ctx} open={open} back={back} close={close} />
     </div>
   );
 }
