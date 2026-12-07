@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { Logo, Reveal, Wordmark } from "../parts";
+import { CheckLink } from "../check/HandoffProvider";
 import { Heading, Section } from "./Story";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -70,7 +71,8 @@ export function Faq() {
 }
 
 export function Footer() {
-  const links = [["#try", "See it work"], ["#proof", "Proof"], ["#faq", "FAQ"], ["/check", "Check a message"]];
+  const links = [["#try", "See it work"], ["#proof", "Proof"], ["#faq", "FAQ"]];
+  const link = "text-[16px] leading-[22px] text-haze no-underline transition-colors hover:text-white";
   return (
     <footer className="on-dark bg-night">
       <div className="mx-auto flex max-w-[1240px] flex-col gap-10 px-4 pb-28 pt-16 sm:px-8 md:pb-12">
@@ -78,8 +80,9 @@ export function Footer() {
           <div className="flex items-center gap-2.5"><Logo size={32} /><Wordmark size={20} /></div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-4">
             {links.map(([h, t]) => (
-              <a key={h} href={h} className="text-[16px] leading-[22px] text-haze no-underline transition-colors hover:text-white">{t}</a>
+              <a key={h} href={h} className={link}>{t}</a>
             ))}
+            <CheckLink className={link}>Check a message</CheckLink>
           </nav>
         </div>
         <div className="flex flex-wrap justify-between gap-x-6 gap-y-3 border-t border-white/10 pt-7 text-[15px] leading-[22px] text-haze">

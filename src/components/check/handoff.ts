@@ -3,7 +3,7 @@
 // Carries a check from the landing page to /check, and keeps /check's current check across a
 // reload, in this tab only (sessionStorage: gone when the tab closes, never sent anywhere).
 // Like Recent, only masked text is kept: phones and emails are already replaced.
-// An example travels as its number instead (/check?sample=1), so the link can be shared.
+// An example travels as its number; /check?sample=1 opens one directly, so it can be shared.
 
 import type { ProjectType } from "@/lib/types";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
@@ -39,16 +39,13 @@ export function readCurrent(): Current | null {
   }
 }
 
-export function writeCurrent(c: Current): void {
+/** Saves it for this tab and returns what was saved (text masked). */
+export function writeCurrent(c: Current): Current {
   const safe: Current = c.sample === null ? { ...c, text: maskPersonalInfo(c.text ?? "").text } : { ...c, text: undefined };
   try {
     sessionStorage.setItem(KEY, JSON.stringify(safe));
   } catch {
-    /* blocked: /check opens empty, nothing breaks */
+    /* blocked: a reload of /check starts empty, nothing breaks */
   }
-}
-
-/** The /check address for a check: examples get a shareable ?sample=N. */
-export function checkHref(c: Current): string {
-  return c.sample !== null && !c.choices && !c.projectType ? `/check?sample=${c.sample}` : "/check";
+  return safe;
 }

@@ -11,6 +11,8 @@ import { Logo, Wordmark } from "../parts";
 import { Board } from "../widget/Board";
 import { RecentMenu } from "../widget/RecentMenu";
 import { CheckProvider, useCheck } from "./CheckProvider";
+import { FadePage } from "./Transitions";
+import { useHandoff, useOnCheck } from "./HandoffProvider";
 
 const noop = () => () => {};
 
@@ -40,23 +42,27 @@ function NewCheck() {
 
 export function CheckPage() {
   const mounted = useMounted();
+  const { seq, current } = useHandoff();
+  useOnCheck();
   return (
     <MotionConfig reducedMotion="user">
-      <CheckProvider start="current">
-        <div className="flex h-dvh flex-col bg-page">
-          <header className="on-dark flex flex-none items-center gap-3 border-b border-white/10 bg-night px-4 py-3 sm:px-6">
-            <Link href="/" aria-label="BriefReady home" className="flex items-center gap-2.5 no-underline">
-              <Logo size={30} />
-              <span className="max-[420px]:hidden"><Wordmark size={19} /></span>
-            </Link>
-            <span aria-hidden="true" className="h-6 w-px bg-white/15 max-[420px]:hidden" />
-            <h1 className="m-0 whitespace-nowrap text-[16px] font-medium text-haze2">Check a message</h1>
-            <span className="flex-1" />
-            {mounted && <NewCheck />}
-            {mounted && <RecentMenu dark />}
-          </header>
-          {mounted ? <main className="flex min-h-0 flex-1 flex-col"><Board /></main> : <div className="flex-1" />}
-        </div>
+      <CheckProvider key={seq} start="current" handed={current}>
+        <FadePage>
+          <div className="flex h-dvh flex-col bg-page">
+            <header className="on-dark flex flex-none items-center gap-3 border-b border-white/10 bg-night px-4 py-3 sm:px-6">
+              <Link href="/" transitionTypes={["from-box"]} aria-label="BriefReady home" className="flex items-center gap-2.5 no-underline">
+                <Logo size={30} />
+                <span className="max-[420px]:hidden"><Wordmark size={19} /></span>
+              </Link>
+              <span aria-hidden="true" className="h-6 w-px bg-white/15 max-[420px]:hidden" />
+              <h1 className="m-0 whitespace-nowrap text-[16px] font-medium text-haze2">Check a message</h1>
+              <span className="flex-1" />
+              {mounted && <NewCheck />}
+              {mounted && <RecentMenu dark />}
+            </header>
+            {mounted ? <main className="flex min-h-0 flex-1 flex-col"><Board /></main> : <div className="flex-1" />}
+          </div>
+        </FadePage>
       </CheckProvider>
     </MotionConfig>
   );

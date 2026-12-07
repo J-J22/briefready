@@ -5,6 +5,7 @@
 
 import { MotionConfig } from "motion/react";
 import { CheckProvider } from "../check/CheckProvider";
+import { FadePage } from "../check/Transitions";
 import { Nav } from "./Nav";
 import { Hero } from "./Hero";
 import { Proof } from "./Story";
@@ -16,16 +17,18 @@ export function Landing() {
     // Reduced motion: movement is switched off, fades stay (Motion's "user" setting).
     <MotionConfig reducedMotion="user">
       <CheckProvider>
-        <Nav />
-        <main>
-          <Hero />
-          {/* dark hero, then one light sheet (proof + questions), then the dark footer */}
-          <Sheet under="#0A1126">
-            <Proof />
-            <Faq />
-          </Sheet>
-        </main>
-        <Footer />
+        <FadePage>
+          <Nav />
+          <main>
+            <Hero />
+            {/* dark hero, then one light sheet (proof + questions), then the dark footer */}
+            <Sheet under="#0A1126">
+              <Proof />
+              <Faq />
+            </Sheet>
+          </main>
+          <Footer />
+        </FadePage>
       </CheckProvider>
     </MotionConfig>
   );

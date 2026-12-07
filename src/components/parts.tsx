@@ -27,7 +27,7 @@ export function Logo({ size = 34 }: { size?: number }) {
 
 export function Wordmark({ size = 21 }: { size?: number }) {
   return (
-    <span className="font-semibold leading-none tracking-[-0.02em] text-white whitespace-nowrap" style={{ fontSize: size }}>
+    <span className="font-display font-semibold leading-none tracking-[-0.02em] text-white whitespace-nowrap" style={{ fontSize: size }}>
       Brief
       <span className="px-px" style={{ background: "linear-gradient(transparent 56%, #065F46 56%, #065F46 94%, transparent 94%)" }}>
         Ready

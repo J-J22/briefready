@@ -3,12 +3,11 @@
 // The opening: the headline writes itself in over the paste box (pasting opens /check), then
 // recedes as you scroll and the live widget rises in front of it.
 
-import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 import { useCheck } from "../check/CheckProvider";
-import { checkHref, writeCurrent } from "../check/handoff";
+import { useHandoff } from "../check/HandoffProvider";
 import { Eyebrow, useReduced, useStill } from "../parts";
 import { LiveWidget } from "../widget/LiveWidget";
 import { PasteBox } from "./PasteBox";
@@ -16,11 +15,11 @@ import { SMOOTH } from "./Sheet";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-function Word({ children, i, className = "" }: { children: React.ReactNode; i: number; className?: string }) {
+function Word({ children, i, intro, className = "" }: { children: React.ReactNode; i: number; intro: boolean; className?: string }) {
   return (
     <motion.span
       className={`inline-block ${className}`}
-      initial={{ opacity: 0, y: "0.32em", filter: "blur(14px)" }}
+      initial={intro && { opacity: 0, y: "0.32em", filter: "blur(14px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.9, delay: 0.15 + i * 0.1, ease: EASE }}
     >
@@ -31,24 +30,24 @@ function Word({ children, i, className = "" }: { children: React.ReactNode; i: n
 
 /** "Quote the work. / Not the guess." — the words rise in, "work." gets the Confirmed mark,
  *  "Not the guess." is written in from the left and "guess" gets the Unclear dotted line. */
-function Headline() {
+function Headline({ intro }: { intro: boolean }) {
   return (
     <h1 className="isolate m-0 text-center text-[clamp(44px,min(9.5vw,12svh),120px)] font-semibold leading-[0.95] tracking-[-0.05em] text-white">
       <span className="sr-only">Quote the work. Not the guess.</span>
       <span aria-hidden="true">
-        <Word i={0}>Quote</Word> <Word i={1}>the</Word>{" "}
+        <Word i={0} intro={intro}>Quote</Word> <Word i={1} intro={intro}>the</Word>{" "}
         <span className="relative inline-block">
-          <Word i={2}>work.</Word>
+          <Word i={2} intro={intro}>work.</Word>
           {/* the Confirmed mark, in mint */}
           <motion.span
             className="absolute inset-x-[-0.04em] bottom-[0.02em] -z-10 h-[0.36em] origin-left rounded-[0.06em] bg-mint/25"
-            initial={{ scaleX: 0 }}
+            initial={intro && { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.7, delay: 1.05, ease: EASE }}
           />
           <motion.span
             className="absolute inset-x-[-0.04em] bottom-[0.02em] h-[0.045em] origin-left rounded-full bg-mint"
-            initial={{ scaleX: 0 }}
+            initial={intro && { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.7, delay: 1.05, ease: EASE }}
           />
@@ -56,7 +55,7 @@ function Headline() {
         <br />
         <motion.span
           className="relative inline-block pb-[0.08em] pr-[0.06em] font-serif font-normal italic tracking-[-0.03em]"
-          initial={{ clipPath: "inset(0 100% 0 0)", opacity: 0.3 }}
+          initial={intro && { clipPath: "inset(0 100% 0 0)", opacity: 0.3 }}
           animate={{ clipPath: "inset(0 0% 0 0)", opacity: 1 }}
           transition={{ duration: 1.1, delay: 0.55, ease: [0.65, 0, 0.35, 1] }}
         >
@@ -69,7 +68,7 @@ function Headline() {
               <motion.span
                 className="absolute inset-x-[0.02em] bottom-[0.06em] h-[0.05em] origin-left"
                 style={{ backgroundImage: "repeating-linear-gradient(90deg,#FDB022 0 0.09em,transparent 0.09em 0.18em)" }}
-                initial={{ scaleX: 0 }}
+                initial={intro && { scaleX: 0 }}
                 animate={{ scaleX: 1 }}
                 transition={{ duration: 0.6, delay: 1.6, ease: EASE }}
               />
@@ -94,10 +93,21 @@ function useHeroScroll(reduce: { current: boolean }): { op: MotionValue<number>;
   };
 }
 
+/** The headline writes itself in on the first visit only. Coming back from /check it's already
+ *  there, so the message box can glide home and stay put. (Next hides the page instead of removing
+ *  it, and Motion would replay the intro; the new key after hiding stops that.) */
+function useIntro(): boolean {
+  const [intro, setIntro] = useState(() => typeof window === "undefined" || window.location.pathname !== "/check");
+  useLayoutEffect(() => () => setIntro(false), []);
+  return intro;
+}
+
 const TRUST = ["No sign-up", "Nothing stored", "Hinglish ready"];
 
 export function Hero() {
-  const router = useRouter();
+  const handoff = useHandoff();
+  const intro = useIntro();
+  const [draft, setDraft] = useState("");
   const still = useStill();
   const c = useCheck();
   const reduce = useReduced();
@@ -121,11 +131,7 @@ export function Hero() {
   const bY = useTransform(back, (v) => (reduceRef.current ? 0 : -40 * v));
 
   // The widget's check, answers included, carries over to /check.
-  const openFull = () => {
-    const cur = c.current();
-    writeCurrent(cur);
-    router.push(checkHref(cur));
-  };
+  const openFull = () => handoff.go(c.current());
 
   return (
     <section id="top" aria-label="Quote the work. Not the guess." className="on-dark relative bg-[linear-gradient(180deg,#070B1A_0%,#0A1126_100%)]">
@@ -155,12 +161,12 @@ export function Hero() {
 
       {/* slide 1: the headline and the paste box, held in place while the widget scrolls up over it */}
       <div className="sticky top-0 z-0 flex h-[100svh] max-h-[900px] min-h-[600px] items-center justify-center px-4 pt-16 md:px-8 md:pt-20">
-        <motion.div className="w-full max-w-[1000px] [transform-origin:50%_45%] will-change-[transform,opacity,filter]" style={{ opacity: s.op, scale: s.sc, filter: s.bl }}>
-          <Headline />
+        <motion.div key={intro ? "intro" : "back"} className="w-full max-w-[1000px] [transform-origin:50%_45%] will-change-[transform,opacity,filter]" style={{ opacity: s.op, scale: s.sc, filter: s.bl }}>
+          <Headline intro={intro} />
           <motion.div style={{ opacity: s.sub }}>
             <motion.p
               className="mx-auto mt-6 max-w-[560px] text-center text-[18px] leading-7 text-haze md:text-[21px] md:leading-8"
-              initial={{ opacity: 0, y: 12 }}
+              initial={intro && { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 1.1, ease: EASE }}
             >
@@ -168,11 +174,11 @@ export function Hero() {
             </motion.p>
             <motion.div
               className="mx-auto mt-8 max-w-[640px]"
-              initial={{ opacity: 0, y: 16 }}
+              initial={intro && { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 1.3, ease: EASE }}
             >
-              <PasteBox id="hero-msg" />
+              <PasteBox id="hero-msg" value={draft} setValue={setDraft} />
               <ul className="m-0 mt-5 flex list-none flex-wrap gap-x-7 gap-y-2 p-0">
                 {TRUST.map((t) => (
                   <li key={t} className="flex items-center gap-2 text-[16px] font-medium leading-6 text-haze2">

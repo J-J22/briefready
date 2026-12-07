@@ -12,6 +12,7 @@ import { openDecisions } from "@/lib/engine/review";
 import { buildReadback } from "@/lib/engine/readback";
 import type { Item, Review } from "@/lib/types";
 import { useCheck } from "../check/CheckProvider";
+import { SharedBox } from "../check/Transitions";
 import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
 import { MAX_CHARS, SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
@@ -47,60 +48,62 @@ function MessageCard({ review, nums, active, setActive, open }: {
     ...(value === "yours" ? [{ value: "yours", label: "Yours" }] : []),
   ];
   return (
-    <Card className="px-4 py-3.5 sm:px-5">
-      <div className="mb-2 flex flex-wrap items-center gap-2.5">
-        <h3 className="m-0 text-[16px] font-semibold text-ink">Client’s message</h3>
-        <AiPill ai={c.ai} />
-        <span className="flex-1" />
-        <Segmented label="Example messages" size="sm" value={value} options={examples} onChange={(v) => v !== "yours" && c.pickSample(Number(v))} />
-        {review && <TypeMenu review={review} onType={c.setType} />}
-        {review && !editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line2 px-3 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-          >
-            <Pencil className="size-4" aria-hidden="true" /> Edit message
-          </button>
-        )}
-      </div>
-
-      {editing || !review ? (
-        <div className="rounded-xl border border-line2 focus-within:border-ink">
-          <label htmlFor="full-msg" className="sr-only">Client’s message</label>
-          <textarea
-            id="full-msg"
-            autoFocus={!!review}
-            value={c.text}
-            onChange={(e) => c.setText(e.target.value)}
-            rows={3}
-            placeholder="Paste or type the client’s message… it checks as you type."
-            className="block w-full resize-y rounded-xl bg-white px-3.5 py-3 font-serif text-[19px] leading-[30px] text-ink outline-none placeholder:text-mute"
-          />
-          <div className="flex items-center justify-between gap-3 px-3.5 pb-2 text-[13.5px] text-body">
-            <span>Phones and emails are hidden on your device first.</span>
-            <span className="flex items-center gap-3">
-              <span className={`font-mono ${c.tooLong ? "text-un" : "text-mute"}`}>{c.text.length.toLocaleString("en-IN")} / {MAX_CHARS.toLocaleString("en-IN")}</span>
-              {review && (
-                <button type="button" onClick={() => setEditing(false)} className="h-8 rounded-lg bg-ink px-3 text-[13.5px] font-semibold text-white">
-                  Done
-                </button>
-              )}
-            </span>
-          </div>
+    <SharedBox>
+      <Card className="px-4 py-3.5 sm:px-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2.5">
+          <h3 className="m-0 text-[16px] font-semibold text-ink">Client’s message</h3>
+          <AiPill ai={c.ai} />
+          <span className="flex-1" />
+          <Segmented label="Example messages" size="sm" value={value} options={examples} onChange={(v) => v !== "yours" && c.pickSample(Number(v))} />
+          {review && <TypeMenu review={review} onType={c.setType} />}
+          {review && !editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line2 px-3 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+            >
+              <Pencil className="size-4" aria-hidden="true" /> Edit message
+            </button>
+          )}
         </div>
-      ) : (
-        <Message
-          review={review}
-          nums={nums}
-          active={active}
-          onActive={setActive}
-          onPick={(id) => open({ name: "line", id })}
-          className="text-[18px] leading-[30px] sm:text-[21px] sm:leading-[34px]"
-        />
-      )}
-      {c.maskNote && <p className="m-0 mt-2 text-[13.5px] text-body">{c.maskNote} on your device before the check.</p>}
-    </Card>
+
+        {editing || !review ? (
+          <div className="rounded-xl border border-line2 focus-within:border-ink">
+            <label htmlFor="full-msg" className="sr-only">Client’s message</label>
+            <textarea
+              id="full-msg"
+              autoFocus={!!review}
+              value={c.text}
+              onChange={(e) => c.setText(e.target.value)}
+              rows={3}
+              placeholder="Paste or type the client’s message… it checks as you type."
+              className="block w-full resize-y rounded-xl bg-white px-3.5 py-3 font-serif text-[19px] leading-[30px] text-ink outline-none placeholder:text-mute"
+            />
+            <div className="flex items-center justify-between gap-3 px-3.5 pb-2 text-[13.5px] text-body">
+              <span>Phones and emails are hidden on your device first.</span>
+              <span className="flex items-center gap-3">
+                <span className={`font-mono ${c.tooLong ? "text-un" : "text-mute"}`}>{c.text.length.toLocaleString("en-IN")} / {MAX_CHARS.toLocaleString("en-IN")}</span>
+                {review && (
+                  <button type="button" onClick={() => setEditing(false)} className="h-8 rounded-lg bg-ink px-3 text-[13.5px] font-semibold text-white">
+                    Done
+                  </button>
+                )}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <Message
+            review={review}
+            nums={nums}
+            active={active}
+            onActive={setActive}
+            onPick={(id) => open({ name: "line", id })}
+            className="text-[18px] leading-[30px] sm:text-[21px] sm:leading-[34px]"
+          />
+        )}
+        {c.maskNote && <p className="m-0 mt-2 text-[13.5px] text-body">{c.maskNote} on your device before the check.</p>}
+      </Card>
+    </SharedBox>
   );
 }
 
@@ -134,7 +137,7 @@ function Verdict({ review }: { review: Review }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.25, ease: EASE }}
-            className="m-0 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink"
+            className="m-0 font-display text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink"
             aria-live="polite"
           >
             {verdict(review)}

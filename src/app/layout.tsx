@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Geist_Mono, Inter, Manrope, Newsreader } from "next/font/google";
+import { HandoffProvider } from "@/components/check/HandoffProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// App text: clean and neutral.
-const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+// App text: readable when small and dense.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+// Headings and the wordmark.
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 // Labels, counts and small caps.
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 // The client's own words (and the headline's second line), so they read as quoted speech.
@@ -22,9 +25,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${newsreader.variable} antialiased`}>
+    <html lang="en" className={`${inter.variable} ${manrope.variable} ${geistMono.variable} ${newsreader.variable} antialiased`}>
       <body className="min-h-dvh">
-        {children}
+        <HandoffProvider>{children}</HandoffProvider>
         <Toaster position="bottom-center" theme="light" />
       </body>
     </html>
