@@ -119,10 +119,10 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Blind test vs Briefance and a chatbot | ➡️ Round 3 | Needs the finished product; a hands-on Briefance check was done (above) |
 | Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Round 3 | |
 | New: project types, including video editing | ➕ Added | From the research and interviews |
-| New: scope card, "Reply OK" lock, revision counter | ➕ Added | Engine and tests done (`scope.ts`); screens in progress |
-| New: "Is this extra?" change check with a 3-option reply | ➕ Added | Engine, Claude mode and API done (`change.ts`, `/api/review` change mode); screens in progress |
-| New: voice notes and call recordings | ➕ Added | `/api/transcribe` (Groq Whisper) and call recaps done; screens in progress. Voice input was a Round 3 idea in the Round 1 plan, brought forward |
-| New: client tap-to-answer link | ➕ Added | Engine done (`link.ts`: link in the `#`, answer code back); client page in progress |
+| New: scope card, "Reply OK" lock, revision counter | ➕ Added | Shipped: engine (`scope.ts`) and the "Lock scope" screen on `/check` |
+| New: "Is this extra?" change check with a 3-option reply | ➕ Added | Shipped: engine, Claude mode and API (`change.ts`, `/api/review` change mode) and the "Is this extra?" screen |
+| New: voice notes and call recordings | ➕ Added | Shipped: `/api/transcribe` (Groq Whisper), upload and record in the paste box, editable transcript, call recaps. Voice input was a Round 3 idea in the Round 1 plan, brought forward |
+| New: client tap-to-answer link | ➕ Added | Shipped: engine (`link.ts`: link in the `#`, answer code back) and the client page `/c` |
 
 ## Run locally
 
