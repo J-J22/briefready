@@ -6,15 +6,17 @@
 // scrolled, and a slide-down menu.
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { ArrowRight, Lock, Menu, X } from "lucide-react";
-import { RecentMenu } from "../widget/FullBrief";
+import { RecentMenu } from "../widget/RecentMenu";
+import { writeCurrent } from "../check/handoff";
 import { Logo, Wordmark, useReduced } from "../parts";
 
 const LINKS = [
-  { href: "#how", label: "How it works" },
+  { href: "#try", label: "See it work" },
   { href: "#proof", label: "Proof" },
-  { href: "#features", label: "Features" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -29,7 +31,7 @@ function useCurrentSection(): string | null {
       const el = document.getElementById(l.href.slice(1));
       if (el && el.getBoundingClientRect().top <= line) found = l.href;
     }
-    // Past the end of FAQ (the call to action and footer) nothing is highlighted.
+    // Past the end of FAQ (the footer) nothing is highlighted.
     const faq = document.getElementById("faq");
     if (found === "#faq" && faq && faq.getBoundingClientRect().bottom < line) found = null;
     setCurrent((c) => (c === found ? c : found));
@@ -38,6 +40,7 @@ function useCurrentSection(): string | null {
 }
 
 export function Nav() {
+  const router = useRouter();
   const { scrollY, scrollYProgress } = useScroll();
   const reduce = useReduced();
   const [solid, setSolid] = useState(false);
@@ -96,14 +99,20 @@ export function Nav() {
             <Lock className="size-3.5 text-mint" aria-hidden="true" />
             No sign-up · Nothing stored
           </span>
-          <RecentMenu dark />
-          <a
-            href="#check"
+          <RecentMenu
+            dark
+            onOpen={(r) => {
+              writeCurrent({ id: r.id, text: r.request, sample: null, projectType: r.projectType, choices: r.choices });
+              router.push("/check");
+            }}
+          />
+          <Link
+            href="/check"
             className="group inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-mint px-5 text-[15px] font-semibold text-night no-underline transition-colors hover:bg-[#5ee0b0]"
           >
             Check a message
             <ArrowRight className="size-[17px] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </a>
+          </Link>
         </div>
 
         {/* phones */}
@@ -112,7 +121,7 @@ export function Nav() {
             {past && !open && (
               <motion.a
                 key="check"
-                href="#check"
+                href="/check"
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.92 }}
@@ -168,13 +177,13 @@ export function Nav() {
               ))}
             </ul>
             <div className="flex flex-col gap-3 border-t border-white/10 px-4 pb-5 pt-4">
-              <a
-                href="#check"
+              <Link
+                href="/check"
                 onClick={() => setOpen(false)}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-mint text-[16px] font-semibold text-night no-underline"
               >
                 Check a message <ArrowRight className="size-[18px]" aria-hidden="true" />
-              </a>
+              </Link>
               <span className="inline-flex items-center justify-center gap-1.5 text-[13.5px] text-haze">
                 <Lock className="size-3.5 text-mint" aria-hidden="true" /> No sign-up · Nothing stored
               </span>

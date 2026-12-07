@@ -1,0 +1,63 @@
+"use client";
+
+// /check: the product on its own page. No marketing copy: the message on top, the brief under it,
+// the reply to send, "Client replied?", and Recent. Same parts as the old full window (Board).
+
+import { useSyncExternalStore } from "react";
+import Link from "next/link";
+import { MotionConfig } from "motion/react";
+import { SquarePen } from "lucide-react";
+import { Logo, Wordmark } from "../parts";
+import { Board } from "../widget/Board";
+import { RecentMenu } from "../widget/RecentMenu";
+import { CheckProvider, useCheck } from "./CheckProvider";
+
+const noop = () => () => {};
+
+/** False on the server and in the first (hydrating) render, true after: the check is read from
+ *  this tab's storage, which the server can't see. */
+function useMounted(): boolean {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
+function NewCheck() {
+  const c = useCheck();
+  if (!c.text.trim()) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        c.clear();
+        setTimeout(() => document.getElementById("full-msg")?.focus(), 50);
+      }}
+      className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-haze2 transition-colors hover:bg-white/10 hover:text-white"
+    >
+      <SquarePen className="size-4" aria-hidden="true" />
+      <span className="max-sm:sr-only">New check</span>
+    </button>
+  );
+}
+
+export function CheckPage() {
+  const mounted = useMounted();
+  return (
+    <MotionConfig reducedMotion="user">
+      <CheckProvider start="current">
+        <div className="flex h-dvh flex-col bg-page">
+          <header className="on-dark flex flex-none items-center gap-3 border-b border-white/10 bg-night px-4 py-3 sm:px-6">
+            <Link href="/" aria-label="BriefReady home" className="flex items-center gap-2.5 no-underline">
+              <Logo size={30} />
+              <span className="max-[420px]:hidden"><Wordmark size={19} /></span>
+            </Link>
+            <span aria-hidden="true" className="h-6 w-px bg-white/15 max-[420px]:hidden" />
+            <h1 className="m-0 whitespace-nowrap text-[16px] font-medium text-haze2">Check a message</h1>
+            <span className="flex-1" />
+            {mounted && <NewCheck />}
+            {mounted && <RecentMenu dark />}
+          </header>
+          {mounted ? <main className="flex min-h-0 flex-1 flex-col"><Board /></main> : <div className="flex-1" />}
+        </div>
+      </CheckProvider>
+    </MotionConfig>
+  );
+}

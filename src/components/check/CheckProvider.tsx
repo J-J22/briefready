@@ -16,6 +16,7 @@ import { applyReply, buildReview } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { maskPersonalInfo, maskSummary } from "@/lib/privacy/mask";
 import { recentStore, saveRecent, type RecentCheck } from "../storage";
+import { readCurrent, writeCurrent, type Current } from "./handoff";
 import { MAX_CHARS, NO_CHOICES, applyChoices, type Choices } from "../view";
 
 /** Where the result came from, said plainly on screen. */
@@ -97,6 +98,8 @@ export type Check = {
   setType: (t: ProjectType) => void;
   openRecent: (c: RecentCheck) => void;
   sendReply: (reply: string) => Promise<void>;
+  /** This check as it stands, to carry to /check. */
+  current: () => Current;
 };
 
 const Ctx = createContext<Check | null>(null);
@@ -107,9 +110,27 @@ export function useCheck(): Check {
   return c;
 }
 
-export function CheckProvider({ children }: { children: ReactNode }) {
-  // The widget opens on the Hinglish example, so the page shows a real result before anyone types.
-  const [s, dispatch] = useReducer(reducer, { text: SAVED_SAMPLES[1].request, checkId: "", sample: 1, choices: NO_CHOICES, replies: [] });
+const EXAMPLE: State = { text: SAVED_SAMPLES[1].request, checkId: "", sample: 1, choices: NO_CHOICES, replies: [] };
+
+/** /check opens with what the landing page handed over (or this tab's last check), else empty.
+ *  Runs on the client only; /check renders nothing that depends on it until it has mounted. */
+function fromCurrent(): State {
+  const c = readCurrent();
+  if (!c) return { text: "", checkId: "", sample: null, choices: NO_CHOICES, replies: [] };
+  return {
+    text: c.sample !== null ? SAVED_SAMPLES[c.sample].request : (c.text ?? ""),
+    checkId: c.sample !== null ? "" : (c.id ?? newId()),
+    sample: c.sample,
+    projectType: c.projectType,
+    choices: c.choices ?? NO_CHOICES,
+    replies: [],
+  };
+}
+
+/** start: "example" (landing page: opens on the Hinglish example, so it shows a real result before
+ *  anyone types) or "current" (/check: the handed-over check, kept across a reload in this tab). */
+export function CheckProvider({ children, start = "example" }: { children: ReactNode; start?: "example" | "current" }) {
+  const [s, dispatch] = useReducer(reducer, start, (st) => (st === "current" ? fromCurrent() : EXAMPLE));
 
   // Typing stays smooth on slow phones: the check runs on a deferred copy of the text.
   const text = useDeferredValue(s.text);
@@ -172,6 +193,19 @@ export function CheckProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [request, s.checkId, s.sample, s.projectType, s.choices]);
 
+  // /check: keep this tab's current check, so a reload doesn't lose it, and drop ?sample=N from the
+  // address once it's loaded (otherwise a reload would bring the example back over your edits).
+  const snapshot = useCallback(
+    (): Current => ({ id: s.checkId || undefined, text: s.sample === null ? s.text : undefined, sample: s.sample, projectType: s.projectType, choices: s.choices }),
+    [s.checkId, s.text, s.sample, s.projectType, s.choices],
+  );
+  useEffect(() => {
+    if (start !== "current") return;
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    const t = setTimeout(() => writeCurrent(snapshot()), 400);
+    return () => clearTimeout(t);
+  }, [start, snapshot]);
+
   const answer = useCallback((slot: SlotId, value: string, name: string) => {
     dispatch({ type: "answer", slot, value });
     toast(`${name}: ${value}`, {
@@ -212,6 +246,7 @@ export function CheckProvider({ children }: { children: ReactNode }) {
     setType: (t) => dispatch({ type: "projectType", projectType: t }),
     openRecent: (c) => dispatch({ type: "load", text: c.request, id: c.id, sample: null, projectType: c.projectType, choices: c.choices }),
     sendReply,
+    current: snapshot,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
