@@ -4,7 +4,7 @@
 
 BriefReady is a brief checker for freelancers. Every point is labelled **Confirmed**, **Unclear** or **Missing**, and nothing counts as Confirmed unless the client's exact words are found in their message. Claude reads and proposes; plain code checks every quote and decides every label.
 
-- **Live link:** _to be added after the Vercel deploy_
+- **Live link:** https://briefready-indol.vercel.app (the checker itself: [/check](https://briefready-indol.vercel.app/check))
 - **Team TVA (Tech Variant Authority):** Jaiwardhan Joshi, Naman Chandak
 - **Round 1 plan:** submitted 4 Dec 2026. This README tracks every promise from it: see [Progress against the Round 1 plan](#progress-against-the-round-1-plan).
 
@@ -26,12 +26,12 @@ If Claude is slow, down or has no key, the user still gets the full rules-only r
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Browser (Next.js) | `src/app/`, `src/components/` | Paste box, masking, instant rules check, two-pane brief, chips, tone switches, copy, reply box |
+| Browser (Next.js) | `src/app/`, `src/components/` | Landing page (`/`) with a live example, and the checker (`/check`): paste box, masking, instant rules check, the brief with proof on tap, chips, tone switches, copy, reply box, recent checks |
 | Privacy | `src/lib/privacy/` | Masks phone numbers and emails before anything is checked or sent |
 | Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server route | `src/app/api/review/`, `src/lib/api/` | `POST /api/review` (request and reply modes): input checks, Claude call, quote gate, rules-only fallback. Nothing is stored or logged |
-| Tests | `tests/`, `testset/` | 139 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Tests | `tests/`, `testset/` | 162 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -89,13 +89,13 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Round 1 promise | Status | Notes |
 | --- | --- | --- |
 | Quote-or-drop gate (three passes) | ✅ Shipped | Quote match, vague-word block, empty slots → Missing. Plus code-confirmed amounts, dates and counts |
-| Two-pane workspace (client's words ↔ brief, proof on tap) | ✅ Shipped (UI) | _Naman to confirm on the live link_ |
+| Two-pane workspace (client's words ↔ brief, proof on tap) | ✅ Shipped, 🔄 layout changed | On `/check`. The client's message is shown with numbered highlights, and each brief line carries the same number and the exact quote; tapping either opens that point's details with its proof. Layout changed from two side-by-side panes to a one-look board (message on top; Said clearly / Unclear / Not mentioned columns and the reply below) so the whole brief fits on one screen |
 | P1–P3 priorities and risk meter | ✅ Shipped | Fixed impact × urgency table; plain words on screen ("Ask before quoting") |
 | Client questions (3–5, one decision each) | ✅ Shipped | Final approval always asked when open (from interviews) |
 | Readback message | ✅ Shipped | Built only from confirmed facts; the user's own choices are listed as assumptions |
 | Edit and copy (WhatsApp, Markdown, plain, email) | ✅ Shipped | Edits labelled "Confirmed by you" |
 | Rules-only mode | ✅ Shipped | Built first; also the fallback when Claude fails |
-| Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`; UI: _Naman to confirm_ |
+| Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`. On screen: "Client replied?" on `/check` and in the live example; closed points quote the reply (marked "From reply"), and a reply log lists what each reply settled, in the client's words |
 | Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen, plus a short "why I'm asking" reason (English and Hinglish) |
 | Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, WhatsApp, Hinglish) |
 | Privacy: masking, length cap, nothing stored | ✅ Shipped | Masking before any check or API call; 4,000-character cap; no database; no request logging |
@@ -127,7 +127,7 @@ npm run try:claude           # smoke test the real model on the demo samples
 | Member | Role | Contribution |
 | --- | --- | --- |
 | **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
-| **Naman Chandak** | Full-stack developer, testing | _Naman to write: UI (workspace, landing page, live checker, motion), privacy masking, deployment, tests, user tests_ |
+| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for WhatsApp, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device); the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI and privacy tests (40 of the 162); Vercel deployment; user tests |
 
 Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
 
