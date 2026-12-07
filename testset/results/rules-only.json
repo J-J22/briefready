@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-12-07T20:44:37.820Z",
+  "ranAt": "2026-12-07T21:04:28.547Z",
   "mode": "rules-only",
   "summary": {
     "cases": 32,
     "inventedFacts": 0,
     "statedFound": [
-      43,
+      54,
       57
     ],
     "p1Caught": [
@@ -264,11 +264,10 @@
       "invented": [],
       "stated": {
         "found": [
-          "budget"
-        ],
-        "missed": [
+          "budget",
           "brand"
-        ]
+        ],
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -493,11 +492,10 @@
       "invented": [],
       "stated": {
         "found": [
-          "budget"
-        ],
-        "missed": [
+          "budget",
           "pages"
-        ]
+        ],
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -560,12 +558,11 @@
       "invented": [],
       "stated": {
         "found": [
-          "budget"
-        ],
-        "missed": [
+          "budget",
           "pages",
           "content"
-        ]
+        ],
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -589,10 +586,10 @@
       "id": "hinglish-kapde-app",
       "invented": [],
       "stated": {
-        "found": [],
-        "missed": [
+        "found": [
           "budget"
-        ]
+        ],
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -860,13 +857,13 @@
         "found": [
           "budget",
           "pages",
-          "revisions"
-        ],
-        "missed": [
           "content",
-          "done",
+          "revisions",
           "deadline",
           "hosting"
+        ],
+        "missed": [
+          "done"
         ]
       },
       "p1": {
@@ -892,11 +889,11 @@
       "stated": {
         "found": [
           "budget",
+          "pages",
           "revisions",
           "deadline"
         ],
         "missed": [
-          "pages",
           "scope"
         ]
       },
@@ -982,11 +979,10 @@
       "invented": [],
       "stated": {
         "found": [
-          "budget"
-        ],
-        "missed": [
+          "budget",
           "content"
-        ]
+        ],
+        "missed": []
       },
       "p1": {
         "caught": [
@@ -1015,11 +1011,10 @@
       "stated": {
         "found": [
           "pages",
+          "content",
           "budget"
         ],
-        "missed": [
-          "content"
-        ]
+        "missed": []
       },
       "p1": {
         "caught": [

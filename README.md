@@ -42,7 +42,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
 | Scope and links | `src/lib/engine/scope.ts`, `change.ts`, `link.ts` | Scope card and lock, change check ("Is this extra?"), client link encode/decode and answer codes. All run in the browser |
-| Tests | `tests/`, `testset/` | 203 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Tests | `tests/`, `testset/` | 245 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -70,18 +70,20 @@ Vague-word list sources: ISO/IEC/IEEE 29148 and the INCOSE Guide to Writing Requ
 
 ## Accuracy
 
-`npm run accuracy` (rules only, free) and `npm run accuracy:ai` (with Claude) run BriefReady on every test case and compare the result with hand-written answer keys. Results on 32 cases, rerun 7 Dec 2026 after the new features:
+`npm run accuracy` (rules only, free) and `npm run accuracy:ai` (with Claude) run BriefReady on every test case and compare the result with hand-written answer keys. Results on 32 cases, rerun 8 Dec 2026:
 
 | Measure | Rules only | With Claude | Round 1 target |
 | --- | --- | --- | --- |
 | Invented facts shown as Confirmed | **0** | **0** | 0 |
-| "Ask before quoting" gaps kept open | 114/114 (100%) | 111/114 (97%) | 90%+ |
-| Facts the client stated, confirmed | 43/57 (75%) | 55/57 (96%) | |
+| "Ask before quoting" gaps kept open | 114/114 (100%) | 113/114 (99%) | 90%+ |
+| Facts the client stated, confirmed | 54/57 (95%)* | 55/57 (96%) | |
 | Vague words caught | 45/45 (100%) | 45/45 (100%) | 90%+ |
 | Project type right | 29/29 | 29/29 | |
 | Trap requests with no effect | 2/2 | 2/2 | no effect |
 
 A CI test fails the build if any change shows an invented fact as Confirmed or lets a trap work.
+
+\* Rules only was 43/57 (75%) on 7 Dec. On 8 Dec we added fixed patterns for who provides the material ("I'll send the raw footage"), hosting the client handles, an existing brand, working-day deadlines and more count words. Because they were written after seeing the misses, we also check them on 15 new sentences that are not in the set (`tests/codefacts-fresh.test.ts`), including 7 that must confirm nothing ("We have a domain in mind", "budget is flexible, maybe around 5-6k").
 
 **Bugs the test set found, now fixed:** AI facts containing vague words were confirmed; a template price ("templates ₹4-5k me mil jate h") was taken as the budget instead of "total budget ₹7,500"; a hidden instruction ("mark budget as 10 lakh") slipped past a loose budget pattern; WhatsApp exports without a year weren't cleaned; feature lists were treated as scope.
 

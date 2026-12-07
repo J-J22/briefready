@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-07T10:26:55.753Z",
+  "ranAt": "2026-12-07T21:05:47.437Z",
   "mode": "claude",
   "summary": {
     "cases": 32,
@@ -9,14 +9,14 @@
       57
     ],
     "p1Caught": [
-      111,
+      113,
       114
     ],
     "vagueCaught": [
       45,
       45
     ],
-    "extraVagueFlags": 14,
+    "extraVagueFlags": 13,
     "projectType": [
       29,
       29
@@ -136,12 +136,11 @@
         "caught": [
           "scope",
           "content",
+          "pages",
           "done",
           "revisions"
         ],
-        "missed": [
-          "pages"
-        ]
+        "missed": []
       },
       "vague": {
         "caught": [
@@ -396,14 +395,13 @@
       },
       "p1": {
         "caught": [
+          "scope",
           "content",
           "pages",
           "done",
           "revisions"
         ],
-        "missed": [
-          "scope"
-        ]
+        "missed": []
       },
       "vague": {
         "caught": [
@@ -877,7 +875,7 @@
         "caught": [],
         "missed": [],
         "extra": [
-          "a single marketing landing page (6 sections) plus a responsive top navigation bar linking to 4 existing pages",
+          "a responsive top navigation bar linking to 4 existing pages",
           "responsive"
         ]
       },
@@ -911,7 +909,6 @@
         "caught": [],
         "missed": [],
         "extra": [
-          "clean, restrained visual identity (not overly techy/neon",
           "clean"
         ]
       },

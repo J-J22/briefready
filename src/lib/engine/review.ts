@@ -71,6 +71,7 @@ export function buildReview(input: ReviewInput): Review {
   for (const f of findCodeFacts(request)) {
     const slot = usable(f.slot);
     if (!slot || touched.has(slot)) continue;
+    if (findVague(f.text).length) continue; // vague words never confirm; step 3 marks them Unclear
     items.push({ id: `c${slot}`, slot, claim: f.claim, label: "confirmed", by: "code", quote: quoteOf(f) });
     settled.add(slot);
     touched.add(slot);
