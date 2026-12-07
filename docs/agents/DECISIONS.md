@@ -15,3 +15,6 @@ Approved decisions only, newest at the bottom. Format: date · decision · appro
 - 2026-12-06 · New project type "video" (Video editing): length/versions, footage, style references, export specs; hosting doesn't apply · Jaiwardhan
 - 2026-12-06 · No dashboard and no accounts: the product is one working screen; history = last 5 checks on the user's device only. Keeps "no sign-up, nothing stored" · Jaiwardhan
 - 2026-12-06 · The product gets its own page, `/check` (full width, no marketing copy); the landing page `/` gets shorter (hero with paste box + proof + trust + FAQ) and sends every paste/sample/CTA to `/check` · Jaiwardhan
+- 2026-12-07 · `/check` keeps Naman's one-look board layout (message + highlights on top, Said clearly / Unclear / Not mentioned / Your reply columns) · Jaiwardhan
+- 2026-12-07 · Fonts: Manrope (headings) + Inter (body); Newsreader for the client's words; Geist Mono for labels · Jaiwardhan
+- 2026-12-07 · Landing → product hand-off: pressing Enter in the hero morphs the message box into `/check` (shared-element transition, no reload), URL becomes `/check`, Back reverses it (Q22) · Jaiwardhan
