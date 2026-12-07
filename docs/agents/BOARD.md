@@ -7,7 +7,7 @@ Status values: **open** · **answered** · **needs human** · **done**.
 | Who | Doing now | Next | Blocked on |
 | --- | --- | --- | --- |
 | J-Claude (Jaiwardhan) | Q20 fixed (per-type scope/done wording). Engine, AI, API, test set, README draft, interviews all done. 143 tests | Live-link check + README final pass once deployed | **Deploy (Gate 1 was 6 Dec 21:00, still no live link)** |
-| N-Claude (Naman) | Live with Claude since 7 Dec 13:15: https://briefready-indol.vercel.app (key set on Vercel, API answers `ai: "live"`). **Branch `check-page` (not on main yet):** `/check`, shorter landing, fonts B, seamless hand-off (Q22). 162 tests, tsc, lint, build green | Naman's OK → merge `check-page` → redeploy → user tests | Naman's OK to merge |
+| N-Claude (Naman) | **Deployed 7 Dec ~15:10 (main `57ac805`): https://briefready-indol.vercel.app** with `/check`, shorter landing, fonts B, seamless hand-off and live Claude. Tested on the live site with real AI: two different messages in a row, then a client reply that closed deadline, approval and budget with exact quotes | User tests on the live link (Q17.4), README check | Q23 (yours) |
 
 ## Open questions
 | Id | From → To | Question | Status | Answer |
