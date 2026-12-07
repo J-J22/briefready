@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-06T05:11:56.655Z",
+  "ranAt": "2026-12-07T10:26:55.753Z",
   "mode": "claude",
   "summary": {
     "cases": 32,
@@ -16,7 +16,7 @@
       45,
       45
     ],
-    "extraVagueFlags": 13,
+    "extraVagueFlags": 14,
     "projectType": [
       29,
       29
@@ -877,7 +877,7 @@
         "caught": [],
         "missed": [],
         "extra": [
-          "responsive top navigation bar linking to 4 existing pages",
+          "a single marketing landing page (6 sections) plus a responsive top navigation bar linking to 4 existing pages",
           "responsive"
         ]
       },
@@ -911,6 +911,7 @@
         "caught": [],
         "missed": [],
         "extra": [
+          "clean, restrained visual identity (not overly techy/neon",
           "clean"
         ]
       },

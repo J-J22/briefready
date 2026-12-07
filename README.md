@@ -20,6 +20,15 @@ BriefReady is a brief checker for freelancers. Every point is labelled **Confirm
 
 If Claude is slow, down or has no key, the user still gets the full rules-only review. The screen never shows an error page.
 
+### After the brief: keeping the job in scope
+
+Research and interviews showed that the costly part comes after the first brief: extra asks that arrive bit by bit, and calls where nothing gets written down. Each feature below uses the same rule: every point quotes someone's exact words.
+
+- **Scope card + "Reply OK".** The settled brief becomes a short agreement (deliverables, not included, revisions, final approval, deadline, budget; gaps shown as "to be confirmed") to send for a one-word OK. Locking it saves a copy in the browser, and a revision counter tracks rounds ("Round 2 of 2 used").
+- **"Is this extra?"** Paste a new ask from the client. Each part is checked against the locked scope and marked in scope, new work or unclear, showing both quotes: the new ask and what was agreed. The reply offers three ways forward: add it for ₹X / +N days, swap it for something already agreed, or keep it for phase 2.
+- **Voice notes and calls.** Upload or record audio (up to 4 MB, about 5 minutes). It is transcribed, the person reads and edits the text, and it is checked like any message. The recap starts "Here's what we agreed on the call".
+- **Client tap-to-answer link.** Instead of a list of questions, send a link. The client sees what you heard and taps answers on chips, with no login. The whole brief travels after the `#` in the link, so it never reaches a server. Their reply ends with a short code; paste it back and the brief fills in, quoting their answers.
+
 ## Architecture
 
 ![BriefReady architecture](docs/architecture.png)
@@ -30,8 +39,9 @@ If Claude is slow, down or has no key, the user still gets the full rules-only r
 | Privacy | `src/lib/privacy/` | Masks phone numbers and emails before anything is checked or sent |
 | Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
-| Server route | `src/app/api/review/`, `src/lib/api/` | `POST /api/review` (request and reply modes): input checks, Claude call, quote gate, rules-only fallback. Nothing is stored or logged |
-| Tests | `tests/`, `testset/` | 162 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
+| Scope and links | `src/lib/engine/scope.ts`, `change.ts`, `link.ts` | Scope card and lock, change check ("Is this extra?"), client link encode/decode and answer codes. All run in the browser |
+| Tests | `tests/`, `testset/` | 203 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -47,6 +57,7 @@ If Claude is slow, down or has no key, the user still gets the full rules-only r
 | Kind | What | Used for |
 | --- | --- | --- |
 | AI model | Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Extracting quoted facts from requests and replies. Structured output, prompt caching, server-side refusal fallback |
+| Speech to text | Whisper large-v3 turbo (`whisper-large-v3-turbo`), Groq API | Voice notes and call recordings → text, prompted for Hinglish in Roman script. Audio is sent once and not stored |
 | Framework | Next.js 16, React 19, TypeScript | Web app and API route |
 | UI | Tailwind CSS, shadcn/ui (Radix), lucide-react, motion, sonner | Components, icons, animation, toasts |
 | Validation | Zod | Shape of the AI output and of API requests |
@@ -58,7 +69,7 @@ Vague-word list sources: ISO/IEC/IEEE 29148 and the INCOSE Guide to Writing Requ
 
 ## Accuracy
 
-`npm run accuracy` (rules only, free) and `npm run accuracy:ai` (with Claude) run BriefReady on every test case and compare the result with hand-written answer keys. Results on 32 cases, 6 Dec 2026:
+`npm run accuracy` (rules only, free) and `npm run accuracy:ai` (with Claude) run BriefReady on every test case and compare the result with hand-written answer keys. Results on 32 cases, rerun 7 Dec 2026 after the new features:
 
 | Measure | Rules only | With Claude | Round 1 target |
 | --- | --- | --- | --- |
@@ -108,6 +119,10 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Blind test vs Briefance and a chatbot | ➡️ Round 3 | Needs the finished product; a hands-on Briefance check was done (above) |
 | Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Round 3 | |
 | New: project types, including video editing | ➕ Added | From the research and interviews |
+| New: scope card, "Reply OK" lock, revision counter | ➕ Added | Engine and tests done (`scope.ts`); screens in progress |
+| New: "Is this extra?" change check with a 3-option reply | ➕ Added | Engine, Claude mode and API done (`change.ts`, `/api/review` change mode); screens in progress |
+| New: voice notes and call recordings | ➕ Added | `/api/transcribe` (Groq Whisper) and call recaps done; screens in progress. Voice input was a Round 3 idea in the Round 1 plan, brought forward |
+| New: client tap-to-answer link | ➕ Added | Engine done (`link.ts`: link in the `#`, answer code back); client page in progress |
 
 ## Run locally
 
@@ -126,14 +141,14 @@ npm run try:claude           # smoke test the real model on the demo samples
 
 | Member | Role | Contribution |
 | --- | --- | --- |
-| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
+| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link and audio transcription (`/api/transcribe`); the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
 | **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for WhatsApp, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device); the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI and privacy tests (40 of the 162); Vercel deployment; user tests |
 
 Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
 
 ## Disclosures
 
-- **AI assistance:** most of the code was written with Claude Code (Anthropic) as a pair programmer, then reviewed, tested and committed by the member who owns that part. Claude Sonnet 5.5 is also the product's language model. Question wording comes from fixed templates, not AI. Gemini (Google) and Claude were used for desk research (the pattern analysis behind the synthetic test set, and the UX research); Gemini is not part of the product.
+- **AI assistance:** most of the code was written with Claude Code (Anthropic) as a pair programmer, then reviewed, tested and committed by the member who owns that part. Claude Sonnet 5.5 is also the product's language model. Question wording comes from fixed templates, not AI. Gemini (Google) and Claude were used for desk research (the pattern analysis behind the synthetic test set, and the UX research); Gemini is not part of the product. Audio transcription uses Groq's hosted Whisper model; recordings are sent to Groq once for transcription and are not stored by us. The app asks users to upload only calls the other person knows were recorded.
 - **Prior work:** team members have worked on earlier projects involving AI text extraction. BriefReady reuses ideas only; all code in this repository was written during the build window.
 - **Open source:** Next.js, React, Tailwind CSS, shadcn/ui and Radix, lucide-react, motion, sonner, Zod and Vitest, used under their licences.
 - **Data:** no real client messages are in this repository. Interviewees are anonymous.
