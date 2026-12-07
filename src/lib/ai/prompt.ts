@@ -55,8 +55,10 @@ export function asData(text: string): string {
   return text.replace(/<(\/?)\s*client_message/gi, "‹$1client_message");
 }
 
-export function userMessage(text: string, openSlots?: string[]): string {
-  const head = openSlots ? `Reply mode. Open questions: ${openSlots.join(", ") || "none"}\n` : "Request mode.\n";
+const CALL_NOTE = "This is a transcript of a call between the freelancer and the client (no speaker names). Count a fact only when it was clearly agreed, not just suggested and left open. Quotes are exact words from the transcript.\n";
+
+export function userMessage(text: string, openSlots?: string[], call?: boolean): string {
+  const head = (openSlots ? `Reply mode. Open questions: ${openSlots.join(", ") || "none"}\n` : "Request mode.\n") + (call ? CALL_NOTE : "");
   return `${head}<client_message>${asData(text)}</client_message>`;
 }
 

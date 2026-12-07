@@ -10,32 +10,35 @@ import { openDecisions } from "./review";
 export type ReadbackFormat = "whatsapp" | "email" | "markdown" | "plain";
 
 const T: Record<Tone, {
-  heard: string; fallback: string; assumed: string; notIncluded: string; confirm: string;
-  yes: (b: (s: string) => string) => string; hello: string; bye: string;
+  heard: string; heardCall: string; fallback: string; assumed: string; notIncluded: string; confirm: string;
+  yes: (b: (s: string) => string) => string; hello: string; helloCall: string; bye: string;
 }> = {
   formal: {
-    heard: "Here is what I understood:", fallback: "you would like this project built.",
+    heard: "Here is what I understood:", heardCall: "Here is what we agreed on the call:", fallback: "you would like this project built.",
     assumed: "My assumptions (please correct me if any are wrong):",
     notIncluded: "Not included unless you ask for it:",
     confirm: "Before I send a quote, could you please confirm:",
     yes: (b) => `If this matches what you have in mind, a quick ${b("YES")} is enough. Otherwise, let me know what to change.`,
     hello: "Hello,\n\nThank you for your message. Before I send a quote, I would like to confirm a few details.\n\n",
+    helloCall: "Hello,\n\nThank you for the call. Here is a short summary so we are on the same page.\n\n",
     bye: "\n\nKind regards",
   },
   whatsapp: {
-    heard: "What I heard:", fallback: "you'd like this built.",
+    heard: "What I heard:", heardCall: "Here's what we agreed on the call:", fallback: "you'd like this built.",
     assumed: "I've assumed (tell me if not):", notIncluded: "Not included unless you say so:",
     confirm: "Before I quote, could you confirm:",
     yes: (b) => `Reply ${b("YES")} if this matches what you meant, or tell me what to change.`,
     hello: "Hi,\n\nThanks for your message. Before I send a quote, here is what I understood.\n\n",
+    helloCall: "Hi,\n\nThanks for the call! A quick recap so we're on the same page.\n\n",
     bye: "\n\nThanks!",
   },
   hinglish: {
-    heard: "Maine yeh samjha:", fallback: "aapko yeh project chahiye.",
+    heard: "Maine yeh samjha:", heardCall: "Call pe yeh tay hua:", fallback: "aapko yeh project chahiye.",
     assumed: "Maine maan liya (galat ho toh batao):", notIncluded: "Abhi included nahi (jab tak aap na bolo):",
     confirm: "Quote se pehle confirm kar do:",
     yes: (b) => `Sab sahi hai toh ${b("YES")} reply kar do, warna batao kya change karna hai.`,
     hello: "Hi,\n\nMessage ke liye thanks. Quote bhejne se pehle, maine yeh samjha:\n\n",
+    helloCall: "Hi,\n\nCall ke liye thanks! Ek chhota recap, taaki dono same page pe rahein.\n\n",
     bye: "\n\nThanks!",
   },
 };
@@ -57,8 +60,8 @@ export function buildReadback(
   const openSlots = new Set(openDecisions(review.items).map((i) => i.slot));
   const questions = review.questions.filter((x) => x.included && openSlots.has(x.slot));
 
-  let out = format === "email" ? t.hello : "";
-  out += `${b(t.heard)} ${confirmed.length ? confirmed.join("; ") : t.fallback}\n`;
+  let out = format === "email" ? (review.origin === "call" ? t.helloCall : t.hello) : "";
+  out += `${b(review.origin === "call" ? t.heardCall : t.heard)} ${confirmed.length ? confirmed.join("; ") : t.fallback}\n`;
   if (assumed.length) out += `${b(t.assumed)} ${assumed.join("; ")}\n`;
   out += `${b(t.notIncluded)} ${review.notIncluded}\n`;
   if (questions.length) {

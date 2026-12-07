@@ -19,6 +19,7 @@ export type ReviewInput = {
   request: string; // already masked (phones/emails) by lib/privacy
   aiItems?: AiItem[]; // absent = rules-only
   projectType?: ProjectType; // absent = detected from the message
+  origin?: "message" | "call"; // "call" = a transcribed voice note or call recording
 };
 
 const MAX_QUESTIONS = 5;
@@ -117,6 +118,7 @@ export function buildReview(input: ReviewInput): Review {
     risk: riskOf(items),
     mode: rulesOnly ? "rules-only" : "claude",
     log: [],
+    ...(input.origin === "call" ? { origin: "call" as const } : {}),
   };
 }
 
@@ -188,7 +190,7 @@ export function applyAnswer(review: Review, itemId: string, value: string): Revi
 
 /** Changes the project type (the chip on screen) and re-checks the original message. */
 export function changeProjectType(review: Review, projectType: ProjectType, aiItems?: AiItem[]): Review {
-  return buildReview({ request: review.request, aiItems, projectType });
+  return buildReview({ request: review.request, aiItems, projectType, origin: review.origin });
 }
 
 /**

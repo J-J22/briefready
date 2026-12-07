@@ -12,7 +12,7 @@ import type { AiChangeItem } from "@/lib/engine/change";
 import { ChangeSchema, ExtractionSchema, toAiChangeItems, toAiItems } from "./schema";
 import { CHANGE_PROMPT, SYSTEM_PROMPT, changeMessage, userMessage } from "./prompt";
 
-export type ExtractOptions = { openSlots?: string[] }; // present = reply mode
+export type ExtractOptions = { openSlots?: string[]; call?: boolean }; // openSlots present = reply mode; call = transcribed audio
 
 export type ScopeLine = { id: string; claim: string; quote?: string };
 
@@ -38,7 +38,7 @@ export function createClaudeExtractor(client?: Anthropic): Extractor {
           fallbacks: "default",
           output_config: { effort: "low", format: betaZodOutputFormat(ExtractionSchema) },
           system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-          messages: [{ role: "user", content: userMessage(text, opts?.openSlots) }],
+          messages: [{ role: "user", content: userMessage(text, opts?.openSlots, opts?.call) }],
         });
         if (res.stop_reason === "refusal" || !res.parsed_output) {
           console.warn(`[ai] no usable output (stop_reason=${res.stop_reason})`);

@@ -1,0 +1,56 @@
+// C. Audio → text. The one place the app talks to the speech-to-text service (Groq, Whisper).
+// Everything else asks a `Transcriber`, so tests use a fake and the provider can be swapped.
+//
+// Audio is sent once for transcription and never stored by us. Never log the transcript.
+
+export type Transcript = { text: string; seconds: number | null };
+
+export interface Transcriber {
+  transcribe(file: Blob, filename: string): Promise<Transcript | null>; // null = failed
+}
+
+export const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
+export const GROQ_MODEL = "whisper-large-v3-turbo";
+const TIMEOUT_MS = 30_000;
+
+// Whisper follows the style of the prompt: a Roman-script Hinglish example keeps Hindi words in
+// Latin letters (what people type in chats) instead of switching to Devanagari.
+const STYLE_PROMPT =
+  "Client call about a freelance project. Hinglish in Roman script, like: haan bhai, website chahiye, budget 30k tak, deadline 20 January, logo bhi banana hai.";
+
+export function createGroqTranscriber(apiKey: string, fetchImpl: typeof fetch = fetch): Transcriber {
+  return {
+    async transcribe(file, filename) {
+      const form = new FormData();
+      form.append("file", file, filename);
+      form.append("model", GROQ_MODEL);
+      form.append("response_format", "verbose_json");
+      form.append("temperature", "0");
+      form.append("prompt", STYLE_PROMPT);
+      try {
+        const res = await fetchImpl(GROQ_URL, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}` },
+          body: form,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!res.ok) {
+          console.warn(`[stt] Groq error ${res.status}`);
+          return null;
+        }
+        const json = (await res.json()) as { text?: unknown; duration?: unknown };
+        if (typeof json.text !== "string") return null;
+        console.info(`[stt] ok seconds=${typeof json.duration === "number" ? Math.round(json.duration) : "?"}`);
+        return { text: json.text.trim(), seconds: typeof json.duration === "number" ? json.duration : null };
+      } catch (err) {
+        console.warn("[stt] failed:", err instanceof Error ? err.name : "unknown");
+        return null;
+      }
+    },
+  };
+}
+
+/** For tests and offline demos. */
+export function createFakeTranscriber(answer: Transcript | null): Transcriber {
+  return { async transcribe() { return answer; } };
+}

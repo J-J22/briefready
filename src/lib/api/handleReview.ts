@@ -2,7 +2,7 @@
 // with a fake Claude. The route only parses JSON and returns what this returns.
 //
 // Three modes:
-//   { mode: "request", request, projectType? }  → a new Review
+//   { mode: "request", request, projectType?, origin? }  → a new Review ("call" = transcribed audio, up to 20,000 chars)
 //   { mode: "reply", review, reply }            → the same Review with the client's reply applied
 //   { mode: "change", locked, ask }             → a ChangeCheck: is the new ask in the agreed scope?
 // The AI only proposes; buildReview / applyReply decide. If the AI is off or fails, the answer is
@@ -14,16 +14,19 @@ import { checkChange, type AiChangeItem } from "@/lib/engine/change";
 import { applyReply, buildReview, openDecisions, type AiItem } from "@/lib/engine/review";
 import type { Extractor } from "@/lib/ai/claude";
 import { findSavedReply, findSavedRequest } from "@/lib/ai/samples";
+import { MAX_CALL_CHARS } from "./handleTranscribe";
 
 export const MAX_CHARS = 4000;
+export { MAX_CALL_CHARS }; // a transcribed call is longer than a typed message
 
 const PROJECT_TYPES = ["website", "landing", "app", "branding", "design", "content", "video", "other"] as const;
 
 const Body = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("request"),
-    request: z.string().min(1).max(MAX_CHARS),
+    request: z.string().min(1).max(MAX_CALL_CHARS), // MAX_CHARS unless origin is "call" (checked below)
     projectType: z.enum(PROJECT_TYPES).optional(),
+    origin: z.enum(["message", "call"]).optional(),
   }),
   z.object({
     mode: z.literal("reply"),
@@ -31,7 +34,7 @@ const Body = z.discriminatedUnion("mode", [
     // The browser sends back the Review it holds (no server storage). Shape-checked loosely here;
     // the engine only reads it and builds a new one.
     review: z.object({
-      request: z.string().max(MAX_CHARS),
+      request: z.string().max(MAX_CALL_CHARS),
       replies: z.array(z.string()),
       projectType: z.enum(PROJECT_TYPES),
       items: z.array(z.object({ id: z.string(), label: z.string() }).passthrough()),
@@ -44,7 +47,7 @@ const Body = z.discriminatedUnion("mode", [
     ask: z.string().min(1).max(MAX_CHARS),
     // The locked scope the browser saved (no server storage).
     locked: z.object({
-      request: z.string().max(MAX_CHARS),
+      request: z.string().max(MAX_CALL_CHARS),
       card: z.object({ project: z.string(), projectType: z.enum(PROJECT_TYPES) }).passthrough(),
       items: z.array(z.object({ id: z.string(), claim: z.string(), label: z.string() }).passthrough()),
     }).passthrough(),
@@ -64,9 +67,10 @@ export type Deps = {
 };
 
 export async function handleReview(raw: unknown, deps: Deps): Promise<ReviewResponse> {
-  const tooLong = (raw as { request?: unknown; reply?: unknown; ask?: unknown } | null);
-  if (tooLong && [tooLong.request, tooLong.reply, tooLong.ask].some((t) => typeof t === "string" && t.length > MAX_CHARS)) {
-    return { status: 413, body: { ok: false, error: `That message is too long. Please keep it under ${MAX_CHARS.toLocaleString("en")} characters.` } };
+  const tooLong = (raw as { request?: unknown; reply?: unknown; ask?: unknown; origin?: unknown } | null);
+  const cap = tooLong?.origin === "call" ? MAX_CALL_CHARS : MAX_CHARS;
+  if (tooLong && [tooLong.request, tooLong.reply, tooLong.ask].some((t) => typeof t === "string" && t.length > cap)) {
+    return { status: 413, body: { ok: false, error: `That message is too long. Please keep it under ${cap.toLocaleString("en")} characters.` } };
   }
   const parsed = Body.safeParse(raw);
   if (!parsed.success) {
@@ -78,8 +82,8 @@ export async function handleReview(raw: unknown, deps: Deps): Promise<ReviewResp
     const saved = findSavedRequest(body.request);
     const { items, ai } = saved
       ? { items: saved, ai: "saved" as const }
-      : await askAi(deps, (x) => x.extract(body.request));
-    return ok(buildReview({ request: body.request, aiItems: items, projectType: body.projectType }), ai);
+      : await askAi(deps, (x) => x.extract(body.request, body.origin === "call" ? { call: true } : undefined));
+    return ok(buildReview({ request: body.request, aiItems: items, projectType: body.projectType, origin: body.origin }), ai);
   }
 
   if (body.mode === "change") {
