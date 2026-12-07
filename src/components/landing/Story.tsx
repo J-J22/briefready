@@ -79,15 +79,15 @@ export function Proof() {
   };
 
   return (
-    <section id="proof" className="on-dark relative scroll-mt-20 overflow-hidden bg-night">
-      <div aria-hidden="true" className="absolute inset-0" style={{ background: "radial-gradient(40% 50% at 85% 40%,rgba(52,211,153,.10),transparent 70%)" }} />
+    <section id="proof" className="relative scroll-mt-20 overflow-hidden bg-page">
+      <div aria-hidden="true" className="absolute inset-0" style={{ background: "radial-gradient(40% 50% at 85% 40%,rgba(52,211,153,.12),transparent 70%)" }} />
       <div className="relative mx-auto max-w-[1240px] px-4 py-16 sm:px-8 md:py-24">
         <div className="flex flex-wrap items-center gap-12 lg:gap-[72px]">
           <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-[26px]">
-            <Reveal><Eyebrow dark>Proof by quote</Eyebrow></Reveal>
+            <Reveal><Eyebrow>Proof by quote</Eyebrow></Reveal>
             <Reveal delay={0.05}>
-              <h2 className="m-0 max-w-[560px] text-[34px] font-semibold leading-[40px] tracking-[-0.035em] text-snow [text-wrap:balance] md:text-[52px] md:leading-[58px]">
-                If the client didn’t say it, <span className="font-serif font-normal italic tracking-[-0.01em] text-mint">it isn’t in the brief.</span>
+              <h2 className="m-0 max-w-[560px] text-[34px] font-semibold leading-[40px] tracking-[-0.035em] text-ink [text-wrap:balance] md:text-[52px] md:leading-[58px]">
+                If the client didn’t say it, <span className="font-serif font-normal italic tracking-[-0.01em] text-ok">it isn’t in the brief.</span>
               </h2>
             </Reveal>
             <ol className="m-0 flex list-none flex-col gap-4 p-0 pt-1.5">
@@ -104,12 +104,12 @@ export function Proof() {
                   transition={{ delay: 0.15 + i * 0.25, duration: 0.5, ease: EASE }}
                   className="relative flex items-center gap-3"
                 >
-                  <span className="grid size-11 flex-none place-items-center rounded-[14px] bg-mint/12 text-mint"><Icon className="size-[21px]" aria-hidden="true" /></span>
-                  <span className="text-[19px] font-medium leading-[26px] text-white">{t}</span>
+                  <span className="grid size-11 flex-none place-items-center rounded-[14px] bg-okb text-ok"><Icon className="size-[21px]" aria-hidden="true" /></span>
+                  <span className="text-[19px] font-medium leading-[26px] text-ink">{t}</span>
                   {i < 2 && (
                     <motion.span
                       aria-hidden="true"
-                      className="absolute left-[21px] top-11 h-4 w-0.5 origin-top bg-mint/40"
+                      className="absolute left-[21px] top-11 h-4 w-0.5 origin-top bg-okline/40"
                       initial={still ? false : { scaleY: 0 }}
                       whileInView={{ scaleY: 1 }}
                       viewport={{ once: true }}
@@ -122,7 +122,7 @@ export function Proof() {
           </div>
 
           <div ref={ref} className="min-w-0 flex-[1_1_480px]">
-            <Reveal className="overflow-hidden rounded-[22px] bg-white text-ink shadow-[0_40px_80px_-30px_rgba(0,0,0,.7)]">
+            <Reveal className="overflow-hidden rounded-[22px] border border-line bg-white text-ink shadow-card">
               <div className="p-5">
                 <Label>Client’s message</Label>
                 <p className="m-0 mt-2.5 font-serif text-[18px] leading-[30px] sm:text-[20px] sm:leading-[33px] md:text-[22px] md:leading-[35px]">
@@ -182,8 +182,8 @@ export function Proof() {
                 </span>
               </div>
             </Reveal>
-            <p className="m-0 mt-3 flex items-center gap-1.5 text-[14px] text-haze">
-              <Check className="size-4 text-mint" aria-hidden="true" /> Hover or tap a point to see its words in the message.
+            <p className="m-0 mt-3 flex items-center gap-1.5 text-[14px] text-body">
+              <Check className="size-4 text-ok" aria-hidden="true" /> Hover or tap a point to see its words in the message.
             </p>
           </div>
         </div>

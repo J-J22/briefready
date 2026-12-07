@@ -19,8 +19,9 @@ export function Landing() {
         <Nav />
         <main>
           <Hero />
-          <Proof />
-          <Sheet under="#070B1A">
+          {/* dark hero, then one light sheet (proof + questions), then the dark footer */}
+          <Sheet under="#0A1126">
+            <Proof />
             <Faq />
           </Sheet>
         </main>
