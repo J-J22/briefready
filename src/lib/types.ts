@@ -73,4 +73,49 @@ export type Review = {
   risk: { p1Open: number; level: "high" | "medium" | "ready" };
   mode: "claude" | "rules-only"; // shown in the top bar
   log: { at: string; question: string; answer?: string }[];
+  origin?: "message" | "call"; // "call" = transcribed audio: facts are "said on the call"
+};
+
+// ---------- A. Scope card and lock ----------
+
+export type ScopeCard = {
+  project: string; // e.g. "A website for a cafe" (or the project type when nothing was stated)
+  projectType: ProjectType;
+  deliverables: { claim: string; quote?: Quote; by: By }[]; // settled facts other than the fields below
+  notIncluded: string[];
+  revisions: string | null; // null = still to be confirmed
+  approver: string | null;
+  deadline: string | null;
+  budget: string | null;
+  open: { slot: SlotId; name: string; priority: Priority }[]; // decisions still to confirm
+};
+
+export type LockedScope = {
+  id: string;
+  lockedAt: string; // ISO time
+  request: string; // the original (masked) message the quotes point into
+  card: ScopeCard;
+  items: Item[]; // confirmed items at lock time (with their quotes)
+  revisionsAllowed: number | null; // parsed from the revisions line ("2 rounds" → 2)
+  revisionsUsed: number;
+};
+
+// ---------- B. Change check ----------
+
+export type ChangeVerdict = "in-scope" | "new-work" | "unclear";
+
+export type ChangeItem = {
+  ask: Quote; // the new ask, quoted from the new message (source "reply")
+  verdict: ChangeVerdict;
+  agreed?: { claim: string; quote?: Quote }; // what the locked scope says about it
+  why: string;
+  by: By;
+};
+
+export type ChangeCheck = {
+  ask: string; // the new message (masked)
+  items: ChangeItem[];
+  verdict: ChangeVerdict; // overall: new-work if any item is new work
+  dropped: { claim: string; quote: string }[];
+  mode: "claude" | "rules-only";
 };
