@@ -82,6 +82,7 @@ export type ScopeCard = {
   project: string; // e.g. "A website for a cafe" (or the project type when nothing was stated)
   projectType: ProjectType;
   deliverables: { claim: string; quote?: Quote; by: By }[]; // settled facts other than the fields below
+  alsoAgreed: { claim: string; quote?: Quote; by: By }[]; // settled terms that aren't deliverables: content, brand, hosting, maintenance
   notIncluded: string[];
   revisions: string | null; // null = still to be confirmed
   approver: string | null;

@@ -36,7 +36,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | Part | Where | What it does |
 | --- | --- | --- |
 | Browser (Next.js) | `src/app/`, `src/components/` | Landing page (`/`) with a live example, and the checker (`/check`): paste box, masking, instant rules check, the brief with proof on tap, chips, tone switches, copy, reply box, recent checks |
-| Privacy | `src/lib/privacy/` | Masks phone numbers and emails before anything is checked or sent |
+| Privacy | `src/lib/privacy/` | Masks phone numbers and emails in text before it is checked or sent. Audio goes to Groq as recorded; its transcript is masked before the check |
 | Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
@@ -109,7 +109,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`. On screen: "Client replied?" on `/check` and in the live example; closed points quote the reply (marked "From reply"), and a reply log lists what each reply settled, in the client's words |
 | Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen, plus a short "why I'm asking" reason (English and Hinglish) |
 | Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, WhatsApp, Hinglish) |
-| Privacy: masking, length cap, nothing stored | ✅ Shipped | Masking before any check or API call; 4,000-character cap; no database; no request logging |
+| Privacy: masking, length cap, nothing stored | ✅ Shipped | Masking of text before any check or API call (audio: the transcript is masked before the check); 4,000-character cap (20,000 for call transcripts); no database; no request logging |
 | Per-visitor rate limit | 🔄 Changed | Serverless memory doesn't persist between calls; the Anthropic spending cap is the real cost guard instead |
 | Claude Sonnet 5.5 behind one interface | ✅ Shipped | `Extractor` interface; a fake is used in tests |
 | Accuracy test + trap request on every change | ✅ Shipped | 32 cases, CI guard |

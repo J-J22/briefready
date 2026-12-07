@@ -9,6 +9,8 @@ import { openDecisions } from "./review";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
 
 const FIELD_SLOTS: SlotId[] = ["revisions", "approver", "deadline", "budget"];
+/** Settled, but terms of the job rather than things delivered ("Client sends text + photos"). */
+const TERM_SLOTS: SlotId[] = ["content", "brand", "hosting", "maintenance"];
 
 /** "Budget: 30k" / "Budget up to ₹20,000" / "Deadline: by 10 Jan" → "30k" / "Up to ₹20,000" / "By 10 Jan". */
 const strip = (claim: string) => {
@@ -31,7 +33,10 @@ export function buildScopeCard(review: Review): ScopeCard {
     project: projectItem ? strip(projectItem.claim) : PROJECT_TYPES[review.projectType].label,
     projectType: review.projectType,
     deliverables: confirmed
-      .filter((i) => i !== projectItem && !(i.slot && FIELD_SLOTS.includes(i.slot)))
+      .filter((i) => i !== projectItem && !(i.slot && (FIELD_SLOTS.includes(i.slot) || TERM_SLOTS.includes(i.slot))))
+      .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
+    alsoAgreed: confirmed
+      .filter((i) => i.slot && TERM_SLOTS.includes(i.slot))
       .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
     notIncluded: review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter(Boolean),
     revisions: field("revisions"),
@@ -48,21 +53,21 @@ export function buildScopeCard(review: Review): ScopeCard {
 export type ScopeFormat = "whatsapp" | "email" | "markdown" | "plain";
 
 const L: Record<Tone, {
-  title: string; deliverables: string; notIncluded: string; revisions: string; approver: string;
+  title: string; deliverables: string; also: string; notIncluded: string; revisions: string; approver: string;
   deadline: string; budget: string; tbc: string; open: string; ok: (b: (s: string) => string) => string;
 }> = {
   formal: {
-    title: "Project scope", deliverables: "Deliverables", notIncluded: "Not included", revisions: "Revisions",
+    title: "Project scope", deliverables: "Deliverables", also: "Also agreed", notIncluded: "Not included", revisions: "Revisions",
     approver: "Final approval", deadline: "Deadline", budget: "Budget", tbc: "to be confirmed",
     open: "Still to confirm", ok: (b) => `If this is correct, please reply ${b("OK")} and I will treat it as our agreed scope.`,
   },
   whatsapp: {
-    title: "Project scope", deliverables: "Deliverables", notIncluded: "Not included", revisions: "Revisions",
+    title: "Project scope", deliverables: "Deliverables", also: "Also agreed", notIncluded: "Not included", revisions: "Revisions",
     approver: "Final approval", deadline: "Deadline", budget: "Budget", tbc: "to be confirmed",
     open: "Still to confirm", ok: (b) => `Reply ${b("OK")} to lock this scope.`,
   },
   hinglish: {
-    title: "Project scope", deliverables: "Kya milega", notIncluded: "Isme shamil nahi", revisions: "Revisions",
+    title: "Project scope", deliverables: "Kya milega", also: "Yeh bhi tay hua", notIncluded: "Isme shamil nahi", revisions: "Revisions",
     approver: "Final approval", deadline: "Deadline", budget: "Budget", tbc: "abhi confirm karna hai",
     open: "Abhi confirm karna hai", ok: (b) => `Sab sahi hai toh ${b("OK")} reply kar do, yahi scope final rahega.`,
   },
@@ -78,6 +83,7 @@ export function buildScopeMessage(card: ScopeCard, opts: { tone?: Tone; format?:
   const lines = [
     `${b(t.title)}: ${card.project}`,
     `${b(t.deliverables)}: ${card.deliverables.length ? card.deliverables.map((d) => d.claim).join("; ") : `[${t.tbc}]`}`,
+    ...(card.alsoAgreed.length ? [`${b(t.also)}: ${card.alsoAgreed.map((d) => d.claim).join("; ")}`] : []),
     `${b(t.notIncluded)}: ${card.notIncluded.join(", ")}`,
     `${b(t.revisions)}: ${v(card.revisions)}`,
     `${b(t.approver)}: ${v(card.approver)}`,
@@ -93,7 +99,8 @@ export function buildScopeMessage(card: ScopeCard, opts: { tone?: Tone; format?:
 export function parseRevisions(text: string | null): number | null {
   if (!text) return null;
   const words: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, ek: 1, do: 2, teen: 3 };
-  const m = text.match(/\b(\d+|one|two|three|four|five|ek|do|teen)\b/i);
+  const m = text.match(/\b(\d+|one|two|three|four|five)\b/i)
+    ?? text.match(/\b(ek|do|teen)\s+(?:rounds?|baar)\b/i);
   if (!m) return null;
   const n = /^\d+$/.test(m[1]) ? Number(m[1]) : words[m[1].toLowerCase()];
   return n && n < 50 ? n : null;

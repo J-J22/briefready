@@ -10,7 +10,7 @@ import type { SlotId } from "@/lib/types";
 export type CodeFact = { slot: SlotId; claim: string; text: string; start: number; end: number };
 
 const NUM = String.raw`\d(?:[\d,]*\d)?(?:\.\d+)?`; // "30,000" yes; never ends on a comma ("30000, asap")
-const MONTH = String.raw`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?`;
+const MONTH = String.raw`(?:(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|(?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:\.|\b))`; // "Jan." keeps its dot; "January." does not
 const FESTIVAL = String.raw`(?:diwali|deepavali|holi|eid|christmas|new year|navratri|durga puja|onam|pongal)`;
 
 const PATTERNS: { slot: SlotId; res: RegExp[]; claim: (m: string) => string }[] = [

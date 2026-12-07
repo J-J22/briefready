@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReview } from "@/lib/engine/review";
 import {
-  MAX_LINK, applyClientAnswers, buildClientReply, clientQuestions, decodeClientAnswers,
+  MAX_LINK, applyClientAnswers, buildClientReply, clientNotIncluded, clientQuestions, decodeClientAnswers,
   decodeConfirmLink, encodeClientAnswers, encodeConfirmLink,
 } from "@/lib/engine/link";
 
@@ -88,5 +88,23 @@ describe("client link (D): client → freelancer", () => {
     const res = applyClientAnswers(review, encodeClientAnswers({ ...p, q: [...p.q, "budget"] }, { budget: "₹1" }))!;
     expect(res.applied).toEqual([]);
     expect(res.review.items.find((i) => i.slot === "budget")?.claim).not.toContain("₹1");
+  });
+});
+
+describe("Q26 fixes", () => {
+  const p = decodeConfirmLink(encodeConfirmLink(review, { base }))!;
+  it("a vague answer ('ASAP') is never Confirmed: it stays open, quoted", () => {
+    const slot = p.q.includes("deadline") ? "deadline" : p.q[0];
+    const res = applyClientAnswers(review, encodeClientAnswers(p, { [slot]: "ASAP" }))!;
+    expect(res.vague).toEqual([slot]);
+    expect(res.applied).toEqual([]);
+    const it1 = res.review.items.find((i) => i.slot === slot)!;
+    expect(it1.label).toBe("unclear");
+    expect(it1.quote?.text).toBe("ASAP");
+  });
+  it("the freelancer's own 'Not included' line travels in the link", () => {
+    const own = { ...review, notIncluded: "logo, photos, copywriting" };
+    expect(clientNotIncluded(decodeConfirmLink(encodeConfirmLink(own, { base }))!)).toBe("logo, photos, copywriting");
+    expect(clientNotIncluded(p)).toBe(review.notIncluded); // default: not carried
   });
 });

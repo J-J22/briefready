@@ -69,3 +69,25 @@ describe("lock + revision counter (A/E)", () => {
     expect(buildRevisionMessage(lockScope(cafe))).toMatch(/didn't agree a revision limit/);
   });
 });
+
+describe("Q26 fixes (scope)", () => {
+  it("'We do 3 rounds' is 3; Hindi 'do' only next to rounds", () => {
+    expect(parseRevisions("We do 3 rounds")).toBe(3);
+    expect(parseRevisions("do rounds of changes")).toBe(2);
+    expect(parseRevisions("we do revisions")).toBeNull();
+  });
+  it("content/hosting answers go under 'Also agreed', not Deliverables", () => {
+    const r = buildReview({ request: "5 page website, we will send all text and photos", aiItems: [
+      { slot: "pages", claim: "5 pages", quote: "5 page website" },
+      { slot: "content", claim: "Client sends all text and photos", quote: "we will send all text and photos" },
+    ] });
+    const card = buildScopeCard(r);
+    expect(card.deliverables.map((d) => d.claim)).not.toContain("Client sends all text and photos");
+    expect(card.alsoAgreed.map((d) => d.claim)).toContain("Client sends all text and photos");
+    expect(buildScopeMessage(card)).toContain("*Also agreed*: Client sends all text and photos");
+  });
+  it("dates drop a trailing full stop ('by 20 January.')", () => {
+    const r = buildReview({ request: "Need a website by 20 January." });
+    expect(r.items.find((i) => i.slot === "deadline")?.quote?.text).toBe("by 20 January");
+  });
+});

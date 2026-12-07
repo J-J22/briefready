@@ -11,6 +11,7 @@
 import type { Item, ProjectType, Question, QuestionStyle, Review, SlotId, Tone } from "@/lib/types";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
 import { buildQuestions, openDecisions, riskOf } from "./review";
+import { findVague } from "./vague";
 
 const SLOT_IDS: SlotId[] = [
   "scope", "content", "pages", "done", "revisions",
@@ -23,6 +24,7 @@ export const MAX_LINK = 2000; // stays well inside what chat apps and browsers h
 const MAX_HEARD = 8;
 const MAX_LINE = 90;
 const MAX_ANSWER = 200;
+const MAX_NI = 200;
 
 /** What the link carries. Short keys keep the URL short. */
 export type ConfirmPayload = {
@@ -33,6 +35,7 @@ export type ConfirmPayload = {
   heard: string[]; // "What I heard" lines (settled facts only)
   q: SlotId[]; // the questions to ask, most important first
   from?: string; // freelancer's name, if they gave one
+  ni?: string; // the freelancer's own "Not included" line, when it differs from the project type's default
 };
 
 /** A question as the client page shows it: wording, chips and "why I'm asking". */
@@ -76,7 +79,9 @@ export function buildConfirmPayload(review: Review, opts: { tone?: Tone; style?:
     .map((i) => cut(i.claim.replace(/^Deliverable:\s*/i, "").trim(), MAX_LINE))
     .slice(0, MAX_HEARD);
   const from = opts.from?.trim() ? cut(opts.from.trim(), 40) : undefined;
-  return { v: 1, t: review.projectType, tone: opts.tone ?? "whatsapp", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}) };
+  const ni = review.notIncluded.trim() && review.notIncluded.trim() !== PROJECT_TYPES[review.projectType].notIncluded
+    ? cut(review.notIncluded.trim(), MAX_NI) : undefined;
+  return { v: 1, t: review.projectType, tone: opts.tone ?? "whatsapp", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}), ...(ni ? { ni } : {}) };
 }
 
 /**
@@ -119,6 +124,7 @@ export function decodeConfirmLink(hashOrUrl: string): ConfirmPayload | null {
     heard: (x.heard as string[]).slice(0, MAX_HEARD).map((s) => cut(s, MAX_LINE)),
     q: [...new Set(x.q as SlotId[])].slice(0, 5),
     ...(isStr(x.from) && x.from.trim() ? { from: cut(x.from.trim(), 40) } : {}),
+    ...(isStr(x.ni) && x.ni.trim() ? { ni: cut(x.ni.trim(), MAX_NI) } : {}),
   };
 }
 
@@ -131,7 +137,7 @@ export function clientQuestions(p: ConfirmPayload): ClientQuestion[] {
 }
 
 /** The "Not included unless you say so" line for the client page. */
-export const clientNotIncluded = (p: ConfirmPayload) => PROJECT_TYPES[p.t].notIncluded;
+export const clientNotIncluded = (p: ConfirmPayload) => p.ni ?? PROJECT_TYPES[p.t].notIncluded;
 
 // ---------- client → freelancer ----------
 
@@ -193,7 +199,7 @@ export function decodeClientAnswers(text: string): { answers: ClientAnswers; not
  * its own. Null when the text has no valid code (then treat it as a normal reply with applyReply).
  */
 export function applyClientAnswers(review: Review, text: string, now = new Date()):
-  { review: Review; applied: SlotId[]; note?: string } | null {
+  { review: Review; applied: SlotId[]; vague: SlotId[]; note?: string } | null {
   const decoded = decodeClientAnswers(text);
   if (!decoded) return null;
   const open = new Map(openDecisions(review.items).map((i) => [i.slot as SlotId, i]));
@@ -218,19 +224,27 @@ export function applyClientAnswers(review: Review, text: string, now = new Date(
     const hit = i.slot ? spans.get(i.slot) : undefined;
     if (!hit || open.get(i.slot as SlotId)?.id !== i.id) return i;
     const name = slotFor(review.projectType, i.slot as SlotId).name;
+    // A vague word always blocks Confirmed: "ASAP" for the deadline stays open, quoted, to ask again.
+    const vagueWords = findVague(hit.value).map((v) => v.text);
+    if (vagueWords.length) {
+      return { ...i, label: "unclear" as const, vagueWords, why: `"${hit.value}" is too vague to confirm`,
+        quote: { text: hit.value, start: hit.start, end: hit.end, source: "reply" as const, reply: index } };
+    }
     return {
       ...i, label: "confirmed" as const, by: "code" as const, claim: `${name}: ${hit.value}`, priority: undefined, why: undefined,
       vagueWords: undefined,
       quote: { text: hit.value, start: hit.start, end: hit.end, source: "reply" as const, reply: index },
     };
   });
-  const applied = entries.map(([s]) => s);
+  const vague = entries.map(([s]) => s).filter((s) => findVague(spans.get(s)!.value).length > 0);
+  const applied = entries.map(([s]) => s).filter((s) => !vague.includes(s));
   const log = [...review.log, ...applied.map((s) => ({ at, question: slotFor(review.projectType, s).name, answer: spans.get(s)!.value }))];
   const ticks = new Map(review.questions.map((x) => [x.slot, x.included]));
   const questions: Question[] = buildQuestions(items, review.projectType).map((x) => ({ ...x, included: ticks.get(x.slot) ?? x.included }));
   return {
     review: { ...review, items, questions, risk: riskOf(items), replies: [...review.replies, reply], log },
     applied,
+    vague,
     ...(decoded.note ? { note: decoded.note } : {}),
   };
 }
