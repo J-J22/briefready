@@ -45,6 +45,15 @@ describe("project types", () => {
     expect(slotFor("video", "pages").reason.en).toMatch(/editing time/);
     expect(slotFor("website", "pages").reason.en).toMatch(/price/);
   });
+  it("no website wording leaks into other project types (Q20)", () => {
+    for (const ty of ["app", "branding", "design", "video", "other"] as const) {
+      for (const id of ["scope", "pages", "done"] as const) {
+        const sl = slotFor(ty, id);
+        const all = [sl.desc, ...sl.options, ...Object.values(sl.question).flatMap((x) => Object.values(x))].join(" ");
+        expect(all, `${ty}.${id}`).not.toMatch(/\bSEO\b|\bblog\b|your domain|Home, About/i);
+      }
+    }
+  });
   it("overrides wording for a type and keeps the default elsewhere", () => {
     expect(slotFor("branding", "pages").name).toBe("Files and formats");
     expect(slotFor("branding", "pages").priority).toBe("P1");
