@@ -98,3 +98,11 @@ describe("Q23 (N → J): amounts never end on a comma", () => {
     expect(r.items.find((i) => i.slot === "budget")?.quote?.text).toBe("budget 30000");
   });
 });
+
+describe("call phrasing (found in the first real Groq test)", () => {
+  it("'Budget is around 30k' and 'by the 20th of January' are found", () => {
+    const r = buildReview({ request: "Budget is around 30k rupees. We want to launch by the 20th of January" });
+    expect(r.items.find((i) => i.slot === "budget")?.claim).toBe("Budget: 30k");
+    expect(r.items.find((i) => i.slot === "deadline")?.quote?.text).toBe("by the 20th of January");
+  });
+});

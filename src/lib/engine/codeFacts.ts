@@ -16,15 +16,15 @@ const FESTIVAL = String.raw`(?:diwali|deepavali|holi|eid|christmas|new year|navr
 const PATTERNS: { slot: SlotId; res: RegExp[]; claim: (m: string) => string }[] = [
   // Money, most reliable form first, so "templates cost ₹4-5k … total budget ₹7,500" picks ₹7,500:
   // 1) "budget 20k tak", "Budget: $50", "budget is ₹40,000"  2) "40k max", "18k tak"  3) any "₹25,000", "$50", "Rs 20k"
-  { slot: "budget", claim: (m) => `Budget: ${m.replace(/^(?:total\s+)?budget\b\s*[:-]?\s*(?:around|about|of|is|approx\.?)?\s*/i, "")}`,
+  { slot: "budget", claim: (m) => `Budget: ${m.replace(/^(?:total\s+)?budget\b\s*[:-]?\s*(?:(?:around|about|of|is|approx\.?|will be|would be)\s*){0,2}/i, "")}`,
     res: [
-      new RegExp(String.raw`\b(?:total\s+)?budget\b\s*(?:[:-]|is|of|around|about|approx\.?|up ?to|max|hai|ka|roughly)?\s*(?:[:-]\s*)?(?:₹|rs\.?|inr|\$)?\s?${NUM}(?:\s?-\s?${NUM})?\s?(?:k|lakh|l)?\b(?:\s?tak)?`, "i"),
+      new RegExp(String.raw`\b(?:total\s+)?budget\b\s*(?:(?:[:-]|is|of|around|about|approx\.?|up ?to|max|hai|ka|roughly|will be|would be)\s*){0,2}(?:[:-]\s*)?(?:₹|rs\.?|inr|\$)?\s?${NUM}(?:\s?-\s?${NUM})?\s?(?:k|lakh|l)?\b(?:\s?tak)?`, "i"),
       new RegExp(String.raw`\b${NUM}\s?(?:k|lakh)\s?(?:tak|max|maximum)\b`, "i"),
       new RegExp(String.raw`(?:₹|\brs\.?|\binr|\$)\s?${NUM}\s?(?:k|lakh)?\b`, "i"),
     ] },
   // Dates: "20 March", "March 20", "15 Dec", "within 3 weeks", "by Friday", "diwali se pehle", "before Diwali"
   { slot: "deadline", claim: (m) => `Deadline: ${m}`,
-    res: [new RegExp(String.raw`\b(?:by|before|till|until)?\s?\d{1,2}(?:st|nd|rd|th)?\s${MONTH}(?:\s\d{4})?|\b${MONTH}\s\d{1,2}(?:st|nd|rd|th)?\b|\b(?:within|in)\s\d+\s(?:days?|weeks?|months?)\b|\bby\s(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:before|by)\s${FESTIVAL}\b|\b${FESTIVAL}\s(?:se pehle|ke pehle|tak)\b`, "i")] },
+    res: [new RegExp(String.raw`\b(?:(?:by|before|till|until|on)\s)?(?:the\s)?\d{1,2}(?:st|nd|rd|th)?\s(?:of\s)?${MONTH}(?:\s\d{4})?|\b${MONTH}\s\d{1,2}(?:st|nd|rd|th)?\b|\b(?:within|in)\s\d+\s(?:days?|weeks?|months?)\b|\bby\s(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:before|by)\s${FESTIVAL}\b|\b${FESTIVAL}\s(?:se pehle|ke pehle|tak)\b`, "i")] },
   // Counts: "5 pages", "8 screens", "3 reels"
   { slot: "pages", claim: (m) => m, res: [/\b\d+\s(?:pages?|screens?|sections?|videos?|reels?|shorts)\b/i] },
   // Revisions: "2 revisions", "3 rounds of changes"
