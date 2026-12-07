@@ -76,3 +76,16 @@ describe("call origin", () => {
     expect(opts).toEqual({ call: true });
   });
 });
+
+describe("saved call sample", () => {
+  it("returns instantly as 'saved', marked as a call, every quote found", async () => {
+    const { SAVED_CALL_SAMPLE } = await import("@/lib/ai/samples");
+    const r = await handleReview({ mode: "request", request: SAVED_CALL_SAMPLE.request, origin: "call" }, { extractor: null });
+    const body = r.body as { review: Review; ai: string };
+    expect(body.ai).toBe("saved");
+    expect(body.review.origin).toBe("call");
+    expect(body.review.dropped).toEqual([]);
+    expect(body.review.items.filter((i) => i.label === "confirmed").length).toBeGreaterThanOrEqual(7);
+    expect(body.review.questions.some((q) => q.slot === "scope")).toBe(true); // "maybe a blog later" stays open
+  });
+});

@@ -1,4 +1,4 @@
-// Saved Claude results for the 3 demo samples (from a real run on 5 Dec 2026, plus one invented
+// Saved Claude results for the 3 demo samples and the call demo (from a real run on 5 Dec 2026, plus one invented
 // claim per sample that the quote check must drop, so the demo shows the gate working).
 // Using these costs 0 tokens and keeps the demo working even if the network or API is down.
 // The response says "saved" so the screen can label them honestly.
@@ -57,8 +57,24 @@ export const SAVED_SAMPLES: { request: string; items: AiItem[]; replyItems?: { r
 
 const norm = (t: string) => t.trim().replace(/\s+/g, " ").toLowerCase();
 
+/** Call recording demo (kept out of SAVED_SAMPLES, which maps one-to-one to the message sample buttons). */
+export const SAVED_CALL_SAMPLE: { request: string; items: AiItem[] } = {
+    // Call recording sample (transcript of a recap call). Saved from a real Claude run on 8 Dec 2026
+    // with origin "call"; send it with { origin: "call" } so the recap says "agreed on the call".
+    request: "Okay so just to recap, you need a five page website for the bakery, home, menu, about, gallery and contact. You'll send the photos and the menu text this week. Budget we said thirty thousand, half upfront. Two rounds of changes. Launch before the twentieth of January. Hmm, and maybe a blog later, we'll see. Your partner Priya approves the final design, right? Yes, Priya.",
+    items: [
+      { slot: null, claim: "A website for a bakery", quote: "five page website for the bakery" },
+      { slot: "pages", claim: "Five pages: home, menu, about, gallery and contact", quote: "five page website for the bakery, home, menu, about, gallery and contact" },
+      { slot: "content", claim: "Client sends the photos and menu text this week", quote: "You'll send the photos and the menu text this week" },
+      { slot: "budget", claim: "Budget of ₹30,000, half upfront", quote: "Budget we said thirty thousand, half upfront" },
+      { slot: "revisions", claim: "Two rounds of changes", quote: "Two rounds of changes" },
+      { slot: "deadline", claim: "Launch before 20 January", quote: "Launch before the twentieth of January" },
+      { slot: "approver", claim: "Priya approves the final design", quote: "Your partner Priya approves the final design" },
+    ],
+  };
+
 export function findSavedRequest(request: string): AiItem[] | undefined {
-  return SAVED_SAMPLES.find((s) => norm(s.request) === norm(request))?.items;
+  return [...SAVED_SAMPLES, SAVED_CALL_SAMPLE].find((s) => norm(s.request) === norm(request))?.items;
 }
 
 export function findSavedReply(request: string, reply: string): AiItem[] | undefined {
