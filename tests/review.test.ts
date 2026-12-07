@@ -88,10 +88,10 @@ describe("buildReview: 'Build a modern website quickly'", () => {
     expect(req.slice(site.quote!.start, site.quote!.end)).toBe("website");
   });
 
-  it("asks 5 questions, P1 first, always including final approval, 4 ticked, 3 tones × 2 styles", () => {
+  it("asks 5 questions, P1 first, always including final approval, every P1 ticked, 3 tones × 2 styles", () => {
     const r = buildReview({ request: req });
     expect(r.questions.map((x) => x.slot)).toEqual(["scope", "content", "pages", "done", "approver"]);
-    expect(r.questions.map((x) => x.included)).toEqual([true, true, true, false, true]);
+    expect(r.questions.map((x) => x.included)).toEqual([true, true, true, true, true]);
     expect(r.questions[0].text.hinglish.open).toMatch(/Phase 1/);
   });
 });

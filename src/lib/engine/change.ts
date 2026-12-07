@@ -22,7 +22,7 @@ export type AiChangeItem = {
 };
 
 // Common add-ons clients slip in mid-project (English + Hinglish).
-const ADD_ONS = /\b(blog|log ?in|sign ?up|accounts?|payments?|razorpay|stripe|upi|booking|appointments?|shop|store|e-?commerce|cart|checkout|chat|whatsapp button|newsletter|animations?|videos?|reels?|logo|seo|admin(?: panel)?|dashboard|app|gallery|testimonials?|faq|multi-?language|hindi version|dark mode|(?:extra|another|one more|new) (?:page|section|screen|video|reel|design|logo)|(?:ek|aur) (?:aur )?(?:page|section|screen|video|reel))\b/gi;
+const ADD_ONS = /\b(online (?:ordering|orders|payments?|booking)(?: with \w+)?|blog|log ?in|sign ?up|accounts?|payments?|razorpay|stripe|upi|booking|appointments?|shop|store|e-?commerce|cart|checkout|chat|whatsapp button|newsletter|animations?|videos?|reels?|logo|seo|admin(?: panel)?|dashboard|app|gallery|testimonials?|faq|multi-?language|hindi version|dark mode|(?:extra|another|one more|new) (?:page|section|screen|video|reel|design|logo)|(?:ek|aur) (?:aur )?(?:page|section|screen|video|reel))\b/gi;
 
 const norm = (t: string) => normalise(t).norm;
 
@@ -172,7 +172,7 @@ const T: Record<Tone, {
 /** "Add online ordering" / "Move the launch to 10 Jan" → "online ordering" / "the launch to 10 Jan" (a safety net for verb-style claims). */
 const nounPhrase = (t: string) => t.replace(/^(please\s+)?(also\s+)?(add|include|put|create|build|set up|make|move|change|shift)\s+(in\s+|an?\s+)?/i, "").trim() || t;
 const KEEP_CAPS = /^(Instagram|WhatsApp|Razorpay|Google|Facebook|YouTube|LinkedIn|Shopify|Paytm|Zomato|Swiggy|Hindi|English)\b/;
-const lowerFirst = (t: string) => (/^[A-Z][a-z]/.test(t) && !KEEP_CAPS.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+const lowerFirst = (t: string) => (/^[A-Z](?:[a-z]|\s)/.test(t) && !KEEP_CAPS.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** The reply to send about the new ask: a 3-option change order for new work (go ahead / swap / phase 2). */
@@ -184,7 +184,8 @@ export function buildChangeMessage(check: ChangeCheck, locked: LockedScope, opts
   const changes = check.items.filter((i) => i.verdict === "new-work" && i.kind === "change");
   const unclear = check.items.filter((i) => i.verdict === "unclear");
   const inScope = check.items.filter((i) => i.verdict === "in-scope");
-  const agreed = locked.card.deliverables.length ? locked.card.deliverables.map((d) => lowerFirst(d.claim)).join("; ") : locked.card.project;
+  // What was agreed: the project itself, then the deliverables (never an exclusion like "No SEO").
+  const agreed = [locked.card.project, ...locked.card.deliverables.map((d) => d.claim)].map(lowerFirst).join("; ");
   const parts: string[] = [];
   if (additions.length || changes.length) {
     const lines: string[] = [];

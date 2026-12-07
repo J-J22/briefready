@@ -10,7 +10,7 @@
 
 import type { Item, ProjectType, Question, QuestionStyle, Review, SlotId, Tone } from "@/lib/types";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
-import { buildQuestions, openDecisions, riskOf } from "./review";
+import { buildQuestions, fitText, openDecisions, questionContext, riskOf } from "./review";
 import { findVague } from "./vague";
 
 const SLOT_IDS: SlotId[] = [
@@ -36,6 +36,7 @@ export type ConfirmPayload = {
   q: SlotId[]; // the questions to ask, most important first
   from?: string; // freelancer's name, if they gave one
   ni?: string; // the freelancer's own "Not included" line, when it differs from the project type's default
+  k?: string; // wording context (questionContext): "f" food business, "n" new site
 };
 
 /** A question as the client page shows it: wording, chips and "why I'm asking". */
@@ -81,7 +82,7 @@ export function buildConfirmPayload(review: Review, opts: { tone?: Tone; style?:
   const from = opts.from?.trim() ? cut(opts.from.trim(), 40) : undefined;
   const ni = review.notIncluded.trim() && review.notIncluded.trim() !== PROJECT_TYPES[review.projectType].notIncluded
     ? cut(review.notIncluded.trim(), MAX_NI) : undefined;
-  return { v: 1, t: review.projectType, tone: opts.tone ?? "whatsapp", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}), ...(ni ? { ni } : {}) };
+  return { v: 1, t: review.projectType, tone: opts.tone ?? "whatsapp", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}), ...(ni ? { ni } : {}), ...(questionContext(review.request) ? { k: questionContext(review.request) } : {}) };
 }
 
 /**
@@ -125,6 +126,7 @@ export function decodeConfirmLink(hashOrUrl: string): ConfirmPayload | null {
     q: [...new Set(x.q as SlotId[])].slice(0, 5),
     ...(isStr(x.from) && x.from.trim() ? { from: cut(x.from.trim(), 40) } : {}),
     ...(isStr(x.ni) && x.ni.trim() ? { ni: cut(x.ni.trim(), MAX_NI) } : {}),
+    ...(isStr(x.k) && /^f?n?$/.test(x.k) && x.k ? { k: x.k } : {}),
   };
 }
 
@@ -132,7 +134,7 @@ export function decodeConfirmLink(hashOrUrl: string): ConfirmPayload | null {
 export function clientQuestions(p: ConfirmPayload): ClientQuestion[] {
   return p.q.map((id) => {
     const s = slotFor(p.t, id);
-    return { slot: id, name: s.name, text: s.question[p.tone][p.style], options: [...s.options], reason: s.reason[p.tone === "hinglish" ? "hi" : "en"] };
+    return { slot: id, name: s.name, text: fitText(s.question, p.k ?? "")[p.tone][p.style], options: [...s.options], reason: s.reason[p.tone === "hinglish" ? "hi" : "en"] };
   });
 }
 
@@ -240,7 +242,7 @@ export function applyClientAnswers(review: Review, text: string, now = new Date(
   const applied = entries.map(([s]) => s).filter((s) => !vague.includes(s));
   const log = [...review.log, ...applied.map((s) => ({ at, question: slotFor(review.projectType, s).name, answer: spans.get(s)!.value }))];
   const ticks = new Map(review.questions.map((x) => [x.slot, x.included]));
-  const questions: Question[] = buildQuestions(items, review.projectType).map((x) => ({ ...x, included: ticks.get(x.slot) ?? x.included }));
+  const questions: Question[] = buildQuestions(items, review.projectType, review.request).map((x) => ({ ...x, included: ticks.get(x.slot) ?? x.included }));
   return {
     review: { ...review, items, questions, risk: riskOf(items), replies: [...review.replies, reply], log },
     applied,

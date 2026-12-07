@@ -115,7 +115,7 @@ export function buildReview(input: ReviewInput): Review {
     items,
     dropped,
     notUsed: rulesOnly ? [] : findNotUsed(request, items),
-    questions: buildQuestions(items, projectType),
+    questions: buildQuestions(items, projectType, request),
     risk: riskOf(items),
     mode: rulesOnly ? "rules-only" : "claude",
     log: [],
@@ -128,12 +128,41 @@ export function buildReview(input: ReviewInput): Review {
  *  changing direction late. It stays P2 ("ask before starting") but is always asked. */
 const ALWAYS_ASK: SlotId[] = ["approver"];
 
+// Fit template wording to the request: a cafe gets a Menu page, and "moving old content" is only
+// mentioned when the client talks about an existing site. Plain string swaps, no AI.
+const FOOD = /\b(?:cafe|café|restaurant|bakery|dhaba|menu|food|kitchen|cloud kitchen|sweets?|mithai)\b/i;
+const EXISTING = /\b(?:existing|current|old|purani?|redesign|revamp|migrat\w*|move (?:our|my) site)\b/i;
+/** Short context code for the wording swaps: "f" = food business, "n" = new site. Travels in the client link. */
+export function questionContext(request: string): string {
+  return `${FOOD.test(request) ? "f" : ""}${EXISTING.test(request) ? "" : "n"}`;
+}
+const SWAPS: { when: (ctx: string) => boolean; from: string; to: string }[] = [
+  { when: (c) => c.includes("f"), from: "Home, About, Services, Work, Contact", to: "Home, About, Menu, Gallery, Contact" },
+  { when: (c) => c.includes("n"), from: "SEO, a blog and content migration", to: "SEO and a blog" },
+  { when: (c) => c.includes("n"), from: "SEO, blog and moving old content", to: "SEO and a blog" },
+  { when: (c) => c.includes("n"), from: "(e.g. SEO, blog, moving old content)", to: "(e.g. SEO or a blog)" },
+  { when: (c) => c.includes("n"), from: "(for example SEO, a blog or moving existing content)", to: "(for example SEO or a blog)" },
+  { when: (c) => c.includes("n"), from: "SEO, blog aur purana content shift karna", to: "SEO aur blog" },
+  { when: (c) => c.includes("n"), from: "jaise SEO, blog ya purana content shift karna", to: "jaise SEO ya blog" },
+];
+export function fitText(text: Question["text"], ctx: string): Question["text"] {
+  const swaps = SWAPS.filter((x) => x.when(ctx));
+  if (!swaps.length) return text;
+  const fit = (t: string) => swaps.reduce((acc, x) => acc.split(x.from).join(x.to), t);
+  return Object.fromEntries(Object.entries(text).map(([tone, v]) =>
+    [tone, { open: fit(v.open), withDefault: fit(v.withDefault) }])) as Question["text"];
+}
+
 /** One question per open decision, most important first (max 5); the top few ticked to send. */
-export function buildQuestions(items: Item[], projectType: ProjectType): Question[] {
+export function buildQuestions(items: Item[], projectType: ProjectType, request = ""): Question[] {
   const open = openDecisions(items);
   const forced = open.filter((i) => ALWAYS_ASK.includes(i.slot as SlotId));
   const rest = open.filter((i) => !ALWAYS_ASK.includes(i.slot as SlotId)).slice(0, MAX_QUESTIONS - forced.length);
-  const restTicked = new Set(rest.slice(0, DEFAULT_INCLUDED - forced.length).map((i) => i.id));
+  // Ticked: every "ask before quoting" (P1) point, plus final approval, then the next ones up to
+  // DEFAULT_INCLUDED. A P1 question is never left out of what gets sent.
+  const p1 = rest.filter((i) => i.priority === "P1");
+  const fill = rest.filter((i) => i.priority !== "P1").slice(0, Math.max(0, DEFAULT_INCLUDED - forced.length - p1.length));
+  const restTicked = new Set([...p1, ...fill].map((i) => i.id));
   const picked = new Set([...forced, ...rest].map((i) => i.id));
   return open
     .filter((i) => picked.has(i.id)) // keeps priority order
@@ -142,7 +171,7 @@ export function buildQuestions(items: Item[], projectType: ProjectType): Questio
       return {
         slot: s.id,
         priority: s.priority,
-        text: s.question,
+        text: request ? fitText(s.question, questionContext(request)) : s.question,
         options: [...s.options],
         reason: { ...s.reason },
         included: ALWAYS_ASK.includes(s.id) || restTicked.has(it.id),
@@ -170,7 +199,7 @@ export function riskOf(items: Item[]): Review["risk"] {
 /** Rebuild questions and risk after items change, keeping the user's ticks. */
 function refresh(review: Review, items: Item[]): Review {
   const ticks = new Map(review.questions.map((x) => [x.slot, x.included]));
-  const questions = buildQuestions(items, review.projectType)
+  const questions = buildQuestions(items, review.projectType, review.request)
     .map((x) => ({ ...x, included: ticks.get(x.slot) ?? x.included }));
   return { ...review, items, questions, risk: riskOf(items) };
 }
@@ -245,4 +274,42 @@ function findNotUsed(request: string, items: Item[]): string[] {
     out.push(text);
   }
   return out;
+}
+
+// ---------- corrections ----------
+
+/** A settled point the client's message changes, e.g. Budget: 20k → 25k. */
+export type Correction = { itemId: string; slot: SlotId; name: string; from: string; to: string; quote: { text: string; start: number; end: number } };
+
+/**
+ * Finds amounts, dates and counts in a client's message that differ from points already settled
+ * ("the budget is 25k, not 20k"). Proposals only: nothing changes until applyCorrection.
+ */
+export function findCorrections(review: Review, text: string): Correction[] {
+  const msg = cleanChat(text);
+  const out: Correction[] = [];
+  for (const f of findCodeFacts(msg)) {
+    const it = review.items.find((i) => i.slot === f.slot && i.label === "confirmed");
+    if (!it || findVague(f.text).length) continue;
+    const was = it.quote?.text ?? it.claim;
+    const nums = (s: string) => (s.match(/\d[\d,.]*/g) ?? []).join("|");
+    if (nums(was) && nums(was) === nums(f.text)) continue; // same value said again
+    if (norm(was) === norm(f.text)) continue;
+    out.push({ itemId: it.id, slot: f.slot, name: slotFor(review.projectType, f.slot).name, from: it.claim, to: f.claim, quote: { text: f.text, start: f.start, end: f.end } });
+  }
+  return out;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9₹]+/g, " ").trim();
+
+/** The freelancer agrees with a correction: the point now quotes the client's new words. */
+export function applyCorrection(review: Review, text: string, c: Correction, now = new Date()): Review {
+  const reply = cleanChat(text);
+  const index = review.replies.length;
+  const items = review.items.map((i) => (i.id !== c.itemId ? i : {
+    ...i, label: "confirmed" as const, by: "code" as const, claim: c.to, priority: undefined, why: undefined,
+    quote: { ...c.quote, source: "reply" as const, reply: index },
+  }));
+  const log = [...review.log, { at: now.toISOString(), question: `${c.name} (changed)`, answer: c.quote.text }];
+  return { ...refresh(review, items), replies: [...review.replies, reply], log };
 }

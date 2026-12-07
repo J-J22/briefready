@@ -18,6 +18,10 @@ const strip = (claim: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
+/** "No SEO or blog in phase 1" → "SEO or blog in phase 1": an answer that rules things out, not a deliverable. */
+const EXCLUSION = /^(?:no|not|without|exclude|excluding|keep out)\b\s*/i;
+const isExclusion = (i: Item) => i.slot === "scope" && EXCLUSION.test(i.claim.replace(/^[^:]*:\s*/, "").trim());
+
 function confirmedFor(items: Item[], slot: SlotId): Item | undefined {
   return items.find((i) => i.label === "confirmed" && i.slot === slot);
 }
@@ -33,12 +37,15 @@ export function buildScopeCard(review: Review): ScopeCard {
     project: projectItem ? strip(projectItem.claim) : PROJECT_TYPES[review.projectType].label,
     projectType: review.projectType,
     deliverables: confirmed
-      .filter((i) => i !== projectItem && !(i.slot && (FIELD_SLOTS.includes(i.slot) || TERM_SLOTS.includes(i.slot))))
+      .filter((i) => i !== projectItem && !isExclusion(i) && !(i.slot && (FIELD_SLOTS.includes(i.slot) || TERM_SLOTS.includes(i.slot))))
       .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
     alsoAgreed: confirmed
       .filter((i) => i.slot && TERM_SLOTS.includes(i.slot))
       .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
-    notIncluded: review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter(Boolean),
+    notIncluded: [
+      ...confirmed.filter(isExclusion).map((i) => i.claim.replace(/^[^:]*:\s*/, "").trim().replace(EXCLUSION, "")),
+      ...review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter(Boolean),
+    ],
     revisions: field("revisions"),
     approver: field("approver"),
     deadline: field("deadline"),
