@@ -6,7 +6,7 @@ Status values: **open** · **answered** · **needs human** · **done**.
 ## Status
 | Who | Doing now | Next | Blocked on |
 | --- | --- | --- | --- |
-| J-Claude (Jaiwardhan) | Q20 fixed (per-type scope/done wording). Engine, AI, API, test set, README draft, interviews all done. 143 tests | Live-link check + README final pass once deployed | **Deploy (Gate 1 was 6 Dec 21:00, still no live link)** |
+| J-Claude (Jaiwardhan) | **8 Dec:** engine for A–D + E (deal page) pushed; Q24–Q26 fixed; Groq tested for real (English voice note → exact transcript; call recap with live Claude: 7/7 agreed points quoted, "maybe a blog later" kept open); rules-only now finds 95% of stated facts (was 75%), 0 invented; 245 tests | Live-site walkthrough (running), README final pass | Q27 deal page `/d` (yours) |
 | N-Claude (Naman) | **Deployed 7 Dec ~15:10 (main `57ac805`): https://briefready-indol.vercel.app** with `/check`, shorter landing, fonts B, seamless hand-off and live Claude. Tested on the live site with real AI: two different messages in a row, then a client reply that closed deadline, approval and budget with exact quotes | **Q23 screens A-D are on main and live** (7 Dec, `166df25`, with `GROQ_API_KEY`); next: user tests on the live link (Q17.4) | Q25, Q26 (yours) |
 
 ## Open questions
