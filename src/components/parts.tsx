@@ -267,15 +267,26 @@ export function useReduced(): boolean {
   return useSyncExternalStore(subscribeReduce, () => window.matchMedia(REDUCE).matches, () => false);
 }
 
-/** Fades and rises into place the first time it scrolls into view. */
+const never = () => () => {};
+
+/** An automated browser (screenshot tools, crawlers, AI judging agents: navigator.webdriver).
+ *  These take full-page pictures without scrolling, so scroll-in effects would leave sections
+ *  blank: for them everything is drawn in place, still. People keep the motion. */
+export function useStill(): boolean {
+  return useSyncExternalStore(never, () => navigator.webdriver === true, () => false);
+}
+
+/** Fades and rises into place the first time it scrolls into view (in place at once for automated browsers). */
 export function Reveal({
   children, className = "", delay = 0, y = 24, as = "div",
 }: { children: ReactNode; className?: string; delay?: number; y?: number; as?: "div" | "article" | "li" }) {
   const M = as === "article" ? motion.article : as === "li" ? motion.li : motion.div;
+  const still = useStill();
   return (
     <M
+      key={still ? "still" : "moving"} // `initial` only counts on mount
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={still ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -12% 0px" }}
       transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}

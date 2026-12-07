@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView } from "motion/react";
 import { Code2, MessageCircle, SearchX, BadgeCheck, Check } from "lucide-react";
-import { Eyebrow, Label, Num, Provenance, Reveal, StatusChip } from "../parts";
+import { Eyebrow, Label, Num, Provenance, Reveal, StatusChip, useStill } from "../parts";
 import { BriefField } from "./BriefField";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -47,8 +47,10 @@ const PROOF_LINES = [
 ];
 
 export function Proof() {
+  const still = useStill();
   const [active, setActive] = useState<string>("b");
-  const [dropped, setDropped] = useState(false);
+  const [droppedNow, setDropped] = useState(false);
+  const dropped = droppedNow || still;
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
   useEffect(() => {
@@ -95,8 +97,8 @@ export function Proof() {
                 { Icon: BadgeCheck, t: "You see the proof" },
               ].map(({ Icon, t }, i) => (
                 <motion.li
-                  key={t}
-                  initial={{ opacity: 0, x: -14 }}
+                  key={`${t}${still}`}
+                  initial={still ? false : { opacity: 0, x: -14 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true, amount: 1 }}
                   transition={{ delay: 0.15 + i * 0.25, duration: 0.5, ease: EASE }}
@@ -108,7 +110,7 @@ export function Proof() {
                     <motion.span
                       aria-hidden="true"
                       className="absolute left-[21px] top-11 h-4 w-0.5 origin-top bg-mint/40"
-                      initial={{ scaleY: 0 }}
+                      initial={still ? false : { scaleY: 0 }}
                       whileInView={{ scaleY: 1 }}
                       viewport={{ once: true }}
                       transition={{ delay: 0.35 + i * 0.25, duration: 0.3 }}

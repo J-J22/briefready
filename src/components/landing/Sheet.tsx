@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { motion, useMotionTemplate, useScroll, useSpring, useTransform } from "motion/react";
-import { useReduced } from "../parts";
+import { useReduced, useStill } from "../parts";
 
 export const SMOOTH = { stiffness: 140, damping: 30, mass: 0.35, restDelta: 0.0005 };
 
@@ -35,6 +35,9 @@ export function Sheet({ under, children }: { under: string; children: ReactNode 
   const lift = useTransform(ease, (v) => (reduceRef.current ? 0 : 110 * (1 - v)));
   const veil = useTransform(ease, [0, 0.6], [0.3, 0]);
   const glow = useTransform(ease, [0, 0.6, 1], [0, 1, 0]);
+
+  // Automated browsers get the sheet already laid down (see useStill).
+  if (useStill()) return <div ref={ref} className="relative">{children}</div>;
 
   return (
     <div ref={ref} className="relative" style={{ background: under }}>

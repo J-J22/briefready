@@ -9,7 +9,7 @@ import { motion, useScroll, useSpring, useTransform, type MotionValue } from "mo
 import { ArrowRight, Check } from "lucide-react";
 import { useCheck } from "../check/CheckProvider";
 import { checkHref, writeCurrent } from "../check/handoff";
-import { Eyebrow, useReduced } from "../parts";
+import { Eyebrow, useReduced, useStill } from "../parts";
 import { LiveWidget } from "../widget/LiveWidget";
 import { PasteBox } from "./PasteBox";
 import { SMOOTH } from "./Sheet";
@@ -98,6 +98,7 @@ const TRUST = ["No sign-up", "Nothing stored", "Hinglish ready"];
 
 export function Hero() {
   const router = useRouter();
+  const still = useStill();
   const c = useCheck();
   const reduce = useReduced();
   // Read inside scroll callbacks, so it must stay current after the first render.
@@ -208,7 +209,8 @@ export function Hero() {
             </div>
             <motion.div
               className="min-w-0 max-w-[560px] flex-[1_1_460px] max-lg:mx-auto max-lg:w-full"
-              style={{ opacity: wOp, y: wY }}
+              key={still ? "still" : "moving"} // remount: Motion keeps styles it already set
+              style={still ? undefined : { opacity: wOp, y: wY }}
             >
               <LiveWidget onExpand={openFull} />
             </motion.div>
