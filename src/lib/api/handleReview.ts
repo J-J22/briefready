@@ -1,14 +1,16 @@
 // The logic behind POST /api/review, kept outside the route file so tests can call it directly
 // with a fake Claude. The route only parses JSON and returns what this returns.
 //
-// Two modes:
+// Three modes:
 //   { mode: "request", request, projectType? }  → a new Review
 //   { mode: "reply", review, reply }            → the same Review with the client's reply applied
+//   { mode: "change", locked, ask }             → a ChangeCheck: is the new ask in the agreed scope?
 // The AI only proposes; buildReview / applyReply decide. If the AI is off or fails, the answer is
 // still a full rules-only review. Nothing is stored and the client's text is never logged.
 
 import { z } from "zod";
-import type { Review } from "@/lib/types";
+import type { ChangeCheck, LockedScope, Review } from "@/lib/types";
+import { checkChange, type AiChangeItem } from "@/lib/engine/change";
 import { applyReply, buildReview, openDecisions, type AiItem } from "@/lib/engine/review";
 import type { Extractor } from "@/lib/ai/claude";
 import { findSavedReply, findSavedRequest } from "@/lib/ai/samples";
@@ -37,6 +39,16 @@ const Body = z.discriminatedUnion("mode", [
       log: z.array(z.object({ at: z.string(), question: z.string() }).passthrough()),
     }).passthrough(),
   }),
+  z.object({
+    mode: z.literal("change"),
+    ask: z.string().min(1).max(MAX_CHARS),
+    // The locked scope the browser saved (no server storage).
+    locked: z.object({
+      request: z.string().max(MAX_CHARS),
+      card: z.object({ project: z.string(), projectType: z.enum(PROJECT_TYPES) }).passthrough(),
+      items: z.array(z.object({ id: z.string(), claim: z.string(), label: z.string() }).passthrough()),
+    }).passthrough(),
+  }),
 ]);
 
 /** Where the AI part of the answer came from, so the screen can label it honestly. */
@@ -44,6 +56,7 @@ export type AiSource = "live" | "saved" | "off" | "failed";
 
 export type ReviewResponse =
   | { status: 200; body: { ok: true; review: Review; ai: AiSource } }
+  | { status: 200; body: { ok: true; check: ChangeCheck; ai: AiSource } }
   | { status: 400 | 413; body: { ok: false; error: string } };
 
 export type Deps = {
@@ -51,8 +64,8 @@ export type Deps = {
 };
 
 export async function handleReview(raw: unknown, deps: Deps): Promise<ReviewResponse> {
-  const tooLong = (raw as { request?: unknown; reply?: unknown } | null);
-  if (tooLong && [tooLong.request, tooLong.reply].some((t) => typeof t === "string" && t.length > MAX_CHARS)) {
+  const tooLong = (raw as { request?: unknown; reply?: unknown; ask?: unknown } | null);
+  if (tooLong && [tooLong.request, tooLong.reply, tooLong.ask].some((t) => typeof t === "string" && t.length > MAX_CHARS)) {
     return { status: 413, body: { ok: false, error: `That message is too long. Please keep it under ${MAX_CHARS.toLocaleString("en")} characters.` } };
   }
   const parsed = Body.safeParse(raw);
@@ -67,6 +80,20 @@ export async function handleReview(raw: unknown, deps: Deps): Promise<ReviewResp
       ? { items: saved, ai: "saved" as const }
       : await askAi(deps, (x) => x.extract(body.request));
     return ok(buildReview({ request: body.request, aiItems: items, projectType: body.projectType }), ai);
+  }
+
+  if (body.mode === "change") {
+    const locked = body.locked as unknown as LockedScope;
+    try {
+      const scope = locked.items.map((i) => ({ id: i.id, claim: i.claim, quote: i.quote?.text }));
+      const extractChange = deps.extractor?.extractChange?.bind(deps.extractor);
+      const { items, ai } = extractChange
+        ? await askAiChange(() => extractChange(body.ask, scope))
+        : { items: undefined, ai: "off" as const };
+      return { status: 200, body: { ok: true, check: checkChange(locked, body.ask, items), ai } };
+    } catch {
+      return { status: 400, body: { ok: false, error: "Couldn't read the locked scope. Please lock it again." } };
+    }
   }
 
   // Reply mode
@@ -88,6 +115,11 @@ export async function handleReview(raw: unknown, deps: Deps): Promise<ReviewResp
 async function askAi(deps: Deps, call: (x: Extractor) => Promise<AiItem[] | null>): Promise<{ items: AiItem[] | undefined; ai: AiSource }> {
   if (!deps.extractor) return { items: undefined, ai: "off" };
   const items = await call(deps.extractor);
+  return items ? { items, ai: "live" } : { items: undefined, ai: "failed" };
+}
+
+async function askAiChange(call: () => Promise<AiChangeItem[] | null>): Promise<{ items: AiChangeItem[] | undefined; ai: AiSource }> {
+  const items = await call();
   return items ? { items, ai: "live" } : { items: undefined, ai: "failed" };
 }
 

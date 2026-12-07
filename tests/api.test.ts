@@ -6,6 +6,7 @@ import type { Review } from "@/lib/types";
 const live = (items: Parameters<typeof createFakeExtractor>[0]) => ({ extractor: createFakeExtractor(items) });
 const reviewOf = (r: Awaited<ReturnType<typeof handleReview>>) => {
   if (r.status !== 200) throw new Error(r.body.error);
+  if (!("review" in r.body)) throw new Error("expected a review");
   return r.body;
 };
 
@@ -86,5 +87,32 @@ describe("POST /api/review: reply mode", () => {
   it("rejects a reply without a valid review", async () => {
     const res = await handleReview({ mode: "reply", review: { request: "x" } as unknown as Review, reply: "ok" }, { extractor: null });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("POST /api/review: change mode (B)", () => {
+  async function lockedScope() {
+    const { lockScope } = await import("@/lib/engine/scope");
+    const r = reviewOf(await handleReview({ mode: "request", request: "Need a 5 page website for my bakery with a contact form" },
+      live([{ slot: "pages", claim: "5 pages with a contact form", quote: "5 page website for my bakery with a contact form" }]))).review;
+    return lockScope(r);
+  }
+
+  it("uses Claude's change items, checked against the new message", async () => {
+    const locked = await lockedScope();
+    const fake = createFakeExtractor(null, [{ quote: "add online ordering", claim: "Online ordering", slot: "pages", coveredBy: null, kind: "addition" }]);
+    const res = await handleReview({ mode: "change", locked, ask: "Could you add online ordering too?" }, { extractor: fake });
+    if (res.status !== 200 || !("check" in res.body)) throw new Error("expected a check");
+    expect(res.body.ai).toBe("live");
+    expect(res.body.check.verdict).toBe("new-work");
+    expect(res.body.check.items[0].ask.text).toBe("add online ordering");
+  });
+
+  it("no key → rules-only change check; bad locked scope → 400", async () => {
+    const locked = await lockedScope();
+    const res = await handleReview({ mode: "change", locked, ask: "also add a blog" }, { extractor: null });
+    if (res.status !== 200 || !("check" in res.body)) throw new Error("expected a check");
+    expect([res.body.ai, res.body.check.mode, res.body.check.verdict]).toEqual(["off", "rules-only", "new-work"]);
+    expect((await handleReview({ mode: "change", locked: { request: "x" }, ask: "hi" }, { extractor: null })).status).toBe(400);
   });
 });

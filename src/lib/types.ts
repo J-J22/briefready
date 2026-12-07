@@ -106,6 +106,8 @@ export type ChangeVerdict = "in-scope" | "new-work" | "unclear";
 
 export type ChangeItem = {
   ask: Quote; // the new ask, quoted from the new message (source "reply")
+  claim: string; // the ask in plain words, e.g. "Online ordering with Razorpay"
+  kind: "addition" | "change" | "clarification";
   verdict: ChangeVerdict;
   agreed?: { claim: string; quote?: Quote }; // what the locked scope says about it
   why: string;

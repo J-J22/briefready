@@ -8,13 +8,18 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { AiItem } from "@/lib/engine/review";
-import { ExtractionSchema, toAiItems } from "./schema";
-import { SYSTEM_PROMPT, userMessage } from "./prompt";
+import type { AiChangeItem } from "@/lib/engine/change";
+import { ChangeSchema, ExtractionSchema, toAiChangeItems, toAiItems } from "./schema";
+import { CHANGE_PROMPT, SYSTEM_PROMPT, changeMessage, userMessage } from "./prompt";
 
 export type ExtractOptions = { openSlots?: string[] }; // present = reply mode
 
+export type ScopeLine = { id: string; claim: string; quote?: string };
+
 export interface Extractor {
   extract(text: string, opts?: ExtractOptions): Promise<AiItem[] | null>;
+  /** B. Change check: compare a new client message with the agreed scope. */
+  extractChange?(ask: string, scope: ScopeLine[]): Promise<AiChangeItem[] | null>;
 }
 
 export const MODEL = "claude-sonnet-5-5"; // as named in the Round 1 plan
@@ -42,21 +47,53 @@ export function createClaudeExtractor(client?: Anthropic): Extractor {
         console.info(`[ai] ok in=${res.usage.input_tokens} cached=${res.usage.cache_read_input_tokens ?? 0} out=${res.usage.output_tokens}`);
         return toAiItems(res.parsed_output);
       } catch (err) {
-        if (err instanceof Anthropic.RateLimitError) console.warn("[ai] rate limited");
-        else if (err instanceof Anthropic.APIConnectionTimeoutError) console.warn("[ai] timed out");
-        else if (err instanceof Anthropic.APIError) console.warn(`[ai] API error ${err.status}`);
-        else console.warn("[ai] failed:", err instanceof Error ? err.name : "unknown");
+        logError(err);
+        return null;
+      }
+    },
+    async extractChange(ask, scope) {
+      try {
+        const res = await anthropic.beta.messages.parse({
+          model: MODEL,
+          max_tokens: 4000,
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          output_config: { effort: "low", format: betaZodOutputFormat(ChangeSchema) },
+          system: [{ type: "text", text: CHANGE_PROMPT, cache_control: { type: "ephemeral" } }],
+          messages: [{ role: "user", content: changeMessage(ask, scope) }],
+        });
+        if (res.stop_reason === "refusal" || !res.parsed_output) {
+          console.warn(`[ai] change: no usable output (stop_reason=${res.stop_reason})`);
+          return null;
+        }
+        console.info(`[ai] change ok in=${res.usage.input_tokens} out=${res.usage.output_tokens}`);
+        return toAiChangeItems(res.parsed_output);
+      } catch (err) {
+        logError(err);
         return null;
       }
     },
   };
 }
 
+function logError(err: unknown) {
+  if (err instanceof Anthropic.RateLimitError) console.warn("[ai] rate limited");
+  else if (err instanceof Anthropic.APIConnectionTimeoutError) console.warn("[ai] timed out");
+  else if (err instanceof Anthropic.APIError) console.warn(`[ai] API error ${err.status}`);
+  else console.warn("[ai] failed:", err instanceof Error ? err.name : "unknown");
+}
+
 /** For tests and offline demos: returns fixed items, or simulates a failure. */
-export function createFakeExtractor(answer: AiItem[] | null | ((text: string, opts?: ExtractOptions) => AiItem[] | null)): Extractor {
+export function createFakeExtractor(
+  answer: AiItem[] | null | ((text: string, opts?: ExtractOptions) => AiItem[] | null),
+  changeAnswer?: AiChangeItem[] | null,
+): Extractor {
   return {
     async extract(text, opts) {
       return typeof answer === "function" ? answer(text, opts) : answer;
+    },
+    async extractChange() {
+      return changeAnswer ?? null;
     },
   };
 }
