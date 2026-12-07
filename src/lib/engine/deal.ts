@@ -1,0 +1,272 @@
+// E. Deal page: the quote and agreement both sides see on one page.
+//
+// Built from the locked scope (A) plus the freelancer's own price and payment terms. Every scope
+// line carries the client's words as proof; anything still open says "to be confirmed". The AI
+// never fills in a price or a term.
+//
+// Like the client link (D), everything sits after the "#" in the URL: no server, no accounts, no
+// database. The client opens it, reads, and taps Accept: that gives a reply with a short code
+// holding their name, the time, and a fingerprint of the exact deal they saw. The freelancer
+// pastes the reply back; if the fingerprint doesn't match the deal they sent (say the price in the
+// link was edited), it is flagged instead of accepted.
+//
+// The fingerprint catches changed links; it is not a digital signature. This is a quote and a
+// record of acceptance, not legal advice.
+
+import type { LockedScope, ProjectType, Tone } from "@/lib/types";
+import { PROJECT_TYPES } from "./projectTypes";
+
+export const MAX_DEAL_LINK = 4000; // longer than the client link: it carries the proof quotes (browsers and chat apps handle far more)
+const MAX_LINES = 8;
+const MAX_SCOPE = 12; // scope lines per list
+const MAX_TEXT = 90;
+const MAX_QUOTE = 80;
+
+export type PriceLine = { label: string; amount: number }; // amount in rupees
+
+/** What the freelancer types in (never filled by the AI). */
+export type DealTerms = {
+  lines: PriceLine[];
+  advancePct?: number; // e.g. 50 = "50% upfront"
+  validDays?: number; // quote valid for N days (default 7)
+  gstin?: string; // only registered freelancers add GST
+  gstPct?: number; // default 18 when a GSTIN is given
+  from: string; // freelancer's name
+  to?: string; // client's name
+  payNote?: string; // e.g. "UPI or bank transfer"
+};
+
+/** The deal as both sides see it. Short keys: it travels in the link. */
+export type Deal = {
+  v: 1;
+  t: ProjectType;
+  tone: Tone;
+  at: string; // created, ISO date (YYYY-MM-DD)
+  until: string; // valid until, ISO date
+  p: string; // project
+  d: { c: string; q?: string }[]; // deliverables: claim + the client's words
+  a: { c: string; q?: string }[]; // also agreed (content, brand, hosting, maintenance)
+  ni: string[]; // not included
+  rev: string | null; // revisions (null = to be confirmed)
+  ap: string | null; // final approval
+  dl: string | null; // deadline
+  open: string[]; // still to confirm
+  lines: PriceLine[];
+  adv: number | null; // advance %
+  gst: { id: string; pct: number } | null;
+  from: string;
+  to?: string;
+  pay?: string;
+};
+
+// ---------- helpers ----------
+
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+const isStr = (x: unknown): x is string => typeof x === "string";
+const isDate = (x: unknown): x is string => isStr(x) && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const day = (d: Date) => d.toISOString().slice(0, 10);
+
+/** ₹45,200 (Indian digit grouping). */
+export function formatINR(n: number): string {
+  return `₹${Math.round(n).toLocaleString("en-IN")}`;
+}
+
+function toB64url(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromB64url(code: string): string | null {
+  try {
+    const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Short fingerprint of a deal's terms (FNV-1a). Covers every term (scope lines, price, dates,
+ * names) but not the proof quotes, which a long link may shorten.
+ */
+export function dealFingerprint(deal: Deal): string {
+  const terms = { ...deal, d: deal.d.map((x) => x.c), a: deal.a.map((x) => x.c) };
+  const s = JSON.stringify(terms);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+
+// ---------- build ----------
+
+export function buildDeal(locked: LockedScope, terms: DealTerms, opts: { tone?: Tone; now?: Date } = {}): Deal {
+  const now = opts.now ?? new Date();
+  const until = new Date(now.getTime() + (terms.validDays ?? 7) * 86_400_000);
+  const c = locked.card;
+  const proof = (x: { claim: string; quote?: { text: string; source: string } }) => ({
+    c: cut(x.claim, MAX_TEXT),
+    ...(x.quote && x.quote.source !== "user" ? { q: cut(x.quote.text, MAX_QUOTE) } : {}),
+  });
+  const lines = terms.lines
+    .filter((l) => l.label.trim() && Number.isFinite(l.amount) && l.amount > 0)
+    .slice(0, MAX_LINES)
+    .map((l) => ({ label: cut(l.label.trim(), 60), amount: Math.round(l.amount) }));
+  const adv = terms.advancePct && terms.advancePct > 0 && terms.advancePct <= 100 ? Math.round(terms.advancePct) : null;
+  const gstin = terms.gstin?.trim().toUpperCase();
+  return {
+    v: 1,
+    t: c.projectType,
+    tone: opts.tone ?? "whatsapp",
+    at: day(now),
+    until: day(until),
+    p: cut(c.project, MAX_TEXT),
+    d: c.deliverables.slice(0, MAX_SCOPE).map(proof),
+    a: (c.alsoAgreed ?? []).slice(0, MAX_SCOPE).map(proof),
+    ni: c.notIncluded.map((s) => cut(s, 60)),
+    rev: c.revisions,
+    ap: c.approver,
+    dl: c.deadline,
+    open: c.open.map((o) => o.name),
+    lines,
+    adv,
+    gst: gstin ? { id: cut(gstin, 15), pct: terms.gstPct ?? 18 } : null,
+    from: cut(terms.from.trim() || "Your freelancer", 40),
+    ...(terms.to?.trim() ? { to: cut(terms.to.trim(), 40) } : {}),
+    ...(terms.payNote?.trim() ? { pay: cut(terms.payNote.trim(), 80) } : {}),
+  };
+}
+
+/** Subtotal, GST (only with a GSTIN), total and the advance due now. */
+export function dealTotals(deal: Deal): { subtotal: number; gst: number; total: number; advance: number | null } {
+  const subtotal = deal.lines.reduce((s, l) => s + l.amount, 0);
+  const gst = deal.gst ? Math.round((subtotal * deal.gst.pct) / 100) : 0;
+  const total = subtotal + gst;
+  return { subtotal, gst, total, advance: deal.adv ? Math.round((total * deal.adv) / 100) : null };
+}
+
+// ---------- link ----------
+
+/** The deal page link: `${base}#<deal>`. Over the limit, proof quotes are shortened, then dropped. */
+export function encodeDealLink(deal: Deal, base: string): string {
+  const make = (d: Deal) => `${base}#${toB64url(JSON.stringify(d))}`;
+  let url = make(deal);
+  if (url.length <= MAX_DEAL_LINK) return url;
+  const short = (xs: Deal["d"]) => xs.map((x) => (x.q ? { ...x, q: cut(x.q, 40) } : x));
+  url = make({ ...deal, d: short(deal.d), a: short(deal.a) });
+  if (url.length <= MAX_DEAL_LINK) return url;
+  return make({ ...deal, d: deal.d.map(({ c }) => ({ c })), a: deal.a.map(({ c }) => ({ c })) });
+}
+
+const proofList = (x: unknown) =>
+  Array.isArray(x) && x.length <= MAX_SCOPE && x.every((i) => i && typeof i === "object" && isStr(i.c) && (i.q === undefined || isStr(i.q)));
+const strOrNull = (x: unknown) => x === null || isStr(x);
+
+/** Reads a deal link (or just the part after #). Null when anything is off. */
+export function decodeDealLink(hashOrUrl: string): Deal | null {
+  const code = hashOrUrl.includes("#") ? hashOrUrl.slice(hashOrUrl.indexOf("#") + 1) : hashOrUrl;
+  if (!code || code.length > MAX_DEAL_LINK || !/^[A-Za-z0-9_-]+$/.test(code)) return null;
+  const json = fromB64url(code);
+  if (!json) return null;
+  let x: Record<string, unknown>;
+  try {
+    x = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!x || typeof x !== "object" || x.v !== 1) return null;
+  const ok =
+    isStr(x.t) && x.t in PROJECT_TYPES &&
+    ["formal", "whatsapp", "hinglish"].includes(x.tone as string) &&
+    isDate(x.at) && isDate(x.until) && isStr(x.p) &&
+    proofList(x.d) && proofList(x.a) &&
+    Array.isArray(x.ni) && x.ni.every(isStr) &&
+    strOrNull(x.rev) && strOrNull(x.ap) && strOrNull(x.dl) &&
+    Array.isArray(x.open) && x.open.every(isStr) &&
+    Array.isArray(x.lines) && x.lines.length <= MAX_LINES &&
+    x.lines.every((l) => l && isStr(l.label) && typeof l.amount === "number" && Number.isFinite(l.amount) && l.amount > 0) &&
+    (x.adv === null || (typeof x.adv === "number" && x.adv > 0 && x.adv <= 100)) &&
+    (x.gst === null || (typeof x.gst === "object" && isStr((x.gst as { id?: unknown }).id) && typeof (x.gst as { pct?: unknown }).pct === "number")) &&
+    isStr(x.from) && (x.to === undefined || isStr(x.to)) && (x.pay === undefined || isStr(x.pay));
+  return ok ? (x as unknown as Deal) : null;
+}
+
+// ---------- acceptance ----------
+
+const ACC_RE = /BRD1\.([A-Za-z0-9_-]{4,})/;
+
+const AT: Record<Tone, { accept: (p: string, total: string, from: string) => string; code: string }> = {
+  formal: { accept: (p, t, f) => `I accept the quote from ${f} for ${p}, total ${t}, as set out on the deal page.`, code: "Acceptance code" },
+  whatsapp: { accept: (p, t, f) => `I accept ${f}'s quote for ${p}: ${t}, as on the deal page.`, code: "Code" },
+  hinglish: { accept: (p, t, f) => `${f} ka quote accept hai: ${p}, ${t}, jaisa deal page pe likha hai.`, code: "Code" },
+};
+
+/** What the client sends back after tapping Accept: a plain sentence, their name, the date and a code. */
+export function buildAcceptance(deal: Deal, name: string, now = new Date()): string {
+  const t = AT[deal.tone];
+  const who = cut(name.trim(), 40);
+  const code = `BRD1.${toB64url(JSON.stringify({ f: dealFingerprint(deal), n: who, at: now.toISOString() }))}`;
+  return `${t.accept(lowerFirst(deal.p), formatINR(dealTotals(deal).total), deal.from)}\n${who}, ${day(now)}\n\n${t.code}: ${code}`;
+}
+
+const lowerFirst = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+
+export type AcceptanceCheck =
+  | { ok: true; name: string; at: string }
+  | { ok: false; reason: "no-code" | "different-deal"; name?: string };
+
+/**
+ * The freelancer pastes the client's reply. Accepted only if the code's fingerprint matches the
+ * deal the freelancer sent; otherwise the client accepted a different (edited) version.
+ */
+export function checkAcceptance(deal: Deal, text: string): AcceptanceCheck {
+  const m = text.match(ACC_RE);
+  const json = m ? fromB64url(m[1]) : null;
+  if (!json) return { ok: false, reason: "no-code" };
+  try {
+    const x = JSON.parse(json);
+    if (!x || !isStr(x.f) || !isStr(x.n) || !isStr(x.at)) return { ok: false, reason: "no-code" };
+    if (x.f !== dealFingerprint(deal)) return { ok: false, reason: "different-deal", name: cut(x.n, 40) };
+    return { ok: true, name: cut(x.n, 40), at: x.at };
+  } catch {
+    return { ok: false, reason: "no-code" };
+  }
+}
+
+// ---------- message to send with the link ----------
+
+const MT: Record<Tone, (from: string, p: string, total: string, until: string, link: string) => string> = {
+  formal: (f, p, t, u, l) => `Hello, here is my quote for ${p} (${t}), with everything we agreed on one page. It is valid until ${u}. If it looks right, please tap Accept on the page and send me the reply.\n\n${l}\n\n${f}`,
+  whatsapp: (f, p, t, u, l) => `Hi! Here's the quote for ${p}: ${t}, with everything we agreed on one page (valid till ${u}). If it looks right, tap Accept and send me the reply 🙂\n\n${l}`,
+  hinglish: (f, p, t, u, l) => `Hi! ${p} ka quote: ${t}. Jo bhi tay hua sab ek page pe hai (${u} tak valid). Sahi lage toh Accept dabake reply bhej do 🙂\n\n${l}`,
+};
+
+/** "12 Dec 2026" */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}`;
+}
+
+export function buildDealMessage(deal: Deal, link: string): string {
+  return MT[deal.tone](deal.from, lowerFirst(deal.p), formatINR(dealTotals(deal).total), formatDate(deal.until), link);
+}
+
+/** Fixed lines the deal page shows (same for every deal). */
+export const DEAL_NOTES: Record<Tone, { change: string; disclaimer: string }> = {
+  formal: {
+    change: "Anything not listed above, or a change to what is listed, will be quoted separately before work on it starts.",
+    disclaimer: "A quote and a record of acceptance made with BriefReady. Not legal advice.",
+  },
+  whatsapp: {
+    change: "Anything not listed here, or a change to it, gets quoted separately before I start on it.",
+    disclaimer: "A quote and a record of acceptance made with BriefReady. Not legal advice.",
+  },
+  hinglish: {
+    change: "Jo yahan list nahi hai, ya isme koi change, uska alag quote pehle bataunga, phir kaam shuru.",
+    disclaimer: "BriefReady se bana quote aur acceptance record. Legal advice nahi hai.",
+  },
+};
