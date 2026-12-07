@@ -91,3 +91,10 @@ describe("change message", () => {
     expect(buildChangeMessage(checkChange(locked, "hmm"), locked)).toMatch(/exactly what you'd like to change/);
   });
 });
+
+describe("Q23 (N → J): amounts never end on a comma", () => {
+  it("budget 30000, asap → 'budget 30000'", () => {
+    const r = buildReview({ request: "5 pages, budget 30000, asap" });
+    expect(r.items.find((i) => i.slot === "budget")?.quote?.text).toBe("budget 30000");
+  });
+});
