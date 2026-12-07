@@ -18,3 +18,6 @@ Approved decisions only, newest at the bottom. Format: date · decision · appro
 - 2026-12-07 · `/check` keeps Naman's one-look board layout (message + highlights on top, Said clearly / Unclear / Not mentioned / Your reply columns) · Jaiwardhan
 - 2026-12-07 · Fonts: Manrope (headings) + Inter (body); Newsreader for the client's words; Geist Mono for labels · Jaiwardhan
 - 2026-12-07 · Landing → product hand-off: pressing Enter in the hero morphs the message box into `/check` (shared-element transition, no reload), URL becomes `/check`, Back reverses it (Q22) · Jaiwardhan
+- 2026-12-07 · Deadline extended to Wed 9 Dec 10:00 IST; freeze Tue 8 Dec 22:00 · organisers / Jaiwardhan
+- 2026-12-07 · New features: A scope card + "Reply OK" lock + revision counter; B quote-backed change check with 3-option reply; C audio (voice notes, call recordings) via Groq Whisper → same check, "said on the call"; D client tap-to-answer link with state after # (no server, no login). Screenshot input only if time. Payment nudges, stage locks, timelines, evidence pack → Round 3 roadmap · Jaiwardhan
+- 2026-12-07 · Channel-neutral wording: requests from anywhere (WhatsApp, Fiverr, Upwork, email, Discord, calls); Hinglish stays the India edge · Jaiwardhan
