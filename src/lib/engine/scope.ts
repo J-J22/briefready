@@ -8,6 +8,7 @@ import type { Item, LockedScope, Review, ScopeCard, SlotId, Tone } from "@/lib/t
 import { openDecisions } from "./review";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
 import { voice } from "./voice";
+import { formatBudget } from "./codeFacts";
 
 const FIELD_SLOTS: SlotId[] = ["revisions", "approver", "deadline", "budget"];
 /** Settled, but terms of the job rather than things delivered ("Client sends text + photos"). */
@@ -42,7 +43,7 @@ export function buildScopeCard(review: Review): ScopeCard {
     if (!it) return null;
     const name = slotFor(review.projectType, s).name;
     const claim = it.claim.startsWith(`${name}: `) ? it.claim.slice(name.length + 2) : it.claim;
-    return strip(claim);
+    return s === "budget" && /^budget:/i.test(it.claim) ? strip(formatBudget(claim)) : strip(claim);
   };
   return {
     project: projectItem ? strip(projectItem.claim) : PROJECT_TYPES[review.projectType].label,

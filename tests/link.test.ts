@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildReview } from "@/lib/engine/review";
+import { notIncludedFor } from "@/lib/engine/readback";
 import {
   MAX_LINK, applyClientAnswers, buildClientReply, clientNotIncluded, clientQuestions, decodeClientAnswers,
   decodeConfirmLink, encodeClientAnswers, encodeConfirmLink,
@@ -104,8 +105,8 @@ describe("Q26 fixes", () => {
   });
   it("the freelancer's own 'Not included' line travels in the link", () => {
     const own = { ...review, notIncluded: "logo, photos, copywriting" };
-    expect(clientNotIncluded(decodeConfirmLink(encodeConfirmLink(own, { base }))!)).toBe("logo, photos, copywriting");
-    expect(clientNotIncluded(p)).toBe(review.notIncluded); // default: not carried
+    expect(clientNotIncluded(decodeConfirmLink(encodeConfirmLink(own, { base }))!)).toBe("photos, copywriting"); // logo is still an open question, so it isn't listed as not included
+    expect(clientNotIncluded(p)).toBe(notIncludedFor(review)); // same line as the reply (open topics left out)
   });
 });
 

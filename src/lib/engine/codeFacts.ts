@@ -67,3 +67,23 @@ export function findCodeFacts(text: string): CodeFact[] {
   }
   return out;
 }
+
+/**
+ * Money as people expect to read it: "25k" → "₹25,000", "20k tak" → "up to ₹20,000",
+ * "around 40k" → "around ₹40,000", "4-5k" → "₹4,000–5,000". Other currencies and anything
+ * without a clear amount are left exactly as written.
+ */
+export function formatBudget(text: string): string {
+  const t = text.trim();
+  if (/[$€£]|usd|eur|dollar/i.test(t) || !/\d/.test(t)) return t;
+  const unit = (u?: string) => (/^l/i.test(u ?? "") ? 1e5 : /^k/i.test(u ?? "") ? 1e3 : 1);
+  const m = t.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?))?\s*(k|lakh|lac|l)?\b/i);
+  if (!m) return t;
+  const inr = (n: number) => Math.round(n).toLocaleString("en-IN");
+  const a = Number(m[1]) * unit(m[3]);
+  const b = m[2] ? Number(m[2]) * unit(m[3]) : null;
+  if (a < 100) return t;
+  const amount = b ? `₹${inr(a)}–${inr(b)}` : `₹${inr(a)}`;
+  const qual = /\b(?:tak|max|maximum|up ?to|under|upto|within)\b/i.test(t) ? "up to " : /\b(?:around|about|approx|roughly|lagbhag)\b/i.test(t) ? "around " : "";
+  return `${qual}${amount}`;
+}
