@@ -156,7 +156,7 @@ export function ReplyPane({ c, pinned, pin, a }: { c: PageCtx; pinned: string | 
   const nameOf = (slot: SlotId) => slotFor(review.projectType, slot).name;
 
   return (
-    <section aria-label="Your reply" className="flex min-w-0 flex-col rounded-2xl border border-line bg-white shadow-xs">
+    <section aria-label="Your reply" className="flex min-w-0 flex-col rounded-2xl border border-line bg-white shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 sm:px-6">
         <h3 className="m-0 text-[17px] font-semibold text-ink">Your reply</h3>
         <Segmented
@@ -292,41 +292,32 @@ function Actions({ text, email, a }: { text: string; email: string; a: ReplyActi
   );
 }
 
-const STEPS: { step: Step; label: string; short: string }[] = [
-  { step: "send", label: "Send reply", short: "Send" },
-  { step: "answer", label: "Get their answer", short: "Answer" },
-  { step: "lock", label: "Lock scope", short: "Lock" },
-  { step: "quote", label: "Quote", short: "Quote" },
-];
+export type StageTab = { step: Step; label: string; note: string; done: boolean };
 
-/** Where this job is. Every step can be opened early, except the quote: it needs a locked scope. */
-export function Steps({ step, locked, accepted, go }: { step: Step; locked: boolean; accepted: boolean; go: (s: Step) => void }) {
-  const at = accepted ? STEPS.length : STEPS.findIndex((s) => s.step === step);
+/** The four stages of a job. Any of them can be opened at any time; a tick means it's really done. */
+export function StageTabs({ tabs, stage, go }: { tabs: StageTab[]; stage: Step; go: (s: Step) => void }) {
   return (
-    <ol aria-label="Steps" className="m-0 flex list-none items-center gap-1 p-0 max-sm:w-full max-sm:justify-between">
-      {STEPS.map((s, i) => {
-        const done = i < at;
-        const now = i === at;
+    <nav aria-label="Stages" className="grid grid-cols-4 border-b border-line2">
+      {tabs.map((t) => {
+        const on = t.step === stage;
         return (
-          <li key={s.step} className="flex items-center gap-1">
-            {i > 0 && <span aria-hidden="true" className={`h-px w-4 max-sm:w-2 ${i <= at ? "bg-ok" : "bg-line2"}`} />}
-            <button
-              type="button"
-              disabled={s.step === "quote" && !locked}
-              aria-current={now ? "step" : undefined}
-              onClick={() => go(s.step)}
-              className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-1.5 text-[14px] transition-colors enabled:hover:bg-soft2 max-sm:px-1 ${now ? "font-semibold text-ink" : "font-medium text-body"}`}
-            >
-              <span className={`grid size-[22px] flex-none place-items-center rounded-full text-[12px] font-semibold tabular-nums ${done ? "bg-ok text-white" : now ? "bg-ink text-white" : "border border-line2 text-body"}`}>
-                {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden="true" /> : i + 1}
-              </span>
-              <span className="max-sm:hidden">{s.label}</span>
-              <span className={now ? "sm:hidden" : "sr-only sm:hidden"}>{s.short}</span>
-              {done && <span className="sr-only">(done)</span>}
-            </button>
-          </li>
+          <button
+            key={t.step}
+            type="button"
+            aria-current={on ? "page" : undefined}
+            onClick={() => go(t.step)}
+            className={`relative flex min-w-0 flex-col items-start rounded-t-lg px-1.5 pb-2.5 pt-1.5 text-left transition-colors sm:px-3 ${on ? "text-ink" : "text-body hover:bg-soft2 hover:text-ink"}`}
+          >
+            <span className="flex max-w-full items-center gap-1 text-[14.5px] font-semibold leading-6 sm:gap-1.5 sm:text-[16px]">
+              <span className="truncate max-sm:hidden">{t.label}</span>
+              <span className="truncate sm:hidden">{t.step === "answer" ? "Answer" : t.label}</span>
+              {t.done && <Check className="size-3.5 flex-none text-ok sm:size-4" strokeWidth={3} role="img" aria-label="done" />}
+            </span>
+            <span className="max-w-full truncate text-[13px] leading-5 tabular-nums text-body">{t.note}</span>
+            {on && <motion.span layoutId="stage-line" className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-ink" transition={{ duration: 0.3, ease: EASE }} />}
+          </button>
         );
       })}
-    </ol>
+    </nav>
   );
 }

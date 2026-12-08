@@ -139,9 +139,9 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
         <Segmented label="Advance" full value={f.advance} options={ADVANCE} onChange={(advance) => set({ advance })} />
       </div>
       <div className="flex items-end gap-3">
-        <Field id="quote-from" label="Your name">
+        <Field id={`quote-from-${locked.id}`} label="Your name">
           <input
-            id="quote-from"
+            id={`quote-from-${locked.id}`}
             value={from}
             onChange={(e) => prefsStore.set((p) => ({ ...p, from: e.target.value }))}
             maxLength={40}
@@ -149,22 +149,22 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
             className={INPUT}
           />
         </Field>
-        <Field id="quote-to" label="Client’s name (optional)">
-          <input id="quote-to" value={f.to} onChange={(e) => set({ to: e.target.value })} maxLength={40} autoComplete="off" className={INPUT} />
+        <Field id={`quote-to-${locked.id}`} label="Client’s name (optional)">
+          <input id={`quote-to-${locked.id}`} value={f.to} onChange={(e) => set({ to: e.target.value })} maxLength={40} autoComplete="off" className={INPUT} />
         </Field>
       </div>
       <div className="flex items-end gap-3">
-        <Field id="quote-pay" label="How to pay (optional)">
-          <input id="quote-pay" value={f.pay} onChange={(e) => set({ pay: e.target.value })} maxLength={80} placeholder="UPI or bank transfer" className={INPUT} />
+        <Field id={`quote-pay-${locked.id}`} label="How to pay (optional)">
+          <input id={`quote-pay-${locked.id}`} value={f.pay} onChange={(e) => set({ pay: e.target.value })} maxLength={80} placeholder="UPI or bank transfer" className={INPUT} />
         </Field>
-        <Field id="quote-days" label="Valid for (days)">
-          <input id="quote-days" value={f.days} onChange={(e) => set({ days: e.target.value.replace(/\D/g, "") })} inputMode="numeric" maxLength={3} className={INPUT} />
+        <Field id={`quote-days-${locked.id}`} label="Valid for (days)">
+          <input id={`quote-days-${locked.id}`} value={f.days} onChange={(e) => set({ days: e.target.value.replace(/\D/g, "") })} inputMode="numeric" maxLength={3} className={INPUT} />
         </Field>
       </div>
       {/* Field grows to fill a row; on its own in this column it needs a row around it. */}
       <div className="flex">
-        <Field id="quote-gstin" label="GSTIN (only if you’re GST registered; adds 18%)">
-          <input id="quote-gstin" value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} maxLength={15} autoComplete="off" className={INPUT} />
+        <Field id={`quote-gstin-${locked.id}`} label="GSTIN (only if you’re GST registered; adds 18%)">
+          <input id={`quote-gstin-${locked.id}`} value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} maxLength={15} autoComplete="off" className={INPUT} />
         </Field>
       </div>
       <ToneSwitch />
@@ -246,9 +246,9 @@ function Acceptance({ id, saved }: { id: string; saved: SavedDeal }) {
       }}
       className="flex flex-col gap-2 rounded-xl border border-line p-4"
     >
-      <label htmlFor="acceptance" className="text-[16px] font-semibold leading-6 text-ink">Client accepted?</label>
+      <label htmlFor={`acceptance-${id}`} className="text-[16px] font-semibold leading-6 text-ink">Client accepted?</label>
       <textarea
-        id="acceptance"
+        id={`acceptance-${id}`}
         rows={2}
         value={text}
         onChange={(e) => {

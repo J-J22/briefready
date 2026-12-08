@@ -928,7 +928,7 @@ export function ReplyLog({ review, onOpen, title = "Settled by the client’s re
   );
 }
 
-export function ReplyPage({ c }: { c: Ctx }) {
+export function ReplyPage({ c, next }: { c: Ctx; next?: { label: string; go: () => void } }) {
   const [text, setText] = useState("");
   const example = c.sample !== null ? SAVED_SAMPLES[c.sample]?.replyItems?.reply : undefined;
   const fromReply = c.review.items.filter((i) => i.quote?.source === "reply");
@@ -1032,8 +1032,8 @@ export function ReplyPage({ c }: { c: Ctx }) {
       <ReplyLog review={c.review} onOpen={(id) => c.push({ name: "line", id })} />
 
       {c.review.log.length > 0 && (
-        <button type="button" onClick={c.back} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink hover:bg-soft">
-          Back to the brief
+        <button type="button" onClick={next?.go ?? c.back} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink hover:bg-soft">
+          {next?.label ?? "Back to the brief"}
         </button>
       )}
     </div>

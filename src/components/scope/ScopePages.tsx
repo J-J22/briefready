@@ -117,7 +117,10 @@ export function ScopePage({ review, openLocked }: { review: Review; openLocked: 
 
 // ---------------------------------------------------------------- after the OK
 
-export function LockedPage({ id, openChange, openQuote, back }: { id: string; openChange: () => void; openQuote: () => void; back: () => void }) {
+const MAIN = "inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-[#1d2939]";
+
+/** On /check, "Is this extra?" sits in the page's headline, so openChange is left out there. */
+export function LockedPage({ id, openChange, openQuote, back }: { id: string; openChange?: () => void; openQuote: () => void; back: () => void }) {
   const saved = dealsStore.use()[id];
   const locked = scopesStore.use().find((l) => l.id === id);
   if (!locked) return <p className="m-0 px-[18px] py-6 text-[15px] text-body">This scope was removed.</p>;
@@ -133,10 +136,12 @@ export function LockedPage({ id, openChange, openQuote, back }: { id: string; op
         <LockKeyhole className="size-4 flex-none text-ok" aria-hidden="true" />
         <span><strong className="font-semibold text-ok">Scope locked</strong> on {scopeDate(locked.lockedAt)}. Saved on this device only.</span>
       </p>
-      <button type="button" onClick={openChange} className="inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-[#1d2939]">
-        <FileQuestion className="size-[18px]" aria-hidden="true" /> Client asked for more: is it extra?
-      </button>
-      <button type="button" onClick={openQuote} className={OUTLINE}>
+      {openChange && (
+        <button type="button" onClick={openChange} className={MAIN}>
+          <FileQuestion className="size-[18px]" aria-hidden="true" /> Client asked for more: is it extra?
+        </button>
+      )}
+      <button type="button" onClick={openQuote} className={openChange ? OUTLINE : MAIN}>
         <ReceiptIndianRupee className="size-4" aria-hidden="true" /> {saved ? "Open the quote" : "Make a quote"}
       </button>
       <AcceptedBadge saved={saved} />

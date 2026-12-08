@@ -14,7 +14,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 /** The message as the client will read it. */
 export function Bubble({ text }: { text: string }) {
   return (
-    <div className="dot-grid rounded-xl bg-msgbg p-3">
+    <div className="rounded-xl bg-soft px-4 py-3.5">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={text}
@@ -22,7 +22,7 @@ export function Bubble({ text }: { text: string }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: EASE }}
-          className="whitespace-pre-line break-words rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] leading-[23px] text-ink"
+          className="whitespace-pre-line break-words text-[15px] leading-[23px] text-ink"
         >
           {chatRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>))}
         </motion.div>
