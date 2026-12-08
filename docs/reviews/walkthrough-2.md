@@ -47,13 +47,13 @@ Enter submits the name on the Accept bar. The client's budget change was caught 
 ### 2. Contract, Pay advance / QR and presentation are still not on the live site
 - Same as walkthrough 1 item 1. With about 5 hours to the 07:00 freeze, this is still the biggest gap between the README and the site. If
   "Add terms" can't go live, the README should say "coming" for these, not describe them as working.
-- Status: N (Q44) (N, Q44)
+- Status: contract and UPI fixed and live (N, 98ea8ee); presentation: board Q47
 
 ### 3. After the client's answers, "What I heard" is a list of labels
 - **Page:** /check, Reply tab, after "Read reply"
 - **Saw:** `What I heard: A website for a cafe, showing the menu and photos; Budget: 25k; Before Diwali; What's included: No SEO or blog in phase 1; Text and photos: You send text + photos; What "done" means: Live on your domain, tested on phone; Revision rounds: 2 rounds of changes; Final approval: You sign off alone`
 - **Expected:** the same plain style as before the answers ("Budget up to ₹25,000; You send the text and photos; Done means live on your domain and tested on phones; 2 rounds of changes; you sign off"). The labels that were fixed in the scope card came back here.
-- Status: engine fixed (J, 022e5a3): `plainLine(review, item)` in readback.ts gives "You send…", "Done means live on your domain…", "Budget ₹25,000". N: the living reply must use it (its test is red until then)
+- Status: fixed (J, 022e5a3; N, 0005fa5)
 
 ### 4. The client page lists logo and hosting as not included; the freelancer's reply doesn't
 - **Page:** /c
@@ -66,19 +66,19 @@ Enter submits the name on the Accept bar. The client's budget change was caught 
 - **Did:** the client wrote "budget badha ke 25k kar do"; tapped Apply.
 - **Saw:** "Budget: 25k" in the reply, "Budget 25k" on the scope card, "Client's budget: 25k" on the quote form, and "₹3,000 over the client's budget (25k)". Before the change it said "Budget up to ₹20,000".
 - **Expected:** "Budget up to ₹25,000" everywhere, the same formatting as the original budget.
-- Status: engine part fixed (J, 022e5a3): `formatBudget()` (codeFacts.ts) on the reply and the scope card. N: use it on the quote form and the over-budget note
+- Status: fixed (J, 022e5a3; N, 98ea8ee)
 
 ### 6. Toasts at the top cover the headline and content
 - **Page:** /check
 - **Saw:** after Lock scope the "Scope locked… Undo" toast covers the "Scope locked" badge and the headline. After a chip it covers the "Not included" line. Better than covering the main button, but it sits on the most important text for about 4 s.
 - **Expected:** top right corner, or a slimmer toast, clear of the headline.
-- Status: N
+- Status: fixed (N, 98ea8ee): side panel on computers, over the header on phones
 
 ### 7. React hydration error on the landing page
 - **Page:** / (first load, with 2 recent checks in local storage)
 - **Saw:** console `Minified React error #418` (text content didn't match the server HTML). Probably the "Recent 2" count or another value read from local storage during the first render.
 - **Expected:** no console errors. Read local storage in an effect, after the first render.
-- Status: N
+- Status: can't reproduce, live or local (N, board Q45)
 
 ### 8. Sample call is tagged "High risk" with nothing vague
 - **Page:** /check, sample call
