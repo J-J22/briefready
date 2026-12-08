@@ -7,6 +7,7 @@
 import type { Item, LockedScope, Review, ScopeCard, SlotId, Tone } from "@/lib/types";
 import { openDecisions } from "./review";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
+import { voice } from "./voice";
 
 const FIELD_SLOTS: SlotId[] = ["revisions", "approver", "deadline", "budget"];
 /** Settled, but terms of the job rather than things delivered ("Client sends text + photos"). */
@@ -28,6 +29,12 @@ function confirmedFor(items: Item[], slot: SlotId): Item | undefined {
 
 export function buildScopeCard(review: Review): ScopeCard {
   const confirmed = review.items.filter((i) => i.label === "confirmed" && i.claim);
+  // "Text and photos: Client sends text + photos" (a client's answer) → "Client sends text + photos".
+  const unlabel = (i: Item) => {
+    if (!i.slot) return i.claim;
+    const name = slotFor(review.projectType, i.slot).name;
+    return i.claim.startsWith(`${name}: `) ? i.claim.slice(name.length + 2) : i.claim;
+  };
   const projectItem = confirmed.find((i) => i.slot === null && i.by !== "user");
   // A client's answer is stored as "Final approval: You sign off alone": drop the repeated label.
   const field = (s: SlotId) => {
@@ -42,15 +49,17 @@ export function buildScopeCard(review: Review): ScopeCard {
     projectType: review.projectType,
     deliverables: confirmed
       .filter((i) => i !== projectItem && !isExclusion(i) && !(i.slot && (FIELD_SLOTS.includes(i.slot) || TERM_SLOTS.includes(i.slot))))
-      .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
+      .map((i) => ({ claim: strip(unlabel(i)), quote: i.quote, by: i.by })),
     alsoAgreed: confirmed
       .filter((i) => i.slot && TERM_SLOTS.includes(i.slot))
-      .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
+      .map((i) => ({ claim: strip(unlabel(i)), quote: i.quote, by: i.by })),
     notIncluded: (() => {
       const own = confirmed.filter(isExclusion).map((i) => i.claim.replace(/^[^:]*:\s*/, "").trim().replace(EXCLUSION, ""));
       const said = own.join(" ").toLowerCase();
       // Defaults the client's own exclusion already covers ("SEO or blog in phase 1" covers "SEO") are not repeated.
-      const defaults = review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter((s) => s && !said.includes(s.toLowerCase()));
+      const openSlots = new Set(review.items.filter((i) => i.slot && i.label !== "confirmed").map((i) => i.slot));
+      const stillOpen = (x: string) => (openSlots.has("brand") && /logo|brand/i.test(x)) || (openSlots.has("hosting") && /hosting|domain/i.test(x));
+      const defaults = review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter((s) => s && !said.includes(s.toLowerCase()) && !stillOpen(s));
       return [...own, ...defaults];
     })(),
     revisions: field("revisions"),
@@ -93,11 +102,12 @@ export function buildScopeMessage(card: ScopeCard, opts: { tone?: Tone; format?:
   const format = opts.format ?? "chat";
   const t = L[tone];
   const b = (s: string) => (format === "chat" ? `*${s}*` : format === "markdown" ? `**${s}**` : s);
-  const v = (x: string | null) => x ?? `[${t.tbc}]`;
+  const v = (x: string | null) => (x ? voice(x, "freelancer") : `[${t.tbc}]`);
+  const say = (x: string) => voice(x, "freelancer");
   const lines = [
     `${b(t.title)}: ${card.project}`,
-    `${b(t.deliverables)}: ${card.deliverables.length ? card.deliverables.map((d) => d.claim).join("; ") : `[${t.tbc}]`}`,
-    ...(card.alsoAgreed.length ? [`${b(t.also)}: ${card.alsoAgreed.map((d) => d.claim).join("; ")}`] : []),
+    `${b(t.deliverables)}: ${card.deliverables.length ? card.deliverables.map((d) => say(d.claim)).join("; ") : `[${t.tbc}]`}`,
+    ...(card.alsoAgreed.length ? [`${b(t.also)}: ${card.alsoAgreed.map((d) => say(d.claim)).join("; ")}`] : []),
     `${b(t.notIncluded)}: ${card.notIncluded.join(", ")}`,
     `${b(t.revisions)}: ${v(card.revisions)}`,
     `${b(t.approver)}: ${v(card.approver)}`,

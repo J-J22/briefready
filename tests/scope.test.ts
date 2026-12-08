@@ -84,7 +84,7 @@ describe("Q26 fixes (scope)", () => {
     const card = buildScopeCard(r);
     expect(card.deliverables.map((d) => d.claim)).not.toContain("Client sends all text and photos");
     expect(card.alsoAgreed.map((d) => d.claim)).toContain("Client sends all text and photos");
-    expect(buildScopeMessage(card)).toContain("*Also agreed*: Client sends all text and photos");
+    expect(buildScopeMessage(card)).toContain("*Also agreed*: You send all text and photos");
   });
   it("dates drop a trailing full stop ('by 20 January.')", () => {
     const r = buildReview({ request: "Need a website by 20 January." });

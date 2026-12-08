@@ -248,6 +248,30 @@ export function validateDeal(raw: unknown): Deal | null {
   return x as unknown as Deal;
 }
 
+// ---------- over the client's budget? ----------
+
+/** "20k", "₹20,000", "1.5 lakh", "20 hazar" → rupees. Null when there's no clear number. */
+export function parseRupees(text: string): number | null {
+  const m = text.toLowerCase().replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k|lakh|lac|l|hazar|hajar|thousand)?\b/);
+  if (!m) return null;
+  const n = Number(m[1]) * ({ k: 1e3, thousand: 1e3, hazar: 1e3, hajar: 1e3, lakh: 1e5, lac: 1e5, l: 1e5 } as Record<string, number>)[m[2] ?? ""] || Number(m[1]);
+  return Number.isFinite(n) && n >= 100 ? Math.round(n) : null;
+}
+
+/**
+ * When the quote's total is over the budget the client gave, a note with their own words
+ * ("₹1,000 over the budget they gave: 'budget 20k tak'"). Ranges use the top end. Null when not over.
+ */
+export function overBudget(locked: LockedScope, deal: Deal): { budget: number; over: number; quote: string } | null {
+  const item = locked.items.find((i) => i.slot === "budget");
+  const words = item?.quote?.text ?? locked.card.budget ?? "";
+  const nums = words.replace(/,/g, "").match(/\d+(?:\.\d+)?\s*(?:k|lakh|lac|hazar|thousand)?/gi) ?? [];
+  const budget = Math.max(0, ...nums.map((x) => parseRupees(x) ?? 0));
+  const { total } = dealTotals(deal);
+  if (!budget || total <= budget) return null;
+  return { budget, over: total - budget, quote: words };
+}
+
 // ---------- paying the advance by UPI ----------
 
 /** A UPI ID: "name@bank" (letters, digits, dot, dash, underscore). */
@@ -281,7 +305,7 @@ export function buildAcceptance(deal: Deal, name: string, now = new Date()): str
   const t = AT[deal.tone];
   const who = cut(name.trim(), 40);
   const code = `BRD1.${toB64url(JSON.stringify({ f: dealFingerprint(deal), n: who, at: now.toISOString() }))}`;
-  return `${t.accept(lowerFirst(deal.p), formatINR(dealTotals(deal).total), deal.from)}\n${who}, ${day(now)}\n\n${t.code}: ${code}`;
+  return `${t.accept(lowerFirst(deal.p), formatINR(dealTotals(deal).total), deal.from)}\n${who}, ${formatDate(day(now))}\n\n${t.code}: ${code}`;
 }
 
 const lowerFirst = (t: string) => (/^[A-Z](?:[a-z]|\s)/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);

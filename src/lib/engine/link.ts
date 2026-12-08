@@ -11,6 +11,7 @@
 import type { Item, ProjectType, Question, QuestionStyle, Review, SlotId, Tone } from "@/lib/types";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
 import { buildQuestions, fitText, openDecisions, questionContext, riskOf } from "./review";
+import { voice } from "./voice";
 import { findVague } from "./vague";
 
 const SLOT_IDS: SlotId[] = [
@@ -79,7 +80,7 @@ function linkSlots(review: Review): SlotId[] {
 export function buildConfirmPayload(review: Review, opts: { tone?: Tone; style?: QuestionStyle; from?: string } = {}): ConfirmPayload {
   const heard = review.items
     .filter((i) => i.label === "confirmed" && i.claim)
-    .map((i) => cut(i.claim.replace(/^Deliverable:\s*/i, "").trim(), MAX_LINE))
+    .map((i) => cut(voice(i.claim.replace(/^Deliverable:\s*/i, "").trim(), "freelancer"), MAX_LINE))
     .slice(0, MAX_HEARD);
   const from = opts.from?.trim() ? cut(opts.from.trim(), 40) : undefined;
   const ni = review.notIncluded.trim() && review.notIncluded.trim() !== PROJECT_TYPES[review.projectType].notIncluded
@@ -175,7 +176,7 @@ export function encodeClientAnswers(p: ConfirmPayload, answers: ClientAnswers, n
 export function buildClientReply(p: ConfirmPayload, answers: ClientAnswers, note?: string): string {
   const t = RT[p.tone];
   const qs = clientQuestions(p).filter((q) => answers[q.slot]?.trim());
-  const lines = qs.map((q) => `${q.name}: ${answers[q.slot]!.replace(/\s+/g, " ").trim()}`);
+  const lines = qs.map((q) => `${q.name}: ${voice(answers[q.slot]!.replace(/\s+/g, " ").trim(), "client")}`);
   const n = note?.trim();
   return [
     lines.length ? `${t.intro}\n${lines.join("\n")}` : "",

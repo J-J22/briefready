@@ -16,7 +16,7 @@ type TypeConfig = {
 export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
   website: {
     label: "Website", na: [], override: {},
-    notIncluded: "writing the page text, photos, logo design, SEO, hosting",
+    notIncluded: "writing the page text, taking photos, logo design, SEO, hosting",
   },
   landing: {
     label: "Landing page", na: ["maintenance"],
@@ -44,7 +44,7 @@ export const PROJECT_TYPES: Record<ProjectType, TypeConfig> = {
             "Hero + 4 sections + enquiry form chalega?"]),
       },
     },
-    notIncluded: "copywriting, photos, ads setup, hosting",
+    notIncluded: "copywriting, taking photos, ads setup, hosting",
   },
   app: {
     label: "App", na: [],

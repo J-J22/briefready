@@ -6,6 +6,7 @@
 
 import type { QuestionStyle, Review, Tone } from "@/lib/types";
 import { openDecisions } from "./review";
+import { voice } from "./voice";
 
 export type ReadbackFormat = "chat" | "email" | "markdown" | "plain";
 
@@ -43,6 +44,13 @@ const T: Record<Tone, {
   },
 };
 
+/** The "Not included" line, minus topics that are still an open question (logo, hosting): never both. */
+export function notIncludedFor(review: Review): string {
+  const open = new Set(openDecisions(review.items).map((i) => i.slot));
+  const drop: [string, RegExp][] = [["brand", /logo|brand/i], ["hosting", /hosting|domain/i]];
+  return review.notIncluded.split(/,\s*/).filter((x) => !drop.some(([slot, re]) => open.has(slot as never) && re.test(x))).join(", ") || review.notIncluded;
+}
+
 export function buildReadback(
   review: Review,
   opts: { tone?: Tone; style?: QuestionStyle; format?: ReadbackFormat; reasons?: boolean } = {},
@@ -55,15 +63,15 @@ export function buildReadback(
 
   const confirmed = review.items
     .filter((i) => i.label === "confirmed" && i.by !== "user" && i.claim)
-    .map((i) => i.claim.replace(/^Deliverable:\s*/i, ""));
-  const assumed = review.items.filter((i) => i.label === "confirmed" && i.by === "user").map((i) => i.claim);
+    .map((i) => voice(i.claim.replace(/^Deliverable:\s*/i, ""), "freelancer"));
+  const assumed = review.items.filter((i) => i.label === "confirmed" && i.by === "user").map((i) => voice(i.claim, "freelancer"));
   const openSlots = new Set(openDecisions(review.items).map((i) => i.slot));
   const questions = review.questions.filter((x) => x.included && openSlots.has(x.slot));
 
   let out = format === "email" ? (review.origin === "call" ? t.helloCall : t.hello) : "";
   out += `${b(review.origin === "call" ? t.heardCall : t.heard)} ${confirmed.length ? confirmed.join("; ") : t.fallback}\n`;
   if (assumed.length) out += `${b(t.assumed)} ${assumed.join("; ")}\n`;
-  out += `${b(t.notIncluded)} ${review.notIncluded}\n`;
+  out += `${b(t.notIncluded)} ${notIncludedFor(review)}\n`;
   if (questions.length) {
     out += `\n${b(t.confirm)}\n`;
     questions.forEach((x, i) => {
