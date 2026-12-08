@@ -120,7 +120,7 @@ export function clausesFor(t: TermsInput): Clause[] {
   } else if (formats) {
     out.push({ heading: "Files", text: formatsText(formats) });
   }
-  // A real date, never "as agreed" (law-checker rules above). Recorded as the
+  // A real date, never "as agreed". Recorded as the
   // owner set it; nothing here says what a late delivery costs.
   if (a.delivery?.date) {
     out.push({ heading: "Delivery date", text: deliveryDateText(a.delivery.date) });
@@ -146,7 +146,7 @@ export function clausesFor(t: TermsInput): Clause[] {
     } else if (p.trigger === "on_release") {
       out.push({ heading: "Payment", text: `Each payment is due within ${days(p.termDays)} of the Client releasing or publishing the work.` });
     } else {
-      // After an objection, the clock runs from acceptance, never before it (law-checker, 18 Nov).
+      // After an objection, the clock runs from acceptance, never before it.
       out.push({
         heading: "Payment",
         text:
@@ -158,7 +158,7 @@ export function clausesFor(t: TermsInput): Clause[] {
     }
   }
 
-  // When the work counts as accepted (FLOW §18, 3.1): in every contract, right
+  // When the work counts as accepted: in every contract, right
   // after Payment, so silence counts as acceptance only where the client agreed
   // to it. Pending legal review (can a contract shorten the Act's 15 days?).
   if (p?.deemedAcceptanceDays !== undefined) {
@@ -240,7 +240,7 @@ export function clausesFor(t: TermsInput): Clause[] {
     else out[at] = clause;
   }
 
-  // The plain words are a guide; the exact wording governs (critic, 18 Nov).
+  // The plain words are a guide; the exact wording governs.
   out.push({
     heading: "How to read this agreement",
     text: "The exact wording of each clause above governs. The plain sentences and the summary shown with this agreement are a guide to it.",

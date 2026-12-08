@@ -69,7 +69,7 @@ export const DealAnswersSchema = z.strictObject({
   revisions: z
     .strictObject({
       unlimited: z.boolean().optional(),
-      // Rounds of revisions included in the fee (FLOW §18, 3.7). Ignored when unlimited.
+      // Rounds of revisions included in the fee. Ignored when unlimited.
       included: z.int().min(1).max(20).optional(),
       changeOrderClause: z.boolean().optional(), // extra work beyond scope is paid extra
     })

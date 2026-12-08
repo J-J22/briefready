@@ -187,14 +187,14 @@ export const RULES: readonly Rule[] = [
     },
   },
   {
-    // The objection window written into the contract (FLOW §18, 3.1).
+    // The objection window written into the contract.
     id: "ACC-01",
     title: "Shorter than the MSMED Act's window to object",
     basis: "statute",
     citations: ["MSMED-2b", "MSMED-2b-expl"],
     check: (a) => {
       const d = a.payment?.deemedAcceptanceDays;
-      // Only where acceptance moves the payment clock (law-checker, 18 Nov).
+      // Only where acceptance moves the payment clock.
       if (d === undefined || d >= 15 || a.payment?.trigger === "on_release" || a.payment?.trigger === "fixed_date") return null;
       return {
         severity: "info",
@@ -390,7 +390,7 @@ export const RULES: readonly Rule[] = [
   {
     // Contract import (K2): "shall vest in the Company ... whether or not
     // payment has been made". Not illegal; a bad bargain. The fix's clause is
-    // pending legal review (FLOW §17.5).
+    // pending legal review.
     id: "IP-02",
     title: "The contract gives the client ownership from the start, even if they never pay",
     basis: "good_practice",

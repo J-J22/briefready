@@ -69,7 +69,7 @@ export const CHECKLIST: ChecklistItem[] = [
     wording:
       "{rounds} of revisions are included in the fee. Further changes, and any work beyond the agreed scope, will be quoted and paid separately.",
     input: { kind: "rounds", label: "Rounds of revisions included", default: 2 },
-    // Asked until the deal sets a number of rounds (FLOW §18, 3.7).
+    // Asked until the deal sets a number of rounds.
     appliesTo: (a) => a.revisions?.unlimited !== true && a.revisions?.included === undefined,
   },
   {

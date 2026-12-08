@@ -1,10 +1,10 @@
-// The exact words of the law that Kala-Kalam relies on. Every rule and
+// The exact words of the law that BriefReady's contract checks rely on. Every rule and
 // calculation points at entries here by id, so any number we show can be
 // traced back to the text it comes from.
 //
 // verified: false = "pending legal review". India Code blocks automated
 // access. Re-checked on 19 Nov 2026 against official copies
-// (docs/research/verified-law-2026-11-19.md). Earlier quotes come from: the MSMED Act as enacted (Gazette of India,
+// (see the dates on each source below). Earlier quotes come from: the MSMED Act as enacted (Gazette of India,
 // 16 June 2006); Indian Kanoon bare-act pages for the Contract Act and the
 // Copyright Act (2012 changes cross-checked against the amending Act on WIPO
 // Lex). Before setting verified: true, a person must compare each quote with
@@ -24,7 +24,7 @@ export type LawSource = {
 const MSMED = "Micro, Small and Medium Enterprises Development Act, 2006";
 // The Gazette of 16 June 2006, as hosted by DC-MSME (central government).
 // Switched from the Delhi Industries copy on 19 Nov 2026 (docs/research/
-// verified-law-2026-11-19.md §2: the quotes match this copy word for word).
+// checked by hand: the quotes match this copy word for word).
 const MSMED_GAZETTE = "https://www.dcmsme.gov.in/MSMED2006.pdf";
 const ITA_2025 = "Income-tax Act, 2025 (No. 30 of 2025)";
 const ITA_2025_GAZETTE = "https://egazette.gov.in/WriteReadData/2025/265620.pdf";
@@ -138,7 +138,7 @@ export const LAW_SOURCES = {
     url: "https://indiankanoon.org/doc/679619/",
     checkedOn: "2026-11-20",
     verified: false,
-    note: "Applies where the contract was voidable for the delay, i.e. time was of the essence (s.55, first paragraph). Whether time was of the essence, and whether any loss can be claimed, is for the parties or a court, never decided by Kala-Kalam. Pending legal review.",
+    note: "Applies where the contract was voidable for the delay, i.e. time was of the essence (s.55, first paragraph). Whether time was of the essence, and whether any loss can be claimed, is for the parties or a court, never decided by BriefReady. General information, not legal advice.",
   },
   "CRA-17": {
     id: "CRA-17",

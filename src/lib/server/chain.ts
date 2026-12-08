@@ -1,4 +1,4 @@
-// The hash chain behind each deal's event record (adapted from Kala-Kalam's ledger). Server only.
+// The hash chain behind each deal's event record (adapted from a team member's earlier work). Server only.
 //
 // Every event stores a fingerprint (SHA-256) of itself AND of the event before it. Change one old
 // event, even a single letter, and its fingerprint no longer matches, nor does any after it.

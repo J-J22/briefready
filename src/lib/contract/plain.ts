@@ -1,4 +1,4 @@
-// A contract anyone can read (FLOW §18, 3.3). For every clause the code
+// A contract anyone can read. For every clause the code
 // writes, from the SAME answers, three more things:
 //   question  a heading in the reader's words ("What do I get?")
 //   plain     one plain sentence, using the parties' names
