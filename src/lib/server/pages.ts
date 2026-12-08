@@ -5,6 +5,7 @@ import { THEME_OPTIONS, validateTheme, type Theme } from "@/lib/engine/theme";
 import { formatDate, formatINR, dealTotals, type Deal } from "@/lib/engine/deal";
 import type { DealStatus } from "@/lib/api/handleDeals";
 import type { DemoStep } from "@/lib/engine/demo";
+import { brandHtml } from "@/lib/engine/brand";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -74,7 +75,7 @@ h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#5b616b;mar
 .st{margin-top:8px;font-size:14px;line-height:1.9}.st b{display:inline-block;min-width:16px}.ok{color:#2f6b4f}.no{color:#9aa0a8}.warn{background:#fff4e5;border:1px solid #f0c27a;border-radius:8px;padding:10px;font-size:13px}`;
   const btns = (group: string, items: { id: string; label: string }[]) => items.map((x) => `<button type="button" data-g="${group}" data-v="${esc(x.id)}">${esc(x.label)}</button>`).join("");
   const body = `<div class="app"><aside class="side">
-<p class="m" style="margin:0">Your proposal · ${esc(total)}</p><h1 style="font-size:22px;margin:4px 0 0">${esc(data.deal.p)}</h1>
+<p style="margin:0 0 14px">${brandHtml(22, "#101828")}</p><p class="m" style="margin:0">Your proposal · ${esc(total)}</p><h1 style="font-size:22px;margin:4px 0 0">${esc(data.deal.p)}</h1>
 <div id="keyerr" class="warn" hidden>This edit link is missing its private key. Open it from BriefReady again to save changes and see the live status.</div>
 <h2>Start from a look</h2><div class="sw">${o.presets.map((p) => `<button type="button" data-g="preset" data-v="${p.id}"><i style="background:linear-gradient(135deg,${p.bg} 55%,${p.accent} 55%)"></i><span>${esc(p.label)}</span></button>`).join("")}</div>
 <h2>Accent colour</h2><div class="row"><input type="color" id="accent" aria-label="Accent colour"><button type="button" class="seg" id="accReset" style="border:1px solid #d6d2c8;border-radius:8px;background:#fff;padding:7px 11px;cursor:pointer">Use the look's colour</button></div>
@@ -119,7 +120,7 @@ export function verifyPage(v: { intact: boolean; project: string; parties: { fro
   const css = `.badge{display:inline-block;padding:8px 14px;border-radius:8px;font-weight:700;margin:6px 0 18px}.ok{background:#e3f1ea;color:#2f6b4f}.bad{background:#fbe4e1;color:#b3261e}
 ol{list-style:none;padding:0;border-left:2px solid #d6d2c8;margin:18px 0 0 6px}li{padding:0 0 18px 18px;position:relative}li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:#0f5e63}
 li span{display:block;color:#5b616b;font-size:13px}code{font-size:12px;color:#5b616b}`;
-  const body = `<div class="wrap"><p class="m">Verify this agreement</p><h1>${esc(v.project)}</h1><p class="m">${esc(v.parties.from)}${v.parties.to ? ` and ${esc(v.parties.to)}` : ""}</p>
+  const body = `<div class="wrap"><p style="margin:0 0 18px">${brandHtml(24, "#101828")}</p><p class="m">Verify this agreement</p><h1>${esc(v.project)}</h1><p class="m">${esc(v.parties.from)}${v.parties.to ? ` and ${esc(v.parties.to)}` : ""}</p>
 <div class="badge ${v.intact ? "ok" : "bad"}">${v.intact ? "✓ Record intact: nothing has been changed since it was written" : "✗ Changed after it was written: don't rely on this record"}</div>
 <ol>${rows}</ol><p class="m">Each step carries a fingerprint (SHA-256) of itself and of the step before it, so editing any step, or the agreed terms, shows up here. Tamper-evident, not tamper-proof. Terms fingerprint: <code>${esc(v.fingerprint)}</code>.</p><p class="m">A record of acceptance made with BriefReady. Not legal advice.</p></div>`;
   return html(shell(`Verify: ${v.project}`, body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'");
@@ -176,7 +177,7 @@ export function demoPage(steps: DemoStep[]): Response {
   const slides = steps.map((s, k) => `<section class="step" data-i="${k}" ${k ? "hidden" : ""}><div class="copy"><p class="num">${String(k + 1).padStart(2, "0")}</p><p class="k">${esc(names[k] ?? s.title)}</p><h2>${esc(s.say)}</h2></div><div class="art">${panel(s)}</div></section>`).join("");
   const css = `:root{--night:#070b1a;--night2:#0a1126;--mint:#34d399;--haze:#a9b4c8;--snow:#f2f5fa;--ink:#101828;--body:#475467;--line:#e4e7ec;--ok:#067647;--okb:#dcfae6;--okhl:#d1fadf;--un:#b54708;--unb:#fef0c7;--unhl:#fdefd5;--rep:#1849a9;--repb:#e0edff;--you:#5925dc;--youb:#ebe9fe}
 body{background:radial-gradient(1200px 600px at 80% -10%,#12305a55,transparent),radial-gradient(900px 500px at -10% 110%,#0b3b2e55,transparent),var(--night);color:var(--snow);font-family:Inter,ui-sans-serif,system-ui,sans-serif;min-height:100vh}
-.top{display:flex;align-items:center;gap:18px;padding:16px 28px}.brand{margin-right:auto;display:flex;align-items:center}.brand img{height:28px;width:auto;display:block;border-radius:6px}
+.top{display:flex;align-items:center;gap:18px;padding:16px 28px}.brand{margin-right:auto;display:flex;align-items:center;text-decoration:none}
 .top a{color:var(--haze);text-decoration:none;font-size:14px}.top a:hover{color:#fff}
 .pills{display:flex;gap:6px;list-style:none;margin:0;padding:6px 28px 0;overflow-x:auto}.pills button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #1d2a47;background:#0d1530;color:var(--haze);border-radius:999px;padding:7px 12px 7px 7px;font:inherit;font-size:13px;cursor:pointer}
 .pills button span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16213f;font-size:12px}.pills button.on{color:#fff;border-color:var(--mint)}.pills button.on span{background:var(--mint);color:var(--night)}.pills button.done span{background:#14453a;color:var(--mint)}
@@ -204,7 +205,7 @@ mark{background:var(--okhl);color:var(--ok);border-bottom:2px solid #079455;padd
 .step{--e:cubic-bezier(.22,1,.36,1)}.step .copy{animation:up .6s var(--e)}.step .art{animation:up .7s var(--e) .08s both}@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 #end{display:block;text-align:center;padding-top:40px}#end h2{max-width:820px;margin:0 auto 26px;font-size:clamp(28px,4vw,48px)}#end .ctl{position:static;background:none;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){.ln,.step .copy,.step .art{animation:none;opacity:1;transform:none}.bar i{transition:none!important}}`;
-  const body = `<header class="top"><a class="brand" href="/" aria-label="BriefReady home"><img src="/brand/briefready-logo-dark.png" alt="BriefReady" height="28"></a><a href="/">Home</a><a href="/check">Try your own message</a></header>${pills}<div class="bar"><i id="bar"></i></div>
+  const body = `<header class="top"><a class="brand" href="/" aria-label="BriefReady home">${brandHtml(26)}</a><a href="/">Home</a><a href="/check">Try your own message</a></header>${pills}<div class="bar"><i id="bar"></i></div>
 <main class="stage">${slides}<section class="step" id="end" data-i="${steps.length}" hidden><p class="k">That's the whole job</p><h2>From a messy message to an accepted, paid deal. Every point backed by the client's own words.</h2><div class="ctl"><a class="pri" href="/check">Try it with your own message</a><a href="/demo/proposal">See the proposal your client gets</a><button type="button" id="again">Watch again</button></div></section></main>
 <nav class="ctl" id="nav"><button type="button" id="back">Back</button><button type="button" id="play" aria-pressed="true">Pause</button><button type="button" class="pri" id="next">Next</button><span id="pos" aria-live="polite"></span></nav>
 <script>
