@@ -4,6 +4,7 @@ import { buildProposalHtml } from "@/lib/engine/proposal";
 import { THEME_OPTIONS, validateTheme, type Theme } from "@/lib/engine/theme";
 import { formatDate, formatINR, dealTotals, type Deal } from "@/lib/engine/deal";
 import type { DealStatus } from "@/lib/api/handleDeals";
+import type { DemoStep } from "@/lib/engine/demo";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -122,4 +123,73 @@ li span{display:block;color:#5b616b;font-size:13px}code{font-size:12px;color:#5b
 <div class="badge ${v.intact ? "ok" : "bad"}">${v.intact ? "✓ Record intact: nothing has been changed since it was written" : "✗ Changed after it was written: don't rely on this record"}</div>
 <ol>${rows}</ol><p class="m">Each step carries a fingerprint (SHA-256) of itself and of the step before it, so editing any step, or the agreed terms, shows up here. Tamper-evident, not tamper-proof. Terms fingerprint: <code>${esc(v.fingerprint)}</code>.</p><p class="m">A record of acceptance made with BriefReady. Not legal advice.</p></div>`;
   return html(shell(`Verify: ${v.project}`, body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'");
+}
+
+// ---------- "Watch the whole journey" (/demo) ----------
+
+
+/** Chat text → safe HTML: escape first, then *bold* and line breaks. */
+const chat = (t: string) => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/_([^_\n]+)_/g, "<i>$1</i>").replace(/\n/g, "<br>");
+
+function highlight(text: string, spans: { start: number; end: number; vague?: boolean }[]): string {
+  const ok = spans.filter((s) => s.start >= 0 && s.end <= text.length && s.end > s.start).sort((a, b) => a.start - b.start);
+  let out = "", at = 0;
+  for (const s of ok) {
+    if (s.start < at) continue;
+    out += esc(text.slice(at, s.start)) + `<mark${s.vague ? ' class="v"' : ""}>${esc(text.slice(s.start, s.end))}</mark>`;
+    at = s.end;
+  }
+  return out + esc(text.slice(at));
+}
+
+export function demoPage(steps: DemoStep[]): Response {
+  const panel = (s: DemoStep): string => {
+    switch (s.key) {
+      case "brief": {
+        const spans = s.review.items.filter((i) => i.label === "confirmed" && i.quote?.source === "client").map((i) => i.quote!);
+        const vague = s.review.items.filter((i) => i.label === "unclear" && i.quote?.source === "client").map((i) => ({ ...i.quote!, vague: true }));
+        return `<div class="two"><div class="card"><p class="lab">Client's message</p><p class="msg">${highlight(s.review.request, [...spans, ...vague])}</p><p class="leg"><span class="g"></span> said clearly · <span class="y"></span> vague, needs asking</p></div><div class="card"><p class="lab">Your reply, ready to send</p><p class="out">${chat(s.reply)}</p></div></div>`;
+      }
+      case "answers":
+        return `<div class="two"><div class="card"><p class="lab">The client tapped their answers</p><p class="out">${chat(s.clientReply.replace(/\n\n?(Code|Acceptance code): \S+$/, ""))}</p></div><div class="card"><p class="lab">Your brief now</p><p class="big">${s.review.items.filter((i) => i.label === "confirmed").length} points settled</p><p class="m">${s.review.questions.length ? `${s.review.questions.length} still to ask` : "Nothing left to ask"} · every answer quotes the client's reply</p></div></div>`;
+      case "lock":
+        return `<div class="card"><p class="lab">One short scope both sides agree on</p><p class="out">${chat(s.message)}</p></div>`;
+      case "extra":
+        return `<div class="two"><div class="card"><p class="lab">New ask: "bhai ek online ordering bhi daal do Razorpay ke saath…"</p>${s.check.items.map((i) => `<p class="ver ${i.verdict}"><b>${i.verdict === "new-work" ? "Extra" : i.verdict === "in-scope" ? "Already agreed" : "Unclear"}</b> ${esc(i.claim)}</p>`).join("")}</div><div class="card"><p class="lab">Polite reply with options</p><p class="out">${chat(s.message)}</p></div></div>`;
+      case "deal": {
+        const t = dealTotals(s.deal);
+        return `<div class="stats"><div><p class="big">${esc(formatINR(t.total))}</p><p class="m">total${t.advance ? `, ${esc(formatINR(t.advance))} to start` : ""}</p></div><div><p class="big">${s.clauses}</p><p class="m">numbered clauses</p></div><div><p class="big">${s.lawFlags}</p><p class="m">warnings under Indian law</p></div></div><p class="m c">Scope in the client's own words, price, advance, revisions, copyright, cancellation. Checked against the Contract Act, the Copyright Act and the MSMED Act before sending.</p>`;
+      }
+      case "accept":
+        return `<div class="two"><div class="card"><p class="lab">The client accepted on the proposal page</p><p class="stamp">Accepted ✓</p><p class="out">${chat(s.acceptance.replace(/\n\n?(Code|Acceptance code): \S+$/, ""))}</p></div><div class="card"><p class="lab">Then paid the advance</p><span class="pay">Pay ${esc(formatINR(dealTotals((steps.find((x) => x.key === "deal") as Extract<DemoStep, { key: "deal" }>).deal).advance ?? 0))} by UPI</span><p class="m">Opens any UPI app. You see "accepted" and "paid" live, and a Verify page shows if anything changes later.</p></div></div>`;
+    }
+  };
+  const slides = steps.map((s, i) => `<section class="step" data-i="${i}" ${i ? "hidden" : ""}><p class="k">${esc(s.title)}</p><h2>${esc(s.say)}</h2>${panel(s)}</section>`).join("");
+  const css = `body{background:#0e1726;color:#e8eef7}.top{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid #1f2b42}.top a{color:#9fb3c8;text-decoration:none;font-size:14px}.top b{color:#fff;margin-right:auto}
+.bar{height:3px;background:#1f2b42}.bar i{display:block;height:3px;width:0;background:#4cc3d9}
+.stage{max-width:1100px;margin:0 auto;padding:34px 22px 120px}.k{color:#4cc3d9;text-transform:uppercase;letter-spacing:.12em;font-size:12px;margin:0 0 8px}h2{font-size:clamp(22px,3.2vw,34px);margin:0 0 22px;line-height:1.2;max-width:900px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+.card{background:#15213a;border:1px solid #22314f;border-radius:14px;padding:18px}.lab{color:#9fb3c8;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.msg{font-size:19px;line-height:1.6;margin:0}mark{background:#2f6b4f;color:#fff;border-radius:4px;padding:0 3px}mark.v{background:#8a6a1c}.leg{font-size:12px;color:#9fb3c8;margin:12px 0 0}.leg span{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.g{background:#2f6b4f}.y{background:#8a6a1c}
+.out{font-size:14.5px;line-height:1.65;margin:0;white-space:normal}.big{font-size:34px;font-weight:800;margin:0}.m{color:#9fb3c8;font-size:14px;margin:6px 0 0}.c{max-width:760px;margin-top:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.stats>div{background:#15213a;border:1px solid #22314f;border-radius:14px;padding:20px}
+.ver{margin:8px 0;padding:10px 12px;border-radius:10px;background:#1b2a47}.ver b{display:inline-block;min-width:110px}.ver.new-work b{color:#f0b15a}.ver.in-scope b{color:#5fd39a}.ver.unclear b{color:#9fb3c8}
+.stamp{display:inline-block;border:2px solid #5fd39a;color:#5fd39a;border-radius:8px;padding:4px 10px;font-weight:700;margin:0 0 10px}.pay{display:inline-block;background:#4cc3d9;color:#0e1726;font-weight:800;padding:12px 18px;border-radius:12px}
+.ctl{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:14px;background:#0e1726ee;border-top:1px solid #1f2b42}
+.ctl button,.ctl a{padding:11px 16px;border-radius:10px;border:1px solid #2b3c5e;background:#15213a;color:#e8eef7;font:inherit;cursor:pointer;text-decoration:none}.ctl .pri{background:#4cc3d9;color:#0e1726;border-color:#4cc3d9;font-weight:700}
+.step{animation:fade .45s ease}@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.step{animation:none}.bar i{transition:none!important}}
+#end h2{max-width:none}`;
+  const body = `<div class="top"><b>BriefReady</b><a href="/">Home</a><a href="/check">Try your own message</a></div><div class="bar"><i id="bar"></i></div>
+<main class="stage">${slides}<section class="step" id="end" data-i="${steps.length}" hidden><p class="k">That's the whole job</p><h2>From a messy message to an accepted deal, with every point backed by the client's own words.</h2><div class="ctl" style="position:static;background:none;border:0;justify-content:flex-start;padding:0"><a class="pri" href="/check">Try it with your own message</a><a href="/demo/proposal">See the proposal your client gets</a><button type="button" id="again">Watch again</button></div></section></main>
+<nav class="ctl"><button type="button" id="back">Back</button><button type="button" id="play" aria-pressed="true">Pause</button><button type="button" class="pri" id="next">Next</button><span class="m" id="pos" aria-live="polite"></span></nav>
+<script>
+const S=[...document.querySelectorAll(".step")],N=S.length,bar=document.getElementById("bar"),pos=document.getElementById("pos"),play=document.getElementById("play");
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;let i=0,on=!still,t;
+function show(k){i=Math.max(0,Math.min(N-1,k));S.forEach((s,j)=>s.hidden=j!==i);pos.textContent=i<N-1?"Step "+(i+1)+" of "+(N-1):"Done";bar.style.transition="none";bar.style.width=(i/(N-1)*100)+"%";clearTimeout(t);if(on&&i<N-1){requestAnimationFrame(()=>{bar.style.transition="width 7s linear";bar.style.width=((i+1)/(N-1)*100)+"%"});t=setTimeout(()=>show(i+1),7000)}scrollTo({top:0})}
+document.getElementById("next").onclick=()=>show(i+1);document.getElementById("back").onclick=()=>show(i-1);document.getElementById("again").onclick=()=>{on=true;play.textContent="Pause";show(0)};
+play.onclick=()=>{on=!on;play.textContent=on?"Pause":"Play";play.setAttribute("aria-pressed",String(on));show(i)};if(!on)play.textContent="Play";
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(i+1);if(e.key==="ArrowLeft")show(i-1)});show(0);
+</script>`;
+  return html(shell("BriefReady: the whole journey", body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
 }

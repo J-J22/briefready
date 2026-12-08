@@ -31,7 +31,10 @@ export function demoJourney(now = new Date(2026, 11, 8, 12, 0)): DemoStep[] {
 
   // The client answers the questions on the link: first chip for each.
   const p = decodeConfirmLink(encodeConfirmLink(review, { base: `${BASE}/c` }))!;
-  const answers = Object.fromEntries(clientQuestions(p).map((q) => [q.slot, q.options[0]]));
+  // Chips are written to the freelancer ("You send text + photos"); the client page shows them about
+  // the parties ("Client sends…"), and the client's reply then says "I send…".
+  const neutral = (o: string) => o.replace(/^You (\w+)/, (_m, v) => `Client ${v}s`).replace(/^I (\w+)/, (_m, v) => `Freelancer ${v}s`).replace(/\byour\b/g, "the client's");
+  const answers = Object.fromEntries(clientQuestions(p).map((q) => [q.slot, neutral(q.options[0])]));
   const clientReply = buildClientReply(p, answers);
   const answered = applyClientAnswers(review, clientReply, now)?.review ?? review;
 
