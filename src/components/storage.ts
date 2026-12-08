@@ -5,6 +5,7 @@
 // scopes agreed with clients.
 // Only masked text is ever saved (phones/emails are already replaced), and "Clear all" removes it.
 
+import type { AiItem } from "@/lib/engine/review";
 import { useSyncExternalStore } from "react";
 import type { LockedScope, ProjectType, QuestionStyle, Tone } from "@/lib/types";
 import type { Deal } from "@/lib/engine/deal";
@@ -84,6 +85,7 @@ export type RecentCheck = {
   choices: Choices;
   origin?: "call"; // a call transcript, not a typed message
   replies?: string[]; // masked client replies
+  replyItems?: AiItem[][]; // what the AI read in each reply
 };
 export const MAX_RECENT = 5;
 export const recentStore = localStore<RecentCheck[]>("briefready.recent.v1", []);

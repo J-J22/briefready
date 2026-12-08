@@ -21,7 +21,8 @@ import {
 import type { AiState, ReplyResult } from "../check/CheckProvider";
 import { CopyButton, CopyIcon, EmailButton, Num, Provenance, Segmented, ShareButton, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
-import { briefGroups, briefLine, chatRuns, claimText, correctionsIn, riskView, slotCells, tally, whyParts, type BriefLine } from "../view";
+import { agreedIn, changesIn, unreadIn, type Accepted, type Change } from "../replyRead";
+import { briefGroups, briefLine, chatRuns, claimText, riskView, slotCells, tally, whyParts, type BriefLine } from "../view";
 import { around } from "./Message";
 
 export type WPage =
@@ -332,7 +333,9 @@ type Ctx = {
   answer: (slot: SlotId, value: string, name: string) => void;
   unanswer: (slot: SlotId) => void;
   tick: (slot: SlotId, on: boolean) => void;
-  correct: (slot: SlotId, text: string, label: string) => void;
+  correct: (list: Accepted[], label: string) => void;
+  uncorrect: (slot: SlotId) => void;
+  changed: SlotId[];
   sendReply: (t: string) => Promise<void>;
   replying: boolean;
   lastReply: ReplyResult | null;
@@ -870,11 +873,15 @@ export function PreviewPage({ c }: { c: Ctx }) {
 }
 
 /** The query log: every point a client's reply settled, with the reply's own words. Newest reply last. */
-export function ReplyLog({ review, onOpen, title = "Settled by the client’s replies" }: { review: Review; onOpen?: (id: string) => void; title?: string }) {
+export function ReplyLog({ review, onOpen, changed = [], undo, title = "Settled by the client’s replies" }: {
+  review: Review; onOpen?: (id: string) => void; changed?: SlotId[]; undo?: (slot: SlotId) => void; title?: string;
+}) {
   if (review.log.length === 0) return null;
   const rows = review.log.map((e, k) => {
-    const item = review.items.find((i) => i.quote?.source === "reply" && i.quote.text === e.answer);
-    return { ...e, k, id: item?.id, reply: (item?.quote?.reply ?? 0) + 1 };
+    // Several points can quote the same "yes", so the name has to match too.
+    const name = e.question.replace(/ \(changed\)$/, "");
+    const item = review.items.find((i) => i.quote?.source === "reply" && i.quote.text === e.answer && !!i.slot && slotFor(review.projectType, i.slot).name === name);
+    return { ...e, k, id: item?.id, slot: item?.slot, claim: item ? claimText(item.claim, name) : "", reply: (item?.quote?.reply ?? 0) + 1 };
   });
   return (
     <section className="flex flex-col gap-1.5" aria-label={title}>
@@ -895,6 +902,7 @@ export function ReplyLog({ review, onOpen, title = "Settled by the client’s re
                     <span className="text-[15px] font-semibold leading-[22px] text-ink">{r.question}</span>
                     <span className="text-[12.5px] text-mute">reply {r.reply}</span>
                   </span>
+                  {r.slot && changed.includes(r.slot) && r.claim.toLowerCase() !== r.answer?.toLowerCase() && <span className="text-[15px] leading-[22px] text-ink">{r.claim}</span>}
                   {r.answer && (
                     <span className="font-serif text-[16px] italic leading-[23px] text-ink">
                       <span className="hx hx-r">“{r.answer}”</span>
@@ -910,14 +918,17 @@ export function ReplyLog({ review, onOpen, title = "Settled by the client’s re
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: i * 0.05, ease: EASE }}
-                className={i ? "border-t border-line" : ""}
+                className={`flex items-center gap-1 ${i ? "border-t border-line" : ""}`}
               >
                 {onOpen && r.id ? (
-                  <button type="button" onClick={() => onOpen(r.id!)} className="flex w-full items-start gap-2.5 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-soft">
+                  <button type="button" onClick={() => onOpen(r.id!)} className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-soft">
                     {body}
                   </button>
                 ) : (
-                  <div className="flex items-start gap-2.5 px-1 py-2.5">{body}</div>
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5 px-1 py-2.5">{body}</div>
+                )}
+                {undo && r.slot && changed.includes(r.slot) && (
+                  <button type="button" aria-label={`Undo: ${r.question}`} onClick={() => undo(r.slot!)} className="h-10 flex-none rounded-lg px-3 text-[14px] font-medium text-body hover:bg-soft2 hover:text-ink">Undo</button>
                 )}
               </motion.li>
             );
@@ -928,19 +939,27 @@ export function ReplyLog({ review, onOpen, title = "Settled by the client’s re
   );
 }
 
-export function ReplyPage({ c, next }: { c: Ctx; next?: { label: string; go: () => void } }) {
+/** extra: opens "Is this extra?", once the scope is locked. */
+export function ReplyPage({ c, next, extra }: { c: Ctx; next?: { label: string; go: () => void }; extra?: () => void }) {
   const [text, setText] = useState("");
   const example = c.sample !== null ? SAVED_SAMPLES[c.sample]?.replyItems?.reply : undefined;
   const fromReply = c.review.items.filter((i) => i.quote?.source === "reply");
-  const closed = c.lastReply?.closed ?? [];
-  const vague = c.lastReply?.vague ?? [];
-  const changes = c.lastReply ? correctionsIn(c.review, c.lastReply.text) : [];
-  const changed = c.review.log.some((l) => l.question.endsWith("(changed)") && !!l.answer && !!c.lastReply?.text.includes(l.answer));
+  const last = c.lastReply;
+  const closed = last?.closed ?? [];
+  const vague = last?.vague ?? [];
+  const changes = last ? changesIn(c.review, last.text) : [];
+  const agreed = last ? agreedIn(c.review, last.text, last.asked).filter((a) => !changes.some((x) => x.slot === a.slot)) : [];
+  const offers = [...changes, ...agreed];
+  const unread = last ? unreadIn(c.review, last.text, changes) : [];
+  const at = last ? c.review.replies.indexOf(last.text.trim()) : -1;
+  const applied = c.review.items.some((i) => i.slot && c.changed.includes(i.slot) && i.quote?.source === "reply" && (i.quote.reply === at || (!!last?.note && last.text.includes(i.quote.text))));
+  const accept = (list: Change[]) =>
+    c.correct(list.map((x) => ({ slot: x.slot, text: last!.text, claim: x.to, quote: x.quote.text })), list.length === 1 ? `${list[0].name}: ${claimText(list[0].to, list[0].name)}` : `${list.length} points ${list.some((x) => x.from) ? "updated" : "settled"}`);
 
   return (
     <div className="flex flex-col gap-3 px-[18px] pb-5 pt-4">
       <p className="m-0 text-[15px] leading-[22px] text-body">
-        Paste what the client wrote back. Points their words settle close here, each quoting the reply.
+        Paste what the client wrote back. See what it settles and what it changes.
       </p>
       <form
         onSubmit={async (e) => {
@@ -973,63 +992,97 @@ export function ReplyPage({ c, next }: { c: Ctx; next?: { label: string; go: () 
             className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-[14px] font-semibold text-white transition-opacity disabled:opacity-40"
           >
             {c.replying ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <MessageSquareReply className="size-4" aria-hidden="true" />}
-            {c.replying ? "Checking…" : "Apply reply"}
+            {c.replying ? "Reading…" : "Read reply"}
           </button>
         </div>
       </form>
 
-      <AnimatePresence>
-        {c.lastReply && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`rounded-xl px-3.5 py-3 text-[14px] ${closed.length ? "bg-repb text-rep" : "bg-soft2 text-body"}`}
-            aria-live="polite"
-          >
-            {closed.length
-              ? <><strong className="font-semibold">{closed.length} gap{closed.length > 1 ? "s" : ""} closed:</strong> {closed.join(", ")}</>
-              : changed ? "The change is in the brief."
-              : changes.length && !c.lastReply.note ? null
-              : c.lastReply.link
-                ? "The client’s answers are in, but they settle no open point."
-                : "Nothing in that reply settles an open point yet. Ask the questions again, or answer them yourself."}
-            {vague.length > 0 && (
-              <p className="m-0 mt-1.5 text-un">
-                <strong className="font-semibold">Too vague to confirm:</strong> {vague.map((v) => `${v.name} (“${v.answer}”)`).join(", ")}
-              </p>
-            )}
-            {c.lastReply.note && (
-              <p className="m-0 mt-1.5 text-ink">
-                <strong className="font-semibold">The client wants to correct something:</strong> “{c.lastReply.note}”{changes.length > 0 && " Apply it if you agree."}
-              </p>
-            )}
-            {changes.length > 0 && !c.lastReply.note && (
-              <p className={`m-0 text-ink ${closed.length || changed ? "mt-1.5" : ""}`}><strong className="font-semibold">This reply changes a settled point.</strong> Apply it if you agree.</p>
-            )}
-            {changes.length > 0 && (
-              <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0" aria-label="Changes the client asked for">
-                {changes.map((x) => (
-                  <li key={x.slot} className="flex items-center gap-3 rounded-[10px] border border-line2 bg-white py-2 pl-3 pr-2">
-                    <span className="min-w-0 flex-1 break-words text-[14.5px] leading-[21px] text-ink">
-                      <strong className="font-semibold">{x.name}:</strong> <s className="text-body">{claimText(x.from, x.name)}</s> → {claimText(x.to, x.name)}
+      {last && (
+        <div className="flex flex-col gap-3" aria-live="polite">
+          {(closed.length > 0 || vague.length > 0 || last.note || (!offers.length && !unread.length)) && (
+            <div className={`rounded-xl px-3.5 py-3 text-[14.5px] leading-[22px] ${closed.length || applied ? "bg-repb text-rep" : "bg-soft2 text-body"}`}>
+              {closed.length
+                ? <><strong className="font-semibold">{closed.length} point{closed.length > 1 ? "s" : ""} settled:</strong> {closed.join(", ")}</>
+                : offers.length || unread.length ? null
+                : applied ? "This reply is in the brief."
+                : last.link ? "The client’s answers are in, but they settle no open point."
+                : "This reply doesn’t answer or change anything in the brief. Ask the questions again, or answer them yourself."}
+              {vague.length > 0 && (
+                <p className="m-0 mt-1.5 text-un">
+                  <strong className="font-semibold">Too vague to confirm:</strong> {vague.map((v) => `${v.name} (“${v.answer}”)`).join(", ")}
+                </p>
+              )}
+              {last.note && <p className="m-0 mt-1.5 text-ink"><strong className="font-semibold">The client added a note:</strong> “{last.note}”</p>}
+            </div>
+          )}
+
+          {offers.length > 0 && (
+            <section aria-label="What this reply changes" className="rounded-xl border border-line2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <h4 className="m-0 text-[16px] font-semibold leading-6 text-ink">
+                  {changes.some((x) => x.from) ? "The client changed something" : agreed.length ? "The client said yes" : "The client answered"}
+                </h4>
+                {offers.length > 1 && (
+                  <button type="button" onClick={() => accept(offers)} className="h-10 rounded-lg bg-ink px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]">Apply all {offers.length}</button>
+                )}
+              </div>
+              <ul className="m-0 flex list-none flex-col p-0">
+                {offers.map((x) => (
+                  <li key={x.slot} className="flex items-center gap-3 border-t border-line py-2 pl-3.5 pr-2">
+                    <span className="min-w-0 flex-1 break-words text-[15px] leading-[22px] text-ink">
+                      <span className="block text-[14px] text-body">{x.name}</span>
+                      {x.from && <><s className="text-body">{claimText(x.from, x.name)}</s> <span aria-label="becomes">→</span> </>}
+                      <strong className="font-semibold">{claimText(x.to, x.name)}</strong>
                     </span>
                     <button
                       type="button"
                       aria-label={`Apply: ${x.name} ${claimText(x.to, x.name)}`}
-                      onClick={() => c.correct(x.slot, c.lastReply!.text, `${x.name}: ${claimText(x.to, x.name)}`)}
-                      className="h-10 flex-none rounded-lg bg-ink px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]"
+                      onClick={() => accept([x])}
+                      className={offers.length > 1 ? "h-10 flex-none rounded-lg border border-line2 px-3.5 text-[14px] font-semibold text-ink transition-colors hover:bg-soft" : "h-10 flex-none rounded-lg bg-ink px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]"}
                     >
                       Apply
                     </button>
                   </li>
                 ))}
               </ul>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </section>
+          )}
 
-      <ReplyLog review={c.review} onOpen={(id) => c.push({ name: "line", id })} />
+          {unread.length > 0 && (
+            <section aria-label="Not in the brief yet" className="rounded-xl border border-line2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <h4 className="m-0 text-[16px] font-semibold leading-6 text-ink">Not in the brief yet</h4>
+                {extra && <button type="button" onClick={extra} className="h-10 rounded-lg border border-line2 px-3.5 text-[14px] font-semibold text-ink hover:bg-soft">Is this extra?</button>}
+              </div>
+              <ul className="m-0 flex list-none flex-col p-0">
+                {unread.map((u) => (
+                  <li key={u.start} className="flex items-center gap-3 border-t border-line py-2 pl-3.5 pr-2">
+                    <span className="min-w-0 flex-1 break-words font-serif text-[16px] italic leading-[23px] text-ink">“{u.text}”</span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" aria-label={`Add to the brief: ${u.text}`} className="inline-flex h-10 flex-none items-center gap-1.5 rounded-lg border border-line2 px-3 text-[14px] font-semibold text-ink hover:bg-soft">
+                          Add to <ChevronDown className="size-4 text-mute" aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-60">
+                        <DropdownMenuLabel>Which point is this about?</DropdownMenuLabel>
+                        {c.review.items.filter((i) => i.slot).map((i) => {
+                          const name = slotFor(c.review.projectType, i.slot!).name;
+                          return (
+                            <DropdownMenuItem key={i.id} onSelect={() => accept([{ itemId: i.id, slot: i.slot!, name, from: "", to: u.text.charAt(0).toUpperCase() + u.text.slice(1), quote: u }])}>{name}</DropdownMenuItem>
+                          );
+                        })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      <ReplyLog review={c.review} changed={c.changed} undo={c.uncorrect} onOpen={(id) => c.push({ name: "line", id })} />
 
       {c.review.log.length > 0 && (
         <button type="button" onClick={next?.go ?? c.back} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink hover:bg-soft">

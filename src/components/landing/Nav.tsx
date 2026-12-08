@@ -99,7 +99,7 @@ export function Nav() {
           </span>
           <RecentMenu
             dark
-            onOpen={(r) => handoff.go({ id: r.id, text: r.request, sample: null, projectType: r.projectType, choices: r.choices, origin: r.origin, replies: r.replies })}
+            onOpen={(r) => handoff.go({ id: r.id, text: r.request, sample: null, projectType: r.projectType, choices: r.choices, origin: r.origin, replies: r.replies, replyItems: r.replyItems })}
           />
           <CheckLink
             className="group inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-mint px-5 text-[15px] font-semibold text-night no-underline transition-colors hover:bg-[#5ee0b0]"

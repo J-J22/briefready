@@ -9,19 +9,20 @@
 //   4. client replies close gaps (Pass 2),
 //   5. the freelancer's own answers and ticks are replayed on top (so Undo is just "drop it").
 
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { ProjectType, Review, SlotId } from "@/lib/types";
-import { applyReply, buildReview } from "@/lib/engine/review";
+import { applyReply, buildReview, type AiItem } from "@/lib/engine/review";
 import { applyClientAnswers } from "@/lib/engine/link";
 import { slotFor } from "@/lib/engine/projectTypes";
 import { MAX_CALL_CHARS } from "@/lib/api/handleTranscribe";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { maskPersonalInfo, maskSummary } from "@/lib/privacy/mask";
-import { recentStore, saveRecent, type RecentCheck } from "../storage";
+import { prefsStore, recentStore, saveRecent, type RecentCheck } from "../storage";
 import { readClientReply, type ClientReply } from "../scopeView";
 import { readCurrent, writeCurrent, type Current } from "./handoff";
-import { MAX_CHARS, NO_CHOICES, applyChoices, type Choices } from "../view";
+import type { Accepted } from "../replyRead";
+import { MAX_CHARS, NO_CHOICES, applyChoices, askedQuestions, type Choices } from "../view";
 
 /** Where the result came from, said plainly on screen. */
 export type AiState = "empty" | "reading" | "live" | "saved" | "off" | "failed";
@@ -33,22 +34,23 @@ type State = {
   projectType?: ProjectType; // only when the user changed it
   choices: Choices;
   replies: string[]; // masked client replies, in order
+  replyItems?: AiItem[][]; // what the AI read in each reply, so a reload keeps it
   origin?: "call"; // the text is a call transcript: longer, and worded as "said on the call"
 };
 
 type Action =
   | { type: "text"; text: string; newId: string }
-  | { type: "load"; text: string; id: string; sample: number | null; projectType?: ProjectType; choices?: Choices; origin?: "call"; replies?: string[] }
+  | { type: "load"; text: string; id: string; sample: number | null; projectType?: ProjectType; choices?: Choices; origin?: "call"; replies?: string[]; replyItems?: AiItem[][] }
   | { type: "answer"; slot: SlotId; value: string }
   | { type: "unanswer"; slot: SlotId }
   | { type: "tick"; slot: SlotId; on: boolean }
-  | { type: "correct"; slot: SlotId; text: string }
-  | { type: "uncorrect"; slot: SlotId }
+  | { type: "correct"; list: Accepted[] }
+  | { type: "uncorrect"; slots: SlotId[]; before?: Accepted[] } // before: what Undo brings back
   | { type: "projectType"; projectType: ProjectType }
-  | { type: "reply"; reply: string };
+  | { type: "reply"; reply: string; items: AiItem[] };
 
 /** Replies go, and so do the corrections that came from them. */
-const NO_REPLIES = (s: State) => ({ replies: [], choices: { ...s.choices, corrections: undefined } });
+const NO_REPLIES = (s: State) => ({ replies: [], replyItems: undefined, choices: { ...s.choices, corrections: undefined } });
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -57,7 +59,7 @@ function reducer(s: State, a: Action): State {
         ? { ...s, text: a.text, sample: null, ...NO_REPLIES(s) }
         : { text: a.text, checkId: a.newId, sample: null, choices: NO_CHOICES, replies: [] };
     case "load":
-      return { text: a.text, checkId: a.id, sample: a.sample, projectType: a.projectType, choices: a.choices ?? NO_CHOICES, replies: a.replies ?? [], origin: a.origin };
+      return { text: a.text, checkId: a.id, sample: a.sample, projectType: a.projectType, choices: a.choices ?? NO_CHOICES, replies: a.replies ?? [], replyItems: a.replyItems, origin: a.origin };
     case "answer":
       return { ...s, choices: { ...s.choices, answers: [...s.choices.answers.filter((x) => x.slot !== a.slot), { slot: a.slot, value: a.value }] } };
     case "unanswer":
@@ -65,18 +67,22 @@ function reducer(s: State, a: Action): State {
     case "tick":
       return { ...s, choices: { ...s.choices, ticks: { ...s.choices.ticks, [a.slot]: a.on } } };
     case "correct":
-      return { ...s, choices: { ...s.choices, corrections: [...(s.choices.corrections ?? []).filter((x) => x.slot !== a.slot), { slot: a.slot, text: a.text }] } };
+      return { ...s, choices: { ...s.choices, corrections: [...(s.choices.corrections ?? []).filter((x) => !a.list.some((l) => l.slot === x.slot)), ...a.list] } };
     case "uncorrect":
-      return { ...s, choices: { ...s.choices, corrections: s.choices.corrections?.filter((x) => x.slot !== a.slot) } };
+      return { ...s, choices: { ...s.choices, corrections: [...(s.choices.corrections ?? []).filter((x) => !a.slots.includes(x.slot)), ...(a.before ?? []).filter((x) => a.slots.includes(x.slot))] } };
     case "projectType":
       return { ...s, projectType: a.projectType, ...NO_REPLIES(s) };
     case "reply":
-      return { ...s, replies: [...s.replies, a.reply] };
+      return { ...s, replies: [...s.replies, a.reply], replyItems: [...s.replies.map((_, i) => s.replyItems?.[i] ?? []), a.items] };
   }
 }
 
 /** A reply from the client link carries a code with exact answers; any other reply is read as text. */
-const replay = (r: Review, reply: string): Review => applyClientAnswers(r, reply)?.review ?? applyReply(r, reply);
+const replay = (r: Review, reply: string, items?: AiItem[]): Review => applyClientAnswers(r, reply)?.review ?? applyReply(r, reply, items);
+
+/** What the AI read in the newest reply. Replaying it checks every quote again. */
+const aiRead = (r: Review): AiItem[] =>
+  r.items.flatMap((i) => (i.by === "ai" && i.quote?.source === "reply" && i.quote.reply === r.replies.length - 1 ? [{ slot: i.slot, claim: i.claim, quote: i.quote.text }] : []));
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
 
@@ -98,8 +104,8 @@ async function post(body: unknown, signal?: AbortSignal): Promise<ApiOk | null> 
 }
 
 /** What the last pasted reply did. note/vague only come from the client link; text is where to look
- *  for corrections (the note, or the whole reply). */
-export type ReplyResult = { closed: string[]; text: string; link?: boolean; note?: string; vague?: ClientReply["vague"] };
+ *  for corrections (the note, or the whole reply); asked = the suggestions it can say yes to. */
+export type ReplyResult = { closed: string[]; text: string; asked: SlotId[]; link?: boolean; note?: string; vague?: ClientReply["vague"] };
 
 export type Check = {
   text: string;
@@ -119,8 +125,12 @@ export type Check = {
   loadAudio: (text: string, kind: "call" | "note") => void;
   answer: (slot: SlotId, value: string, name: string) => void;
   unanswer: (slot: SlotId) => void;
-  /** The freelancer agrees with a change the client asked for in `text`. */
-  correct: (slot: SlotId, text: string, label: string) => void;
+  /** The freelancer applies what the client's reply changes or agrees to. */
+  correct: (list: Accepted[], label: string) => void;
+  /** Takes applied changes back out. */
+  uncorrect: (slot: SlotId) => void;
+  /** Points with an applied change. */
+  changed: SlotId[];
   tick: (slot: SlotId, on: boolean) => void;
   setType: (t: ProjectType) => void;
   openRecent: (c: RecentCheck) => void;
@@ -151,6 +161,7 @@ function fromCurrent(handed: Current | null): State {
     projectType: c.projectType,
     choices: c.choices ?? NO_CHOICES,
     replies: c.replies ?? [],
+    replyItems: c.replyItems,
     origin: c.origin,
   };
 }
@@ -204,13 +215,17 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
   const withReplies = useMemo(() => {
     if (!base) return null;
     if (replied && replied.base === base && replied.count === s.replies.length) return replied.review;
-    return s.replies.reduce(replay, base);
-  }, [base, replied, s.replies]);
+    return s.replies.reduce((r, x, i) => replay(r, x, s.replyItems?.[i]), base);
+  }, [base, replied, s.replies, s.replyItems]);
 
   // 5. The freelancer's own answers and ticks.
   const review = useMemo(() => (withReplies ? applyChoices(withReplies, s.choices) : null), [withReplies, s.choices]);
 
   const [replying, setReplying] = useState(false);
+  const baseNow = useRef(base);
+  useEffect(() => {
+    baseNow.current = base;
+  }, [base]);
   const [replyNote, setReplyNote] = useState<(ReplyResult & { key: string }) | null>(null);
   const lastReply = replyNote?.key === key && s.replies.length ? replyNote : null;
 
@@ -219,16 +234,16 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
   useEffect(() => {
     if (!request || !s.checkId || s.sample !== null) return;
     const t = setTimeout(() => {
-      recentStore.set((list) => saveRecent(list, { id: s.checkId, at: new Date().toISOString(), request, projectType: s.projectType, choices: s.choices, origin: s.origin, replies: s.replies }));
+      recentStore.set((list) => saveRecent(list, { id: s.checkId, at: new Date().toISOString(), request, projectType: s.projectType, choices: s.choices, origin: s.origin, replies: s.replies, replyItems: s.replyItems }));
     }, 1200);
     return () => clearTimeout(t);
-  }, [request, s.checkId, s.sample, s.projectType, s.choices, s.origin, s.replies]);
+  }, [request, s.checkId, s.sample, s.projectType, s.choices, s.origin, s.replies, s.replyItems]);
 
   // /check: keep this tab's current check, so a reload doesn't lose it, and drop ?sample=N from the
   // address once it's loaded (otherwise a reload would bring the example back over your edits).
   const snapshot = useCallback(
-    (): Current => ({ id: s.checkId || undefined, text: s.sample === null ? s.text : undefined, sample: s.sample, projectType: s.projectType, choices: s.choices, origin: s.origin, replies: s.sample === null ? s.replies : undefined }),
-    [s.checkId, s.text, s.sample, s.projectType, s.choices, s.origin, s.replies],
+    (): Current => ({ id: s.checkId || undefined, text: s.sample === null ? s.text : undefined, sample: s.sample, projectType: s.projectType, choices: s.choices, origin: s.origin, replies: s.replies, replyItems: s.replyItems }),
+    [s.checkId, s.text, s.sample, s.projectType, s.choices, s.origin, s.replies, s.replyItems],
   );
   useEffect(() => {
     if (start !== "current") return;
@@ -245,16 +260,19 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     });
   }, []);
 
-  const correct = useCallback((slot: SlotId, text: string, label: string) => {
-    dispatch({ type: "correct", slot, text });
+  const correct = useCallback((list: Accepted[], label: string) => {
+    const before = s.choices.corrections;
+    dispatch({ type: "correct", list });
     toast(label, {
-      description: "Changed in the brief, quoting the client.",
-      action: { label: "Undo", onClick: () => dispatch({ type: "uncorrect", slot }) },
+      description: "In the brief now, quoting the client.",
+      action: { label: "Undo", onClick: () => dispatch({ type: "uncorrect", slots: list.map((l) => l.slot), before }) },
     });
-  }, []);
+  }, [s.choices.corrections]);
 
   const sendReply = useCallback(async (raw: string) => {
-    if (!withReplies || !base) return;
+    if (!withReplies || !base || !review) return;
+    // A "YES" answers the suggestions in the message that went out, not questions that come up later.
+    const asked = prefsStore.get().style === "withDefault" ? askedQuestions(review).map((q) => q.slot) : [];
     // From the client link: the code has the exact answers, so there is nothing to ask the AI.
     const fromLink = readClientReply(withReplies, raw);
     const applied = fromLink && applyClientAnswers(withReplies, fromLink.reply);
@@ -265,21 +283,22 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
         return { name: slotFor(applied.review.projectType, slot).name, answer: item?.quote?.text ?? "" };
       })];
       setReplied({ base, count: s.replies.length + 1, review: applied.review });
-      dispatch({ type: "reply", reply: fromLink.reply });
-      setReplyNote({ key, closed: applied.review.log.slice(withReplies.log.length).map((l) => l.question), text: applied.note ?? "", link: true, note: applied.note, vague });
+      dispatch({ type: "reply", reply: fromLink.reply, items: [] });
+      setReplyNote({ key, closed: applied.review.log.slice(withReplies.log.length).map((l) => l.question), text: applied.note ?? "", asked: [], link: true, note: applied.note, vague });
       return;
     }
     const reply = maskPersonalInfo(raw).text.trim();
     if (!reply) return;
     setReplying(true);
     const res = await post({ mode: "reply", review: withReplies, reply });
+    setReplying(false);
+    if (baseNow.current !== base) return; // another message was opened while this one was read
     const next = res?.review ?? applyReply(withReplies, reply);
     const closed = next.log.slice(withReplies.log.length).map((l) => l.question);
     setReplied({ base, count: s.replies.length + 1, review: next });
-    dispatch({ type: "reply", reply });
-    setReplyNote({ key, closed, text: next.replies.at(-1) ?? reply });
-    setReplying(false);
-  }, [withReplies, base, s.replies.length, key]);
+    dispatch({ type: "reply", reply, items: aiRead(next) });
+    setReplyNote({ key, closed, text: next.replies.at(-1) ?? reply, asked });
+  }, [withReplies, base, review, s.replies.length, key]);
 
   const value: Check = {
     text: s.text,
@@ -298,10 +317,12 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     loadAudio: (t, kind) => dispatch({ type: "load", text: t, id: newId(), sample: null, origin: kind === "call" ? "call" : undefined }),
     answer,
     correct,
+    uncorrect: (slot) => dispatch({ type: "uncorrect", slots: [slot] }),
+    changed: (s.choices.corrections ?? []).map((x) => x.slot),
     unanswer: (slot) => dispatch({ type: "unanswer", slot }),
     tick: (slot, on) => dispatch({ type: "tick", slot, on }),
     setType: (t) => dispatch({ type: "projectType", projectType: t }),
-    openRecent: (c) => dispatch({ type: "load", text: c.request, id: c.id, sample: null, projectType: c.projectType, choices: c.choices, origin: c.origin, replies: c.replies }),
+    openRecent: (c) => dispatch({ type: "load", text: c.request, id: c.id, sample: null, projectType: c.projectType, choices: c.choices, origin: c.origin, replies: c.replies, replyItems: c.replyItems }),
     sendReply,
     current: snapshot,
   };

@@ -3,8 +3,9 @@
 
 import type { By, Item, Label, Question, Review, SlotId } from "@/lib/types";
 import { PLAIN_PRIORITY } from "@/lib/engine/slots";
-import { applyAnswer, applyCorrection, findCorrections, openDecisions, type Correction } from "@/lib/engine/review";
+import { applyAnswer, openDecisions } from "@/lib/engine/review";
 import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
+import { applyAccepted, type Accepted } from "./replyRead";
 
 /** Same limit as MAX_CHARS in src/lib/api/handleReview.ts (a test keeps them equal). Kept here so
  *  the browser bundle doesn't pull in the server's validation code. */
@@ -197,7 +198,7 @@ export const SAMPLE_ORDER = [1, 0, 2];
 export type Choices = {
   answers: { slot: SlotId; value: string }[]; // in the order given (last = first to undo)
   ticks: Partial<Record<SlotId, boolean>>; // questions the user ticked or unticked
-  corrections?: { slot: SlotId; text: string }[]; // settled points changed by the client, accepted by the user (masked text)
+  corrections?: Accepted[]; // points changed or agreed by the client, applied by the user (masked text)
 };
 
 export const NO_CHOICES: Choices = { answers: [], ticks: {} };
@@ -210,10 +211,7 @@ export function applyChoices(base: Review, choices: Choices): Review {
     const open = openDecisions(review.items).find((i) => i.slot === a.slot);
     if (open) review = applyAnswer(review, open.id, a.value);
   }
-  for (const c of choices.corrections ?? []) {
-    const hit = findCorrections(review, c.text).find((x) => x.slot === c.slot);
-    if (hit) review = applyCorrection(review, c.text, hit);
-  }
+  for (const a of choices.corrections ?? []) review = applyAccepted(review, a);
   const questions = review.questions.map((q) => ({ ...q, included: choices.ticks[q.slot] ?? q.included }));
   return { ...review, questions };
 }
@@ -304,16 +302,6 @@ export function tally(review: Review): { said: number; unclear: number; missing:
     unclear: review.items.filter((i) => i.label === "unclear").length,
     missing: openDecisions(review.items).filter((i) => i.label === "missing").length,
   };
-}
-
-/** Settled points the client's message changes ("the budget is 25k, not 20k"). Points that this same
- *  message settled are left out: those are answers, not corrections. */
-export function correctionsIn(review: Review, text: string): Correction[] {
-  const at = review.replies.indexOf(text.trim());
-  return findCorrections(review, text).filter((c) => {
-    const q = review.items.find((i) => i.id === c.itemId)?.quote;
-    return !(q?.source === "reply" && q.reply === at);
-  });
 }
 
 /** The headline of the full window: what to do next, in one plain sentence. */

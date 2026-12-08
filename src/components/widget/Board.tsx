@@ -375,7 +375,7 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
     ? {
         review, ai: c.ai, nums, active: active ?? pinned, setActive, push: open, back,
         answer: c.answer, unanswer: c.unanswer, tick: c.tick,
-        correct: c.correct, sendReply: c.sendReply, replying: c.replying, lastReply: c.lastReply, sample: c.sample,
+        correct: c.correct, uncorrect: c.uncorrect, changed: c.changed, sendReply: c.sendReply, replying: c.replying, lastReply: c.lastReply, sample: c.sample,
       }
     : null;
 
@@ -391,7 +391,7 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
   const tabs: StageTab[] = review
     ? [
         { step: "send", label: "Reply", note: sent === round ? "Sent" : !review.replies.length ? "To send" : asking ? "Follow-up" : "Answered", done: sent === round || review.replies.length > 0 },
-        { step: "answer", label: "Their answer", note: review.log.length ? `${review.log.length} settled` : "Nothing yet", done: review.replies.length > 0 },
+        { step: "answer", label: "Their answer", note: review.log.length ? `${review.log.length} settled` : review.replies.length ? "Received" : "Nothing yet", done: review.replies.length > 0 },
         { step: "lock", label: "Scope", note: locked ? "Locked" : "Not locked", done: !!locked },
         { step: "quote", label: "Quote", note: saved?.accepted ? "Accepted" : saved ? formatINR(dealTotals(saved.deal).total) : "Not made", done: !!saved?.accepted },
       ]
@@ -453,7 +453,7 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
                 {/* These two stay mounted, so a half-typed answer or quote survives a look at another stage. */}
                 <div key={job} hidden={stage !== "answer"}>
                   <Sheet>
-                    <ReplyPage c={ctx} next={step === "send" || step === "answer" ? { label: "See what’s left to ask", go: () => go("send") } : step === "lock" ? { label: "Go to the scope", go: () => go("lock") } : { label: "Go to the quote", go: () => go("quote") }} />
+                    <ReplyPage c={ctx} extra={locked ? () => open({ name: "change", id: locked.id }) : undefined} next={step === "send" || step === "answer" ? { label: "See what’s left to ask", go: () => go("send") } : step === "lock" ? { label: "Go to the scope", go: () => go("lock") } : { label: "Go to the quote", go: () => go("quote") }} />
                   </Sheet>
                 </div>
                 {locked && <div key={`${locked.id}:${locked.lockedAt}`} hidden={stage !== "quote"}><Sheet><QuotePage id={locked.id} /></Sheet></div>}

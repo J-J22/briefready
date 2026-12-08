@@ -5,6 +5,7 @@
 // Like Recent, only masked text is kept: phones and emails are already replaced.
 // An example travels as its number; /check?sample=1 opens one directly, so it can be shared.
 
+import type { AiItem } from "@/lib/engine/review";
 import type { ProjectType } from "@/lib/types";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { maskPersonalInfo } from "@/lib/privacy/mask";
@@ -18,6 +19,7 @@ export type Current = {
   choices?: Choices;
   origin?: "call"; // the text is a call transcript
   replies?: string[]; // masked client replies
+  replyItems?: AiItem[][]; // what the AI read in each reply
 };
 
 const KEY = "briefready.current.v1";

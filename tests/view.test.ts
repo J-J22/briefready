@@ -3,7 +3,8 @@ import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { buildReadback } from "@/lib/engine/readback";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, askedQuestions, mailtoLink, nextStep, replyFrame, saidItems, tally, waitingItems, verdict, whyParts, withoutBold } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, askedQuestions, mailtoLink, nextStep, replyFrame, saidItems, tally, waitingItems, verdict, whyParts, withoutBold } from "@/components/view";
+import { changesIn } from "@/components/replyRead";
 import { saveRecent, upgradeDeals, upgradeTone, type SavedDeal } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
@@ -271,11 +272,11 @@ describe("corrections the client asks for", () => {
   const note = "the budget is 25k, not 20k";
 
   it("offers the change, applies it with the client's words, and drops it on undo", () => {
-    expect(correctionsIn(base, note).map((c) => c.slot)).toEqual(["budget"]);
+    expect(changesIn(base, note).map((c) => c.slot)).toEqual(["budget"]);
     const done = applyChoices(base, { ...NO_CHOICES, corrections: [{ slot: "budget", text: note }] });
     expect(budget(done).quote).toMatchObject({ source: "reply" });
     expect(budget(done).quote!.text).toContain("25k");
-    expect(correctionsIn(done, note)).toEqual([]);
+    expect(changesIn(done, note)).toEqual([]);
     expect(budget(applyChoices(base, NO_CHOICES)).quote!.text).toContain("20k");
   });
 
@@ -289,7 +290,7 @@ describe("corrections the client asks for", () => {
     for (const s of SAVED_SAMPLES) {
       if (!s.replyItems) continue;
       const r = applyReply(buildReview({ request: s.request, aiItems: s.items }), s.replyItems.reply, s.replyItems.items);
-      expect(correctionsIn(r, r.replies.at(-1)!)).toEqual([]);
+      expect(changesIn(r, r.replies.at(-1)!)).toEqual([]);
     }
   });
 });
