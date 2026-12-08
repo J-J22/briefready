@@ -29,7 +29,7 @@ Ranked from most to least serious.
   In the repo these exist only in the engine (`src/lib/engine/contract.ts`, `proposal.ts`, `deal.ts`, which has the `upi://`
   link). No component in `src/components` uses them (board Q34, Q37 are still open to N). A judge who reads the README and
   then opens the site will notice. Either wire them in before the freeze or cut them from the README.
-- Status: open
+- Status: README now marks these "screens in progress" (J); screens are N (board Q32, Q34, Q37)
 
 ### 2. "Watch the whole journey" does not exist on the site
 - **Page:** / and /check
@@ -37,7 +37,7 @@ Ranked from most to least serious.
 - **Saw:** no such button or link anywhere (`grep "whole journey" src` finds nothing either). Commit 682ab5f "Demo journey"
   added the engine side only.
 - **Expected:** a visible "Watch the whole journey" entry, or drop it from the demo script.
-- Status: open
+- Status: N (board Q37 part 4); engine `demoJourney()` is ready
 
 ### 3. A new check of the same message shows the old locked scope and accepted quote
 - **Page:** /check (seen at phone width, after the desktop run)
@@ -47,7 +47,7 @@ Ranked from most to least serious.
   button "Open the quote". Revision rounds were settled in the locked scope, but the fresh brief lists them as not mentioned.
 - **Expected:** either a clean new check, or the saved locked brief with its answers. Not a mix of the two. "9 points" also
   doesn't match anything on screen.
-- Status: open
+- Status: N (screens: saved state on /check)
 
 ### 4. Headline counts disagree with what's on screen
 - **Page:** /check
@@ -57,7 +57,7 @@ Ranked from most to least serious.
   - Sample call: headline "Ask 2 things before you quote", but the reply lists **4** numbered questions. It's also tagged "High risk" with
     7 said clearly and 0 vague.
 - **Expected:** one count used everywhere, matching the numbered list.
-- Status: open
+- Status: N: headline counts come from the screen (engine: `review.questions.filter(q => q.included)` is the list that gets sent)
 
 ### 5. Copy reply moves the buttons, so the next tap hits the wrong button
 - **Page:** /check, Reply tab
@@ -66,7 +66,7 @@ Ranked from most to least serious.
   The second tap copied the reply again. "Send as link" is now hidden inside the "…" menu.
 - **Expected:** buttons don't move under the finger. Keep Send as link in place, or change the row only after a short delay
   with a clear cue.
-- Status: open
+- Status: N
 
 ### 6. The toast covers the Copy reply button
 - **Page:** /check, Reply tab
@@ -75,7 +75,7 @@ Ranked from most to least serious.
   the left half of Copy reply. The tap landed on the toast, so nothing was copied. While the pointer rests on the toast it stays up
   (more than 5 s), and the main action stays blocked.
 - **Expected:** toasts sit clear of the sticky action bar (top of the screen, or above the bar).
-- Status: open
+- Status: N
 
 ### 7. Messages to the client talk about "the client" in third person, and show internal labels
 - **Page:** /c (client page), the client's copied reply, "Is this extra?" reply, scope card, /d
@@ -89,7 +89,7 @@ Ranked from most to least serious.
   - Scope card and /d: `Deliverables: 5 pages + contact form; What "done" means: Live on…` and `Also agreed: Text and photos: Client sends text + photos` (double label, double colon).
 - **Expected:** on client-facing text, "you / I" ("You send the text and photos", "Live on your domain"), and labels kept out of sentences
   ("…and it's done once it's live on your domain and works on phones. This would be extra: ₹6,000 and 4 more days.").
-- Status: open
+- Status: engine part fixed (J, 47cff3f): `voice(text, "freelancer" | "client")` in the readback, scope message, change reply, client-link "What I heard" and the client's copied reply; labels stripped on the scope card; "4 more days". Remaining for N: chip wording on /c (`neutralOption`) and the /d lines can use `voice()` too
 
 ### 8. Scope contradicts itself on photos, logo and hosting
 - **Page:** /check Reply and Scope, /d
@@ -101,21 +101,21 @@ Ranked from most to least serious.
   - Done means "Live on the client's domain", while domain and hosting are still to confirm.
 - **Expected:** say "photography" (or "taking new photos") in Not included. Don't list a topic as both not included and still to confirm.
   Look was mentioned (vaguely), so call it vague, not "not in this message".
-- Status: open
+- Status: fixed (J, 47cff3f): "taking photos"; logo / hosting are left out of Not included while they are still open questions (`notIncludedFor(review)` in readback.ts). "Not in this message: Logo and look" is the screen's label (the engine marks "modern sa" as Unclear, brand): N
 
 ### 9. No warning when the quote is over the client's budget
 - **Page:** /check, Quote tab
 - **Did:** two lines, ₹15,000 + ₹6,000.
 - **Saw:** "Client's budget: Up to ₹20,000" at the top and "₹21,000 total" at the bottom, with no remark. The deal page shows ₹21,000 with no note either.
 - **Expected:** a small note, e.g. "₹1,000 over the budget they gave ('budget 20k tak')". This is exactly the kind of thing the product is about.
-- Status: open
+- Status: engine done (J, 47cff3f): `overBudget(locked, deal)` returns budget, over and quote; showing the note is N
 
 ### 10. Keyboard: "Add a line" keeps focus on the button
 - **Page:** /check, Quote tab
 - **Did:** clicked "Add a line" and started typing the description.
 - **Saw:** focus stays on the button, so each space typed pressed it again: 3 empty lines were added (5 lines in total) and the text went nowhere.
 - **Expected:** focus moves to the new line's "What it's for" field.
-- Status: open
+- Status: N
 
 ### 11. Deal and client links are very long
 - **Page:** /check → Send as link, Make the quote → Copy link only
@@ -123,13 +123,13 @@ Ranked from most to least serious.
   and fills the panel. The README says "Short deal links" (commit 76f913f).
 - **Expected:** short links on the live site, as the README says, or remove the claim. Long base64 links look like spam in chat apps and
   some apps cut them.
-- Status: open
+- Status: needs the Upstash switch on Vercel (N, board Q37 human step); README now says so
 
 ### 12. After acceptance the quote panel still asks the client to accept
 - **Page:** /check, Quote tab after "Check acceptance"
 - **Saw:** "Accepted by Test Client on 9 Dec 2026" ✓, but just below it the same message to send: "If it looks right, tap Accept and send me the reply 🙂", plus Copy message / Share / Email as the main actions.
 - **Expected:** after acceptance, show the next step (advance due ₹10,500, start date, save a copy) instead of the pre-acceptance message.
-- Status: open
+- Status: N
 
 ### 13. Smaller things
 - **Landing → /check transition (desktop):** halfway through, the white message card flies to the top left over the hero heading, and its text is
@@ -143,4 +143,4 @@ Ranked from most to least serious.
 - **Phone header (/check):** three icons with bare numbers ("🔒 1", "🕘 2") and no labels; it's unclear what they count.
 - **Phone layout:** no horizontal scroll at 390 px on /, /check or /c (only the decorative ticker overflows, which is clipped). The /check result
   starts below the fold: the first phone screen is the client's message and the counts, and the "Ask 5 things" headline needs a scroll.
-- Status: open
+- Status: acceptance date in words fixed (J, 47cff3f); the rest N
