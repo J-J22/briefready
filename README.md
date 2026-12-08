@@ -107,7 +107,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Round 1 promise | Status | Notes |
 | --- | --- | --- |
 | Quote-or-drop gate (three passes) | ✅ Shipped | Quote match, vague-word block, empty slots → Missing. Plus code-confirmed amounts, dates and counts |
-| Two-pane workspace (client's words ↔ brief, proof on tap) | ✅ Shipped, 🔄 layout changed | On `/check`. The client's message is shown with numbered highlights, and each brief line carries the same number and the exact quote; tapping either opens that point's details with its proof. Layout changed from two side-by-side panes to a one-look board (message on top; Said clearly / Unclear / Not mentioned columns and the reply below) so the whole brief fits on one screen |
+| Two-pane workspace (client's words ↔ brief, proof on tap) | ✅ Shipped | On `/check`: the client's message stays on the left, and the right side walks through four stages (Reply, Their answer, Scope, Quote). Every fact in the reply is tappable and lights up the client's exact words; each question has "I know this" (saved as your assumption) or "Skip". A step bar shows the one main action at each stage |
 | P1–P3 priorities and risk meter | ✅ Shipped | Fixed impact × urgency table; plain words on screen ("Ask before quoting") |
 | Client questions (3–5, one decision each) | ✅ Shipped | Final approval always asked when open (from interviews) |
 | Readback message | ✅ Shipped | Built only from confirmed facts; the user's own choices are listed as assumptions |
