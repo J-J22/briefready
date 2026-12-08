@@ -5,7 +5,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Play } from "lucide-react";
 import { useCheck } from "../check/CheckProvider";
 import { useHandoff } from "../check/HandoffProvider";
 import { Eyebrow, useReduced, useStill } from "../parts";
@@ -182,14 +182,25 @@ export function Hero() {
               transition={{ duration: early ? 0.5 : 0.7, delay: early ? 0.15 : 1.3, ease: EASE }}
             >
               <PasteBox id="hero-msg" value={draft} setValue={setDraft} />
-              <ul className="m-0 mt-5 flex list-none flex-wrap gap-x-7 gap-y-2 p-0">
-                {TRUST.map((t) => (
-                  <li key={t} className="flex items-center gap-2 text-[16px] font-medium leading-6 text-haze2">
-                    <Check className="size-[18px] text-mint" aria-hidden="true" />
-                    {t}
-                  </li>
-                ))}
-              </ul>
+              {/* one row on wide screens, so a short laptop still shows all of it */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
+                <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-2 p-0 md:gap-x-4">
+                  {TRUST.map((t) => (
+                    <li key={t} className="flex items-center gap-2 text-[16px] font-medium leading-6 text-haze2 md:gap-1.5 md:text-[15px]">
+                      <Check className="size-[18px] text-mint" aria-hidden="true" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                {/* a server page, not a Next page: a plain link */}
+                <a
+                  href="/demo"
+                  className="inline-flex h-12 w-max items-center gap-2 rounded-xl border border-white/20 px-5 text-[16px] font-semibold text-white no-underline transition-colors hover:bg-white/10 md:h-6 md:gap-1.5 md:rounded md:border-0 md:px-0 md:text-[15px] md:text-mint md:hover:bg-transparent md:hover:underline"
+                >
+                  <Play className="size-[17px] text-mint" aria-hidden="true" />
+                  Watch the whole journey
+                </a>
+              </div>
             </motion.div>
           </motion.div>
         </motion.div>
