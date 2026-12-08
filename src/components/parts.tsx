@@ -11,15 +11,14 @@ import { mailtoLink, withoutBold, type BriefLine } from "./view";
 
 // ---------------------------------------------------------------- brand
 
+/** The speech bubble with a check, drawn for dark backgrounds (same shape as public/brand). */
 export function Logo({ size = 34 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="flex-none">
-      <rect width="32" height="32" rx="8" fill="#141B2E" />
-      <circle cx="10" cy="12.6" r="3.4" fill="#FFFFFF" />
-      <path d="M13.4 13c0 3.6-1.7 6.2-5 7.6" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    <svg width={size} height={size} viewBox="0 0 512 512" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+      <path d="M461 268V117a57 57 0 0 0-57-57H108a57 57 0 0 0-57 57v210a57 57 0 0 0 57 57h13v67l80-67h29" stroke="#FFFFFF" strokeWidth="42" strokeLinecap="butt" />
+      <path d="M156 176h200M156 268h127" stroke="#FFFFFF" strokeWidth="40" />
       <motion.path
-        d="M16.2 15.6l3.2 3.3 6.2-7.2"
-        stroke="#34D399" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"
+        d="M285 400l48 42 124-124" stroke="#34D399" strokeWidth="50"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.3, ease: "easeOut" }}
       />
     </svg>
@@ -29,10 +28,7 @@ export function Logo({ size = 34 }: { size?: number }) {
 export function Wordmark({ size = 21 }: { size?: number }) {
   return (
     <span className="font-display font-semibold leading-none tracking-[-0.02em] text-white whitespace-nowrap" style={{ fontSize: size }}>
-      Brief
-      <span className="px-px" style={{ background: "linear-gradient(transparent 56%, #065F46 56%, #065F46 94%, transparent 94%)" }}>
-        Ready
-      </span>
+      BriefReady
     </span>
   );
 }
