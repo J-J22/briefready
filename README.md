@@ -124,7 +124,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Accuracy test + trap request on every change | ✅ Shipped | 32 cases, CI guard |
 | Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; real messages go in `testset/real/` as they arrive |
 | Interviews (8–12) and survey (30–50) | ⚠️ Thin | 5 interviews and a short survey, with consistent findings |
-| User tests on the live link | _To do_ | Planned once the live link is up |
+| User tests on the live link | ⚠️ Thin | One anonymous form response (7 Dec, a student who takes client work, trying an example): 5/5 for ease of use, nothing confusing, would send the reply as it is. One person is not enough to draw conclusions from. Separately, three walkthroughs of the live site by Claude in Chrome found screen and engine problems, and most are fixed (`docs/reviews/`) |
 | Full deal platform: BriefReady in the middle of every job (accounts, deal history, milestone payments held until approval, help with disputes) | ➡️ Round 3 | The deal page, contract and proposal are the first steps; storing deals needs accounts and a new privacy design |
 | Blind test vs Briefance and a chatbot | ➡️ Round 3 | Needs the finished product; a hands-on Briefance check was done (above) |
 | Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Round 3 | |
