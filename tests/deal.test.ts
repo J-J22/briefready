@@ -84,3 +84,17 @@ describe("deal page (E): acceptance", () => {
     expect(checkAcceptance(deal, "ok done")).toEqual({ ok: false, reason: "no-code" });
   });
 });
+
+describe("Q30 fixes", () => {
+  it("formatDate reads a full timestamp too (no 'NaN Dec')", () => {
+    expect(formatDate("2026-12-08T10:00:00.000Z")).toMatch(/^\d{1,2} Dec 2026$/);
+  });
+  it("dates use the local calendar day", () => {
+    const local = new Date(2026, 11, 9, 1, 30); // 9 Dec 01:30 local
+    expect(buildDeal(locked, terms, { now: local }).at).toBe("2026-12-09");
+  });
+  it("a very long deal still opens", () => {
+    const big = { ...deal, d: Array.from({ length: 12 }, (_, i) => ({ c: `Deliverable ${i} ${"y".repeat(76)}` })), a: Array.from({ length: 12 }, (_, i) => ({ c: `Term ${i} ${"t".repeat(82)}` })), lines: Array.from({ length: 8 }, (_, i) => ({ label: `Line ${i} ${"l".repeat(50)}`, amount: 1000 })) };
+    expect(decodeDealLink(encodeDealLink(big, base))).not.toBeNull();
+  });
+});

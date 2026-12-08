@@ -44,7 +44,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
 | Scope, links and deals | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint). All run in the browser |
-| Tests | `tests/`, `testset/` | 251 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Tests | `tests/`, `testset/` | 263 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -128,7 +128,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | New: scope card, "Reply OK" lock, revision counter | ➕ Added | Shipped: engine (`scope.ts`) and the "Lock scope" screen on `/check` |
 | New: "Is this extra?" change check with a 3-option reply | ➕ Added | Shipped: engine, Claude mode and API (`change.ts`, `/api/review` change mode) and the "Is this extra?" screen |
 | New: voice notes and call recordings | ➕ Added | Shipped: `/api/transcribe` (Groq Whisper), upload and record in the paste box, editable transcript, call recaps. Voice input was a Round 3 idea in the Round 1 plan, brought forward |
-| New: deal page (quote, Accept, Save as PDF) | ➕ Added | Engine done (`deal.ts`, 10 tests); page `/d` in progress |
+| New: deal page (quote, Accept, Save as PDF) | ➕ Added | Shipped: engine (`deal.ts`) and the deal page `/d` with Accept and Save as PDF |
 | New: client tap-to-answer link | ➕ Added | Shipped: engine (`link.ts`: link in the `#`, answer code back) and the client page `/c` |
 
 ## Run locally

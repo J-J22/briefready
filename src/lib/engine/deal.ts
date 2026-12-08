@@ -64,7 +64,8 @@ export type Deal = {
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const isStr = (x: unknown): x is string => typeof x === "string";
 const isDate = (x: unknown): x is string => isStr(x) && /^\d{4}-\d{2}-\d{2}$/.test(x);
-const day = (d: Date) => d.toISOString().slice(0, 10);
+/** Local calendar date (a quote made at 01:30 IST is dated that day, not the UTC day before). */
+const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** ₹45,200 (Indian digit grouping). */
 export function formatINR(n: number): string {
@@ -169,7 +170,8 @@ const strOrNull = (x: unknown) => x === null || isStr(x);
 /** Reads a deal link (or just the part after #). Null when anything is off. */
 export function decodeDealLink(hashOrUrl: string): Deal | null {
   const code = hashOrUrl.includes("#") ? hashOrUrl.slice(hashOrUrl.indexOf("#") + 1) : hashOrUrl;
-  if (!code || code.length > MAX_DEAL_LINK || !/^[A-Za-z0-9_-]+$/.test(code)) return null;
+  // Accept more than encodeDealLink aims for: a very long deal can exceed it even without quotes.
+  if (!code || code.length > MAX_DEAL_LINK * 2 || !/^[A-Za-z0-9_-]+$/.test(code)) return null;
   const json = fromB64url(code);
   if (!json) return null;
   let x: Record<string, unknown>;
@@ -246,8 +248,9 @@ const MT: Record<Tone, (from: string, p: string, total: string, until: string, l
 };
 
 /** "12 Dec 2026" */
+/** "12 Dec 2026" from a date ("2026-12-12") or a full timestamp (read in local time). */
 export function formatDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y, m, d] = (iso.length > 10 ? day(new Date(iso)) : iso).split("-").map(Number);
   return `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}`;
 }
 

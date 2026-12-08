@@ -108,3 +108,15 @@ describe("Q26 fixes", () => {
     expect(clientNotIncluded(p)).toBe(review.notIncluded); // default: not carried
   });
 });
+
+describe("Q30: our own chips are never 'too vague'", () => {
+  it("tapping a chip confirms the point", () => {
+    const p = decodeConfirmLink(encodeConfirmLink(review, { base }))!;
+    const q = clientQuestions(p).find((x) => x.options.some((o) => /basic|clean|minimal|fast/i.test(o)));
+    if (!q) return;
+    const chip = q.options.find((o) => /basic|clean|minimal|fast/i.test(o))!;
+    const res = applyClientAnswers(review, encodeClientAnswers(p, { [q.slot]: chip }))!;
+    expect(res.vague).toEqual([]);
+    expect(res.applied).toEqual([q.slot]);
+  });
+});

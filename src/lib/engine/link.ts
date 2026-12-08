@@ -143,6 +143,12 @@ export const clientNotIncluded = (p: ConfirmPayload) => p.ni ?? PROJECT_TYPES[p.
 
 // ---------- client → freelancer ----------
 
+/** Vague words in a client's answer, ignoring words from our own chips ("Include basic SEO" is a valid answer). */
+function vagueIn(type: ProjectType, slot: SlotId, value: string): string[] {
+  const chips = slotFor(type, slot).options.join(" ").toLowerCase();
+  return findVague(value).map((v) => v.text).filter((w) => !chips.includes(w.toLowerCase()));
+}
+
 const CODE_RE = /BR1\.([A-Za-z0-9_-]{4,})/;
 
 const RT: Record<Tone, { intro: string; ok: string; note: string; code: string }> = {
@@ -227,7 +233,7 @@ export function applyClientAnswers(review: Review, text: string, now = new Date(
     if (!hit || open.get(i.slot as SlotId)?.id !== i.id) return i;
     const name = slotFor(review.projectType, i.slot as SlotId).name;
     // A vague word always blocks Confirmed: "ASAP" for the deadline stays open, quoted, to ask again.
-    const vagueWords = findVague(hit.value).map((v) => v.text);
+    const vagueWords = vagueIn(review.projectType, i.slot as SlotId, hit.value);
     if (vagueWords.length) {
       return { ...i, label: "unclear" as const, vagueWords, why: `"${hit.value}" is too vague to confirm`,
         quote: { text: hit.value, start: hit.start, end: hit.end, source: "reply" as const, reply: index } };
@@ -238,7 +244,7 @@ export function applyClientAnswers(review: Review, text: string, now = new Date(
       quote: { text: hit.value, start: hit.start, end: hit.end, source: "reply" as const, reply: index },
     };
   });
-  const vague = entries.map(([s]) => s).filter((s) => findVague(spans.get(s)!.value).length > 0);
+  const vague = entries.map(([s]) => s).filter((s) => vagueIn(review.projectType, s, spans.get(s)!.value).length > 0);
   const applied = entries.map(([s]) => s).filter((s) => !vague.includes(s));
   const log = [...review.log, ...applied.map((s) => ({ at, question: slotFor(review.projectType, s).name, answer: spans.get(s)!.value }))];
   const ticks = new Map(review.questions.map((x) => [x.slot, x.included]));
