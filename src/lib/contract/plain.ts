@@ -75,7 +75,7 @@ const SPECS: Record<string, Spec> = {
     question: "What if I pay late?",
     topic: "late",
     plain: (t, c) =>
-      `${c.creator} is a Udyam-registered ${/as a micro enterprise/.test(t) ? "micro" : "small"} business, so if ${c.client} pays late, the law may add compound interest at three times the RBI bank rate (pending legal review).`,
+      `${c.creator} is a Udyam-registered ${/as a micro enterprise/.test(t) ? "micro" : "small"} business, so if ${c.client} pays late, the law may add compound interest at three times the RBI bank rate (general information, not legal advice).`,
   },
   Copyright: {
     question: "Who owns the work?",

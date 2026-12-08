@@ -12,7 +12,7 @@ import { formatBudget } from "./codeFacts";
 
 const FIELD_SLOTS: SlotId[] = ["revisions", "approver", "deadline", "budget"];
 /** Settled, but terms of the job rather than things delivered ("Client sends text + photos"). */
-const TERM_SLOTS: SlotId[] = ["content", "brand", "hosting", "maintenance"];
+const TERM_SLOTS: SlotId[] = ["content", "brand", "hosting", "maintenance", "done"]; // "done" is how the work is accepted, not a deliverable
 
 /** "Budget: 30k" / "Budget up to ₹20,000" / "Deadline: by 10 Jan" → "30k" / "Up to ₹20,000" / "By 10 Jan". */
 const strip = (claim: string) => {

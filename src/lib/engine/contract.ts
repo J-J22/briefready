@@ -67,6 +67,22 @@ function milestones(deal: Deal): { position: number; title: string; amountPaise:
   ];
 }
 
+/**
+ * "The work": the scope lines, plus every priced item that isn't already one of them (a line the
+ * freelancer added to the price, such as "Online ordering with Razorpay", is part of what's delivered).
+ */
+function workItems(deal: Deal): string[] {
+  const scope = [deal.p, ...deal.d.map((x) => x.c)].filter((s, i, all) => s.trim() && all.indexOf(s) === i);
+  const words = (t: string): string[] => t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+  const covered = (label: string) => {
+    const w = words(label).filter((x) => !["setup", "page", "pages", "website", "site", "design", "work", "the", "and", "with", "for"].includes(x));
+    if (!w.length) return true; // "Website (5 pages)" adds nothing new
+    const said = words(scope.join(" "));
+    return w.every((x) => said.includes(x));
+  };
+  return [...scope, ...deal.lines.map((l) => l.label.trim()).filter((l) => l && !covered(l))];
+}
+
 /** The deal as the contract code's answers (what the law checks read). */
 export function contractAnswers(deal: Deal): DealAnswers {
   const o = opt(deal);
@@ -76,7 +92,7 @@ export function contractAnswers(deal: Deal): DealAnswers {
     dealType: o.ip === "assign" ? "assignment" : "service",
     workType: WORK_TYPE[deal.t],
     ...(o.ud ? { supplier: { udyamRegistered: true, udyamCategory: o.ud.c } } : {}),
-    deliverables: [deal.p, ...deal.d.map((x) => x.c)].filter((s, i, all) => s.trim() && all.indexOf(s) === i),
+    deliverables: workItems(deal),
     ...(o.dd ? { delivery: { date: o.dd } } : {}),
     payment: {
       ...(ms.length ? { totalPaise: ms.reduce((s, m) => s + m.amountPaise, 0) } : {}),
