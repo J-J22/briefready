@@ -20,9 +20,9 @@ const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const PATTERNS: { slot: SlotId; res: RegExp[]; claim: (m: string) => string }[] = [
   // Money, most reliable form first, so "templates cost ₹4-5k … total budget ₹7,500" picks ₹7,500:
   // 1) "budget 20k tak", "Budget: $50", "budget is ₹40,000"  2) "40k max", "18k tak"  3) any "₹25,000", "$50", "Rs 20k"
-  { slot: "budget", claim: (m) => `Budget: ${m.replace(/^(?:total\s+)?budget\b\s*[:-]?\s*(?:(?:around|about|of|is|approx\.?|will be|would be)\s*){0,2}/i, "")}`,
+  { slot: "budget", claim: (m) => `Budget: ${m.replace(/^(?:total\s+)?budget\b\s*[:-]?\s*(?:(?:around|about|of|is|approx\.?|will be|would be|to|ko|badha ke|badhakar|increased to|raised to|now)\s*){0,2}/i, "")}`,
     res: [
-      new RegExp(String.raw`\b(?:total\s+)?budget\b\s*(?:(?:[:-]|is|of|around|about|approx\.?|up ?to|max|hai|ka|roughly|will be|would be)\s*){0,2}(?:[:-]\s*)?(?:₹|rs\.?|inr|\$)?\s?${NUM}(?:\s?-\s?${NUM})?\s?(?:k|lakh|l)?\b(?:\s?tak)?`, "i"),
+      new RegExp(String.raw`\b(?:total\s+)?budget\b\s*(?:(?:[:-]|is|of|around|about|approx\.?|up ?to|max|hai|ka|roughly|will be|would be|to|ko|badha ke|badhakar|increased to|raised to|now)\s*){0,2}(?:[:-]\s*)?(?:₹|rs\.?|inr|\$)?\s?${NUM}(?:\s?-\s?${NUM})?\s?(?:k|lakh|l)?\b(?:\s?tak)?`, "i"),
       new RegExp(String.raw`\b${NUM}\s?(?:k|lakh)\s?(?:tak|max|maximum)\b`, "i"),
       // "Budget thoda kam h abhi (around 8-10k)": an amount shortly after the word budget
       new RegExp(String.raw`(?<=\bbudget\b(?:(?!maybe|flexible|not sure|negotiable|depends)[^.\n]){0,50})\b(?:around|about|approx\.?)\s?${NUM}(?:\s?-\s?${NUM})?\s?(?:k|lakh)\b`, "i"),
@@ -30,7 +30,7 @@ const PATTERNS: { slot: SlotId; res: RegExp[]; claim: (m: string) => string }[] 
     ] },
   // Dates: "20 March", "March 20", "15 Dec", "within 3 weeks", "by Friday", "diwali se pehle", "before Diwali"
   { slot: "deadline", claim: (m) => `Deadline: ${m}`,
-    res: [new RegExp(String.raw`\b(?:(?:by|before|till|until|on)\s)?(?:the\s)?\d{1,2}(?:st|nd|rd|th)?\s(?:of\s)?${MONTH}(?:\s\d{4})?|\b${MONTH}\s\d{1,2}(?:st|nd|rd|th)?\b|\b(?:within|in)\s\d+\s(?:days?|weeks?|months?|hours|hrs)\b|\b\d+\s(?:business|working)\sdays?\b|\bby\s(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:before|by)\s${FESTIVAL}\b|\b${FESTIVAL}\s(?:se pehle|ke pehle|tak)\b`, "i")] },
+    res: [new RegExp(String.raw`\b(?:(?:by|before|till|until|on)\s)?(?:the\s)?\d{1,2}(?:st|nd|rd|th)?\s(?:of\s)?${MONTH}(?:\s\d{4})?|\b${MONTH}\s\d{1,2}(?:st|nd|rd|th)?\b|\b(?:within|in)\s\d+\s(?:days?|weeks?|months?|hours|hrs)\b|\b\d+\s(?:business|working)\sdays?\b|\bby\s(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d+\s(?:days?|weeks?)\s(?:before|ahead of)\s${FESTIVAL}\b|\b${FESTIVAL}\s(?:se|ke)\s\d+\s(?:din|hafte|days?)\s(?:pehle|pahle)\b|\b(?:before|by)\s${FESTIVAL}\b|\b${FESTIVAL}\s(?:se pehle|ke pehle|tak)\b`, "i")] },
   // Counts: "5 pages", "8 screens", "3 reels"
   { slot: "pages", claim: (m) => m, res: [/\b\d+(?:\s?-\s?\d+)?\s(?:(?:key|long-form|short|initial|instagram|insta|youtube|linkedin|blog)\s)?(?:pages?|screens?|sections?|videos?|reels?|shorts|blogs?|articles?|posts?|logo\sdirections|logo\sconcepts)\b/i] },
   // Who provides the material: "I'll send raw footage", "we'll give you the topics", "footage main bhej dunga", "final copy is ready"
