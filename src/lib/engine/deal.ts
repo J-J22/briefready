@@ -284,7 +284,7 @@ export function buildAcceptance(deal: Deal, name: string, now = new Date()): str
   return `${t.accept(lowerFirst(deal.p), formatINR(dealTotals(deal).total), deal.from)}\n${who}, ${day(now)}\n\n${t.code}: ${code}`;
 }
 
-const lowerFirst = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+const lowerFirst = (t: string) => (/^[A-Z](?:[a-z]|\s)/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 export type AcceptanceCheck =
   | { ok: true; name: string; at: string }

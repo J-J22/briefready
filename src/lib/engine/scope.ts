@@ -29,9 +29,13 @@ function confirmedFor(items: Item[], slot: SlotId): Item | undefined {
 export function buildScopeCard(review: Review): ScopeCard {
   const confirmed = review.items.filter((i) => i.label === "confirmed" && i.claim);
   const projectItem = confirmed.find((i) => i.slot === null && i.by !== "user");
+  // A client's answer is stored as "Final approval: You sign off alone": drop the repeated label.
   const field = (s: SlotId) => {
     const it = confirmedFor(review.items, s);
-    return it ? strip(it.claim) : null;
+    if (!it) return null;
+    const name = slotFor(review.projectType, s).name;
+    const claim = it.claim.startsWith(`${name}: `) ? it.claim.slice(name.length + 2) : it.claim;
+    return strip(claim);
   };
   return {
     project: projectItem ? strip(projectItem.claim) : PROJECT_TYPES[review.projectType].label,
@@ -42,10 +46,13 @@ export function buildScopeCard(review: Review): ScopeCard {
     alsoAgreed: confirmed
       .filter((i) => i.slot && TERM_SLOTS.includes(i.slot))
       .map((i) => ({ claim: strip(i.claim), quote: i.quote, by: i.by })),
-    notIncluded: [
-      ...confirmed.filter(isExclusion).map((i) => i.claim.replace(/^[^:]*:\s*/, "").trim().replace(EXCLUSION, "")),
-      ...review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter(Boolean),
-    ],
+    notIncluded: (() => {
+      const own = confirmed.filter(isExclusion).map((i) => i.claim.replace(/^[^:]*:\s*/, "").trim().replace(EXCLUSION, ""));
+      const said = own.join(" ").toLowerCase();
+      // Defaults the client's own exclusion already covers ("SEO or blog in phase 1" covers "SEO") are not repeated.
+      const defaults = review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter((s) => s && !said.includes(s.toLowerCase()));
+      return [...own, ...defaults];
+    })(),
     revisions: field("revisions"),
     approver: field("approver"),
     deadline: field("deadline"),
