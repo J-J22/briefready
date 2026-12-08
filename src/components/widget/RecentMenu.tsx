@@ -19,11 +19,10 @@ export function RecentMenu({ dark = false, onOpen }: { dark?: boolean; onOpen?: 
           type="button"
           className={`inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium transition-colors ${
             dark ? "text-haze2 hover:bg-white/10 hover:text-white" : "text-body hover:bg-soft2 hover:text-ink"
-          }`}
+          } ${onOpen ? "" : "max-sm:h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:px-1.5 max-sm:text-[12px] max-sm:leading-4"}`}
         >
           <History className="size-4" aria-hidden="true" />
-          <span className="max-sm:sr-only">Recent</span>
-          <span className={`font-mono text-[12px] ${dark ? "text-haze" : "text-mute"}`}>{list.length}</span>
+          <span><span className={onOpen ? "max-sm:sr-only" : ""}>Recent</span> <span className={`font-mono text-[12px] sm:ml-1 ${onOpen ? "" : "max-sm:sr-only"} ${dark ? "text-haze" : "text-mute"}`}>{list.length}</span></span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-2">
