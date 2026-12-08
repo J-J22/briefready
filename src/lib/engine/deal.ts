@@ -96,7 +96,9 @@ function fromB64url(code: string): string | null {
  * names) but not the proof quotes, which a long link may shorten.
  */
 export function dealFingerprint(deal: Deal): string {
-  const terms = { ...deal, d: deal.d.map((x) => x.c), a: deal.a.map((x) => x.c) };
+  // Tone "casual" was called "whatsapp" before 8 Dec: same fingerprint, so codes for older quotes still match.
+  const tone = (deal.tone as string) === "casual" ? "whatsapp" : deal.tone;
+  const terms = { ...deal, tone, d: deal.d.map((x) => x.c), a: deal.a.map((x) => x.c) };
   const s = JSON.stringify(terms);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -142,7 +144,7 @@ export function buildDeal(locked: LockedScope, terms: DealTerms, opts: { tone?: 
     from: cut(terms.from.trim() || "Your freelancer", 40),
     ...(terms.to?.trim() ? { to: cut(terms.to.trim(), 40) } : {}),
     ...(terms.payNote?.trim() ? { pay: cut(terms.payNote.trim(), 80) } : {}),
-    ...(terms.contract && cleanContract(terms.contract) ? { c: cleanContract(terms.contract)! } : {}),
+    ...(terms.contract ? { c: cleanContract(terms.contract, false)! } : {}),
   };
 }
 
@@ -158,24 +160,29 @@ const CLAUSE_IDS = ["DSP-ADVANCE", "DSP-CANCEL", "DSP-WRITTEN", "DSP-WORKFILES",
 const int = (x: unknown, lo: number, hi: number) => typeof x === "number" && Number.isInteger(x) && x >= lo && x <= hi;
 
 /** Keeps only valid contract choices (also used on untrusted links). Null when something is off. */
-function cleanContract(x: unknown): ContractOptions | null {
-  if (!x || typeof x !== "object") return null;
+// strict (links from outside): any bad field rejects the whole link.
+// not strict (the freelancer's own form): a bad field is just left out, the rest kept.
+function cleanContract(x: unknown, strict = true): ContractOptions | null {
+  if (!x || typeof x !== "object") return strict ? null : {};
   const c = x as Record<string, unknown>;
   const out: ContractOptions = {};
-  if (c.pd !== undefined) { if (!int(c.pd, 1, 120)) return null; out.pd = c.pd as number; }
-  if (c.tr !== undefined) { if (c.tr !== "d" && c.tr !== "a") return null; out.tr = c.tr; }
-  if (c.ow !== undefined) { if (!int(c.ow, 1, 60)) return null; out.ow = c.ow as number; }
-  if (c.dd !== undefined) { if (!isDate(c.dd)) return null; out.dd = c.dd; }
-  if (c.ip !== undefined) { if (c.ip !== "licence" && c.ip !== "assign") return null; out.ip = c.ip; }
+  const bad = () => (strict ? null : undefined);
+  if (c.pd !== undefined) { if (int(c.pd, 1, 120)) out.pd = c.pd as number; else if (bad() === null) return null; }
+  if (c.tr !== undefined) { if (c.tr === "d" || c.tr === "a") out.tr = c.tr; else if (bad() === null) return null; }
+  if (c.ow !== undefined) { if (int(c.ow, 1, 60)) out.ow = c.ow as number; else if (bad() === null) return null; }
+  if (c.dd !== undefined) { if (isDate(c.dd)) out.dd = c.dd; else if (bad() === null) return null; }
+  if (c.ip !== undefined) { if (c.ip === "licence" || c.ip === "assign") out.ip = c.ip; else if (bad() === null) return null; }
   if (c.ud !== undefined) {
     const u = c.ud as Record<string, unknown> | null;
-    if (!u || !isStr(u.n) || !/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/i.test(u.n.trim()) || (u.c !== "micro" && u.c !== "small")) return null;
-    out.ud = { n: u.n.trim().toUpperCase(), c: u.c };
+    if (u && isStr(u.n) && /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/i.test(u.n.trim()) && (u.c === "micro" || u.c === "small")) out.ud = { n: u.n.trim().toUpperCase(), c: u.c };
+    else if (bad() === null) return null;
   }
   if (c.x !== undefined) {
-    if (!Array.isArray(c.x) || !c.x.every((i) => CLAUSE_IDS.includes(i as string))) return null;
-    out.x = [...new Set(c.x as NonNullable<ContractOptions["x"]>)];
+    if (Array.isArray(c.x) && c.x.every((i) => CLAUSE_IDS.includes(i as string))) out.x = [...new Set(c.x as NonNullable<ContractOptions["x"]>)];
+    else if (bad() === null) return null;
   }
+  if (c.ay !== undefined) { if (int(c.ay, 1, 99)) out.ay = c.ay as number; else if (bad() === null) return null; }
+  if (c.at !== undefined) { if (isStr(c.at) && c.at.trim() && c.at.length <= 60 && !/[{}<>]/.test(c.at)) out.at = c.at.trim(); else if (bad() === null) return null; }
   return out;
 }
 
