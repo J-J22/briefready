@@ -32,3 +32,20 @@ describe("code facts on fresh sentences", () => {
     expect(confirmed(text)).toEqual({});
   });
 });
+
+describe("Q40: changes in a client's reply", () => {
+  it.each([
+    ["I want the product 5 days before diwali", { deadline: "5 days before diwali" }],
+    ["diwali se 5 din pehle chahiye", { deadline: "diwali se 5 din pehle" }],
+    ["I have changed the budget to 25k", { budget: "budget to 25k" }],
+    ["budget badha ke 25k kar do", { budget: "budget badha ke 25k" }],
+  ])("finds: %s", (text, want) => {
+    expect(confirmed(text)).toMatchObject(want);
+  });
+  it("a reply that changes settled points offers corrections with the new words", async () => {
+    const { findCorrections } = await import("@/lib/engine/review");
+    const r = buildReview({ request: "website chahiye, budget 20k tak, diwali se pehle" });
+    const cs = findCorrections(r, "I have changed the budget to 25k but I want the product 5 days before diwali");
+    expect(cs.map((c) => [c.slot, c.quote.text])).toEqual([["budget", "budget to 25k"], ["deadline", "5 days before diwali"]]);
+  });
+});
