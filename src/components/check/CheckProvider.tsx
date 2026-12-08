@@ -314,7 +314,14 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     setText: (t) => dispatch({ type: "text", text: t, newId: newId() }),
     pickSample: (i) => dispatch({ type: "load", text: SAVED_SAMPLES[i].request, id: newId(), sample: i }),
     clear: () => dispatch({ type: "load", text: "", id: "", sample: null }),
-    loadAudio: (t, kind) => dispatch({ type: "load", text: t, id: newId(), sample: null, origin: kind === "call" ? "call" : undefined }),
+    loadAudio: (t, kind) => {
+      dispatch({ type: "load", text: t, id: newId(), sample: null, origin: kind === "call" ? "call" : undefined });
+      if (!s.text.trim()) return;
+      toast("Opened as a new check", {
+        description: s.sample === null ? "Your earlier one is under Recent." : undefined,
+        action: { label: "Undo", onClick: () => dispatch({ ...s, type: "load", id: s.checkId }) },
+      });
+    },
     answer,
     correct,
     uncorrect: (slot) => dispatch({ type: "uncorrect", slots: [slot] }),

@@ -150,7 +150,7 @@ export function Downloads({ deal, accepted, className }: { deal: Deal; accepted?
     a.href = url;
     a.download = `agreement.${format}`;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 30_000); // slow browsers still need it
   };
   return (
     <>
