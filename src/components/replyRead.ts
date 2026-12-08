@@ -49,7 +49,7 @@ const UNIT: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar
 const MONEY = new RegExp(String.raw`(₹|\brs\.?|\binr|\$)?\s?\b(${NUM})(?:\s?[-–]\s?(${NUM}))?\s?(k|thousand|hazaa?r|lakh|lac|l)?\b(?:\s?(?:tak|max)\b)?`, "gi");
 
 /** Every amount in a text, in rupees or dollars: "25-30k" → [25000, 30000]. */
-function amounts(text: string): number[] {
+export function amounts(text: string): number[] {
   return [...text.matchAll(MONEY)].flatMap((m) =>
     [m[2], m[3]].filter(Boolean).map((n) => Number(n.replace(/,/g, "")) * (m[4] ? UNIT[m[4].toLowerCase()] : 1)));
 }

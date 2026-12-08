@@ -1,6 +1,9 @@
 // Display logic for the scope card, the change check and the client link, kept out of the React
 // components so it can be unit-tested. The engine decides; this only prepares what is shown or sent.
 
+import { DEFAULT_CLAUSES, type ContractOptions, type OptionalClause } from "@/lib/engine/contract";
+import { hasAnswers } from "./view";
+import { amounts } from "./replyRead";
 import type { ChangeCheck, LockedScope, Review, SlotId, Tone } from "@/lib/types";
 import { buildConfirmPayload, decodeClientAnswers, encodeClientAnswers, type ClientAnswers } from "@/lib/engine/link";
 import type { Deal, DealTerms } from "@/lib/engine/deal";
@@ -22,6 +25,10 @@ export function saveScope(list: LockedScope[], locked: LockedScope): LockedScope
 
 export const scopeFor = (list: LockedScope[], review: Review | null): LockedScope | undefined =>
   review ? list.find((l) => l.request === review.request) : undefined;
+
+/** The same message checked again from scratch: its old scope had answers this new check doesn't have. */
+export const startedOver = (locked: LockedScope, review: Review): boolean =>
+  locked.items.some((i) => i.by === "user" || i.quote?.source === "reply") && !hasAnswers(review);
 
 /** Whether the brief now says something else than what was locked. */
 export const scopeChanged = (locked: LockedScope, review: Review): boolean =>
@@ -63,7 +70,32 @@ export function daysNumber(input: string): number | undefined {
 // ---------------------------------------------------------------- the quote
 
 /** What the freelancer typed for a quote, as typed. */
-export type QuoteForm = { lines: { label: string; amount: string }[]; advance: string; days: string; to: string; pay: string; gstin: string };
+export type QuoteForm = { lines: { label: string; amount: string }[]; advance: string; days: string; to: string; pay: string; gstin: string; terms?: TermsForm };
+
+/** The "Add terms" part of the quote form. Quotes made before 9 Dec have none. */
+export type TermsForm = {
+  on: boolean; date: string; due: string; ip: "licence" | "assign"; years: string; where: string;
+  udyam: string; size: "micro" | "small"; x: OptionalClause[];
+};
+export const NO_TERMS: TermsForm = { on: false, date: "", due: "15", ip: "licence", years: "", where: "", udyam: "", size: "micro", x: DEFAULT_CLAUSES };
+
+function toContract(t?: TermsForm): ContractOptions | undefined {
+  if (!t?.on) return undefined;
+  return {
+    pd: Number(t.due), ip: t.ip, x: t.x,
+    ...(t.date ? { dd: t.date } : {}),
+    ...(t.ip === "assign" && Number(t.years) ? { ay: Number(t.years) } : {}),
+    ...(t.ip === "assign" && t.where.trim() ? { at: t.where.trim() } : {}),
+    ...(t.udyam.trim() ? { ud: { n: t.udyam.trim(), c: t.size } } : {}),
+  };
+}
+
+/** How far a price is over the budget the client gave ("Up to ₹20,000"), in rupees. 0 = not over, or not known. */
+export function overBudget(total: number, budget: string | null): number {
+  if (!budget || /\$|usd/i.test(budget) || /\+/.test(budget)) return 0;
+  const max = Math.max(0, ...amounts(budget));
+  return max && total > max ? total - max : 0;
+}
 
 const rupees = (s: string) => Number(s.replace(/,/g, ""));
 const used = (f: QuoteForm) => f.lines.filter((l) => l.label.trim() || rupees(l.amount));
@@ -77,13 +109,21 @@ export function quoteProblem(f: QuoteForm, from: string): string {
   if (!from.trim()) return "Add your name.";
   if (!Number(f.days)) return "Say how many days the quote is valid.";
   if (f.gstin.trim() && !/^[0-9A-Z]{15}$/.test(f.gstin.trim())) return "A GSTIN has 15 letters and numbers. Leave it empty if you don’t have one.";
+  const t = f.terms;
+  if (t?.on) {
+    if (Number(t.due) < 1 || Number(t.due) > 120) return "Payment can be due in 1 to 120 days.";
+    if (t.ip === "assign" && (!Number(t.years) || !t.where.trim())) return "Say for how many years and where the copyright goes to the client.";
+    if (/[{}<>]/.test(t.where)) return "Write the place in plain words, like India.";
+    if (t.udyam.trim() && !/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/.test(t.udyam.trim())) return "A Udyam number looks like UDYAM-MH-01-1234567. Leave it empty if you don’t have one.";
+    if (Number(t.due) > 45 && t.udyam.trim()) return "With a Udyam number, payment can’t be due later than 45 days.";
+  }
   return "";
 }
 
 export function toTerms(f: QuoteForm, from: string): DealTerms {
   return {
     lines: used(f).map((l) => ({ label: l.label, amount: rupees(l.amount) })),
-    advancePct: Number(f.advance), validDays: Number(f.days) || undefined, gstin: f.gstin, from, to: f.to, payNote: f.pay,
+    advancePct: Number(f.advance), validDays: Number(f.days) || undefined, gstin: f.gstin, from, to: f.to, payNote: f.pay, contract: toContract(f.terms),
   };
 }
 

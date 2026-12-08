@@ -17,8 +17,8 @@ import { ChangePage } from "../scope/ChangePage";
 import { LinkPage } from "../scope/LinkPage";
 import { QuotePage } from "../scope/QuotePage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
-import { scopeChanged, scopeFor } from "../scopeView";
-import { dealsStore, notIncludedStore, scopesStore } from "../storage";
+import { scopeChanged, scopeFor, startedOver } from "../scopeView";
+import { dealsStore, notIncludedStore, scopesStore, type SavedDeal } from "../storage";
 import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, askedQuestions, hasAnswers, lockedVerdict, markNumbers, nextStep, tally, verdict, whyParts, type Step } from "../view";
 import { Message } from "./Message";
 import { AiPill, LinePage, PreviewPage, QuestionsPage, ReplyPage, TypeMenu, type PageCtx, type WPage } from "./pages";
@@ -193,9 +193,9 @@ function Found({ review, ai, open }: { review: Review; ai: AiState; open: (p: WP
 
 // ---------------------------------------------------------------- right: the stages
 
-function Headline({ review, extra }: { review: Review; extra?: () => void }) {
+function Headline({ review, quote, extra }: { review: Review; quote?: SavedDeal; extra?: () => void }) {
   const locked = !!extra;
-  const line = locked ? lockedVerdict(review) : verdict(review);
+  const line = locked ? lockedVerdict(quote) : verdict(review);
   const ready = review.risk.level === "ready";
   const badge = locked ? "Scope locked" : review.risk.level === "high" ? "High risk" : review.risk.level === "medium" ? "Almost there" : "Ready";
   const Icon = locked ? LockKeyhole : ready ? CircleCheckBig : AlertTriangle;
@@ -342,7 +342,9 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
   const [pinned, setPinned] = useState<string | null>(null);
   // Which round of the conversation was sent, per message. A new client reply starts a new round.
   const [sent, setSent] = useState("");
-  const locked = scopeFor(scopesStore.use(), review);
+  const match = scopeFor(scopesStore.use(), review);
+  const old = !!match && !!review && startedOver(match, review); // the same message, checked again from scratch
+  const locked = old ? undefined : match;
   const saved = dealsStore.use()[locked?.id ?? ""];
   const custom = notIncludedStore.use()[review?.projectType ?? "other"];
   const [stage, setStage] = useState<Step>("send");
@@ -415,7 +417,13 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
               <Empty />
             ) : (
               <>
-                <Headline review={ctx.review} extra={locked ? () => open({ name: "change", id: locked.id }) : undefined} />
+                <Headline review={ctx.review} quote={saved} extra={locked ? () => open({ name: "change", id: locked.id }) : undefined} />
+                {old && match && (
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-line2 bg-white py-2 pl-4 pr-2 text-[15px] leading-[22px] text-ink">
+                    <span className="inline-flex items-center gap-2"><LockKeyhole className="size-4 flex-none text-ok" aria-hidden="true" /> You already locked a scope for this message.</span>
+                    <button type="button" onClick={() => open({ name: "locked", id: match.id })} className="h-10 rounded-lg px-3 text-[14px] font-semibold text-ink hover:bg-soft2">Open it</button>
+                  </div>
+                )}
                 <StageTabs tabs={tabs} stage={stage} go={go} />
                 <motion.div key={`${job}:${stage}`} className="min-w-0 empty:hidden" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
                   {stage === "send" ? (

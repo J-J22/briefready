@@ -6,7 +6,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, FileCheck2, FileText, Link2, ListChecks, Mail, MessageSquareReply, MoreHorizontal, Plus, ReceiptIndianRupee, Share2, X } from "lucide-react";
+import { Copy, Check, FileCheck2, FileText, Link2, ListChecks, Mail, MessageSquareReply, MoreHorizontal, Plus, ReceiptIndianRupee, Share2, X } from "lucide-react";
 import { buildReadback, type ReadbackFormat } from "@/lib/engine/readback";
 import { slotFor } from "@/lib/engine/projectTypes";
 import type { Question, Review, SlotId } from "@/lib/types";
@@ -271,19 +271,16 @@ function Actions({ text, email, a }: { text: string; email: string; a: ReplyActi
         {main.Icon ? <main.Icon className="size-[18px]" aria-hidden="true" /> : <CopyIcon copied={copied} />}
         <span aria-live="polite">{a.step === "send" && copied ? "Copied" : main.label}</span>
       </button>
-      {a.step === "send" ? (
-        <button type="button" onClick={a.openLink} className={SIDE}><Link2 className="size-4" aria-hidden="true" /> Send as link</button>
-      ) : (
-        <button type="button" onClick={() => copy(text)} className={SIDE}><CopyIcon copied={copied} /> {copied ? "Copied" : "Copy reply"}</button>
-      )}
+      {/* Same place in every step, so a second tap never lands on something else. */}
+      <button type="button" onClick={a.openLink} className={SIDE}><Link2 className="size-4" aria-hidden="true" /> Send as link</button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" aria-label="More actions" className={`${SIDE} w-[52px] px-0 max-sm:px-0`}><MoreHorizontal className="size-5" aria-hidden="true" /></button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
+          {a.step !== "send" && <DropdownMenuItem onSelect={() => void copy(text)}><Copy aria-hidden="true" /> Copy reply again</DropdownMenuItem>}
           <DropdownMenuItem onSelect={async () => { if (await shareText(text)) a.sent(); }}><Share2 aria-hidden="true" /> Share</DropdownMenuItem>
           <DropdownMenuItem onSelect={async () => { await emailText(email); a.sent(); }}><Mail aria-hidden="true" /> Email</DropdownMenuItem>
-          {a.step !== "send" && <DropdownMenuItem onSelect={a.openLink}><Link2 aria-hidden="true" /> Send as link</DropdownMenuItem>}
           <DropdownMenuItem onSelect={a.openMessage}><FileText aria-hidden="true" /> Full message and formats</DropdownMenuItem>
           <DropdownMenuItem onSelect={a.openQuestions}><ListChecks aria-hidden="true" /> Tone and question style</DropdownMenuItem>
         </DropdownMenuContent>

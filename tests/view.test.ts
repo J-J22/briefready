@@ -245,7 +245,7 @@ describe("tally and verdict (the full window's board)", () => {
   it("says what to do next in one plain sentence, matching the risk level", () => {
     const high = withAi(web);
     expect(high.risk.level).toBe("high");
-    expect(verdict(high)).toBe(`Ask ${high.risk.p1Open} thing${high.risk.p1Open === 1 ? "" : "s"} before you quote`);
+    expect(verdict(high)).toBe(`Ask ${askedQuestions(high).length} things before you quote`);
     let r = high;
     for (const i of r.items.filter((x) => x.slot && x.label !== "confirmed")) r = applyAnswer(r, i.id, "Yes");
     expect(r.risk.level).toBe("ready");
@@ -300,8 +300,9 @@ describe("headlines after answers and after locking", () => {
     const r = buildReview({ request: "website chahiye" });
     expect(verdict(r)).toMatch(/^Ask \d+ things before you quote$/);
     const next = applyAnswer(r, r.items.find((i) => i.slot === "revisions")!.id, "2 rounds");
-    expect(verdict(next)).toBe(`${next.risk.p1Open} left to ask before you quote`);
-    expect(lockedVerdict(next)).toMatch(/^\d+ points still to confirm$/);
+    expect(verdict(next)).toBe(`${askedQuestions(next).length} left to ask before you quote`);
+    expect(lockedVerdict()).toBe("Now make the quote");
+    expect(lockedVerdict({ accepted: { name: "Rohit" } })).toBe("Accepted by Rohit");
   });
 });
 
