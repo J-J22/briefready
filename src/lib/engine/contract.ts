@@ -28,6 +28,8 @@ export type ContractOptions = {
   ow?: number; // days the client has to object after delivery (default 15, the MSMED Act's window)
   dd?: string; // delivery date YYYY-MM-DD (the deadline line is often words like "before Diwali")
   ip?: "licence" | "assign"; // freelancer keeps copyright + client licence (default), or agreement to assign once paid
+  ay?: number; // assignment: how many years (needed when ip is "assign")
+  at?: string; // assignment: territory, e.g. "India" or "worldwide" (needed when ip is "assign")
   ud?: { n: string; c: "micro" | "small" }; // Udyam registration, if any
   x?: OptionalClause[]; // optional clauses switched on (default DEFAULT_CLAUSES)
 };
@@ -40,7 +42,7 @@ const LICENCE_TEXT =
   "The Creator keeps the copyright in the work. Once the Client has paid in full, the Client receives a non-exclusive licence to use the work for the purpose described in this agreement. " +
   "The Creator may show the work in the Creator's portfolio.";
 
-const opt = (deal: Deal): Required<Omit<ContractOptions, "dd" | "ud">> & Pick<ContractOptions, "dd" | "ud"> => ({
+const opt = (deal: Deal): Required<Omit<ContractOptions, "dd" | "ud" | "ay" | "at">> & Pick<ContractOptions, "dd" | "ud" | "ay" | "at"> => ({
   pd: deal.c?.pd ?? 15,
   tr: deal.c?.tr ?? "d",
   ow: deal.c?.ow ?? 15,
@@ -48,6 +50,8 @@ const opt = (deal: Deal): Required<Omit<ContractOptions, "dd" | "ud">> & Pick<Co
   x: deal.c?.x ?? DEFAULT_CLAUSES,
   dd: deal.c?.dd,
   ud: deal.c?.ud,
+  ay: deal.c?.ay,
+  at: deal.c?.at,
 });
 
 /** Money as whole paise (the contract code's unit). */
@@ -83,7 +87,7 @@ export function contractAnswers(deal: Deal): DealAnswers {
     },
     revisions: rounds ? { included: rounds, changeOrderClause: true } : { changeOrderClause: true },
     ip: { clausePresent: true },
-    ...(o.ip === "assign" ? { assignment: { unusedRights: "not_addressed" as const } } : {}),
+    ...(o.ip === "assign" ? { assignment: { unusedRights: "not_addressed" as const, ...(o.ay ? { durationYears: o.ay } : {}), ...(o.at ? { territory: o.at } : {}) } } : {}),
   };
 }
 
@@ -112,6 +116,20 @@ function termsInput(deal: Deal): TermsInput {
 export function buildContract(deal: Deal): { clauses: Clause[]; findings: Finding[] } {
   const base = clausesFor(termsInput(deal));
   const closing = base.pop()!; // "How to read this agreement"
+  // With an advance, it gets its own due rule: before work starts, not "within N days of delivery".
+  const { total, advance } = dealTotals(deal);
+  const pay = base.findIndex((c) => c.heading === "Payment");
+  if (advance && pay >= 0) {
+    const o = opt(deal);
+    const from = o.tr === "a" ? "acceptance of the work" : "delivery of the work";
+    base[pay] = {
+      ...base[pay],
+      text: advance >= total
+        ? `The full fee of ${formatINR(total)} is due before work starts.`
+        : `The advance of ${formatINR(advance)} is due before work starts. The balance of ${formatINR(total - advance)} is due within ${o.pd} ${o.pd === 1 ? "day" : "days"} of ${from}.` +
+          (o.tr === "d" ? ` If the Client objects in writing under "Accepting the work", the balance is instead due within ${o.pd} ${o.pd === 1 ? "day" : "days"} of the day the work is accepted.` : ""),
+    };
+  }
   const ctx = { creator: deal.from, client: deal.to ?? "the client", milestoneCount: milestones(deal).length };
   const extra: { heading: string; text: string }[] = [];
   if (deal.a.length) extra.push({ heading: "Also agreed", text: `Also agreed: ${deal.a.map((x) => x.c).join("; ")}.` });
@@ -120,9 +138,8 @@ export function buildContract(deal: Deal): { clauses: Clause[]; findings: Findin
     const { subtotal, gst, total } = dealTotals(deal);
     extra.push({ heading: "GST", text: `The fee of ${formatINR(total)} is ${formatINR(subtotal)} plus GST at ${deal.gst.pct}% (${formatINR(gst)}). Creator's GSTIN: ${deal.gst.id}.` });
   }
-  if (deal.d.some((x) => x.q)) {
-    extra.push({ heading: "Where the scope comes from", text: "Each item of the work above is taken from the Client's own messages; the deal page shows the Client's exact words next to it." });
-  }
+  // Always present (a long link may drop the quotes, and the clauses must not change with it).
+  extra.push({ heading: "Where the scope comes from", text: "Where an item of the work above comes from the Client's own messages, the deal page shows the Client's exact words next to it." });
   const all = [...base, ...extra.map((c) => ({ number: 0, ...c, ...plainFor(c.heading, c.text, ctx) })), closing];
   const findings = checkDeal(contractAnswers(deal)).filter((f) => f.ruleId !== "IP-01");
   return { clauses: all.map((c, i) => ({ ...c, number: i + 1 })), findings };
