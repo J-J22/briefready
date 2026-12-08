@@ -117,7 +117,7 @@ export const CHECKLIST: ChecklistItem[] = [
     why: "\"I never approved that\" is hard to answer when approvals happened in a call.",
     heading: "Written approval",
     wording:
-      "Approval, feedback or an objection sent by email or WhatsApp from the contact details in this agreement counts as given in writing. This does not apply to the signed assignment of copyright.",
+      "Approval, feedback or an objection sent by email or a messaging app from the contact details in this agreement counts as given in writing. This does not apply to the signed assignment of copyright.",
   },
   {
     id: "DSP-PORTFOLIO",

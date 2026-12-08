@@ -17,7 +17,9 @@ const SLOT_IDS: SlotId[] = [
   "scope", "content", "pages", "done", "revisions",
   "deadline", "approver", "budget", "brand", "hosting", "maintenance",
 ];
-const TONES: Tone[] = ["formal", "whatsapp", "hinglish"];
+const TONES: Tone[] = ["formal", "casual", "hinglish"];
+/** Links made before the rename (tone "whatsapp") still open, as "casual". */
+const legacyTone = (t: unknown) => (t === "whatsapp" ? "casual" : t);
 const STYLES: QuestionStyle[] = ["open", "withDefault"];
 
 export const MAX_LINK = 2000; // stays well inside what chat apps and browsers handle
@@ -82,7 +84,7 @@ export function buildConfirmPayload(review: Review, opts: { tone?: Tone; style?:
   const from = opts.from?.trim() ? cut(opts.from.trim(), 40) : undefined;
   const ni = review.notIncluded.trim() && review.notIncluded.trim() !== PROJECT_TYPES[review.projectType].notIncluded
     ? cut(review.notIncluded.trim(), MAX_NI) : undefined;
-  return { v: 1, t: review.projectType, tone: opts.tone ?? "whatsapp", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}), ...(ni ? { ni } : {}), ...(questionContext(review.request) ? { k: questionContext(review.request) } : {}) };
+  return { v: 1, t: review.projectType, tone: opts.tone ?? "casual", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}), ...(ni ? { ni } : {}), ...(questionContext(review.request) ? { k: questionContext(review.request) } : {}) };
 }
 
 /**
@@ -114,6 +116,7 @@ export function decodeConfirmLink(hashOrUrl: string): ConfirmPayload | null {
   }
   if (!x || typeof x !== "object" || x.v !== 1) return null;
   if (!isStr(x.t) || !(x.t in PROJECT_TYPES)) return null;
+  x.tone = legacyTone(x.tone);
   if (!TONES.includes(x.tone as Tone) || !STYLES.includes(x.style as QuestionStyle)) return null;
   if (!Array.isArray(x.heard) || !x.heard.every(isStr)) return null;
   if (!Array.isArray(x.q) || !x.q.every((s) => SLOT_IDS.includes(s as SlotId))) return null;
@@ -153,7 +156,7 @@ const CODE_RE = /BR1\.([A-Za-z0-9_-]{4,})/;
 
 const RT: Record<Tone, { intro: string; ok: string; note: string; code: string }> = {
   formal: { intro: "Here are my answers:", ok: "Everything else you understood is correct.", note: "One correction:", code: "Code for BriefReady" },
-  whatsapp: { intro: "Here are my answers:", ok: "The rest looks right.", note: "One thing to fix:", code: "Code" },
+  casual: { intro: "Here are my answers:", ok: "The rest looks right.", note: "One thing to fix:", code: "Code" },
   hinglish: { intro: "Mere answers:", ok: "Baaki sab sahi hai.", note: "Ek cheez change karni hai:", code: "Code" },
 };
 

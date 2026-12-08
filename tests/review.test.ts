@@ -138,7 +138,7 @@ describe("buildReview: other cases", () => {
     expect(r.items.some((i) => i.slot === "hosting")).toBe(true);
   });
 
-  it("strips WhatsApp export prefixes before checking", () => {
+  it("strips chat export prefixes before checking", () => {
     expect(buildReview({ request: "[05/12/26, 3:14 PM] Rohit: need a website quickly" }).request).toBe("need a website quickly");
   });
 
@@ -185,7 +185,7 @@ describe("answers, replies and readback", () => {
     expect(r.risk.p1Open).toBe(base.risk.p1Open - 1);
   });
 
-  it("WhatsApp readback: bold labels, client facts, assumptions, ticked questions only", () => {
+  it("chat readback: bold labels, client facts, assumptions, ticked questions only", () => {
     const pages = base.items.find((i) => i.slot === "pages")!;
     const r = applyAnswer(base, pages.id, "5 pages + contact form");
     const text = buildReadback(r);
@@ -200,8 +200,8 @@ describe("answers, replies and readback", () => {
   it("three tones, open vs suggested-default questions, and email format", () => {
     const first = base.questions[0];
     expect(buildReadback(base, { tone: "hinglish" })).toContain("*Maine yeh samjha:*");
-    expect(buildReadback(base, { style: "open" })).toContain(first.text.whatsapp.open);
-    expect(buildReadback(base, { style: "withDefault" })).toContain(first.text.whatsapp.withDefault);
+    expect(buildReadback(base, { style: "open" })).toContain(first.text.casual.open);
+    expect(buildReadback(base, { style: "withDefault" })).toContain(first.text.casual.withDefault);
     const email = buildReadback(base, { tone: "formal", format: "email" });
     expect(email.startsWith("Hello,")).toBe(true);
     expect(email).toContain(first.text.formal.withDefault);

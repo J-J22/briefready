@@ -57,7 +57,7 @@ export function buildScopeCard(review: Review): ScopeCard {
   };
 }
 
-export type ScopeFormat = "whatsapp" | "email" | "markdown" | "plain";
+export type ScopeFormat = "chat" | "email" | "markdown" | "plain";
 
 const L: Record<Tone, {
   title: string; deliverables: string; also: string; notIncluded: string; revisions: string; approver: string;
@@ -68,7 +68,7 @@ const L: Record<Tone, {
     approver: "Final approval", deadline: "Deadline", budget: "Budget", tbc: "to be confirmed",
     open: "Still to confirm", ok: (b) => `If this is correct, please reply ${b("OK")} and I will treat it as our agreed scope.`,
   },
-  whatsapp: {
+  casual: {
     title: "Project scope", deliverables: "Deliverables", also: "Also agreed", notIncluded: "Not included", revisions: "Revisions",
     approver: "Final approval", deadline: "Deadline", budget: "Budget", tbc: "to be confirmed",
     open: "Still to confirm", ok: (b) => `Reply ${b("OK")} to lock this scope.`,
@@ -82,10 +82,10 @@ const L: Record<Tone, {
 
 /** The scope as a message to send: short, one line per field, ending with "Reply OK". */
 export function buildScopeMessage(card: ScopeCard, opts: { tone?: Tone; format?: ScopeFormat } = {}): string {
-  const tone = opts.tone ?? "whatsapp";
-  const format = opts.format ?? "whatsapp";
+  const tone = opts.tone ?? "casual";
+  const format = opts.format ?? "chat";
   const t = L[tone];
-  const b = (s: string) => (format === "whatsapp" ? `*${s}*` : format === "markdown" ? `**${s}**` : s);
+  const b = (s: string) => (format === "chat" ? `*${s}*` : format === "markdown" ? `**${s}**` : s);
   const v = (x: string | null) => x ?? `[${t.tbc}]`;
   const lines = [
     `${b(t.title)}: ${card.project}`,
@@ -138,7 +138,7 @@ const R: Record<Tone, { within: (u: number, a: number) => string; over: (a: numb
     over: (a, p) => `Thanks for the feedback. We have used all ${a} included revision rounds, so this would be an additional round${p ? ` at ${p}` : ""}. Shall I go ahead?`,
     none: "Thanks for the feedback. As a revision limit wasn't agreed, could we agree on the number of rounds before I continue?",
   },
-  whatsapp: {
+  casual: {
     within: (u, a) => `Got your notes! This is round ${u} of ${a} included revisions.`,
     over: (a, p) => `Got your notes! We've used all ${a} included revision rounds, so this one would be an extra round${p ? ` at ${p}` : ""}. Reply YES and I'll start.`,
     none: "Got your notes! We didn't agree a revision limit, so shall we fix the number of rounds before I continue?",
@@ -152,7 +152,7 @@ const R: Record<Tone, { within: (u: number, a: number) => string; over: (a: numb
 
 /** "Round 2 of 2 used" style message for the round that was just counted. */
 export function buildRevisionMessage(locked: LockedScope, opts: { tone?: Tone; extraPrice?: string } = {}): string {
-  const r = R[opts.tone ?? "whatsapp"];
+  const r = R[opts.tone ?? "casual"];
   const a = locked.revisionsAllowed;
   if (a === null) return r.none;
   return locked.revisionsUsed <= a ? r.within(Math.max(1, locked.revisionsUsed), a) : r.over(a, opts.extraPrice);

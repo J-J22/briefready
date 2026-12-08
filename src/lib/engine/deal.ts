@@ -125,7 +125,7 @@ export function buildDeal(locked: LockedScope, terms: DealTerms, opts: { tone?: 
   return {
     v: 1,
     t: c.projectType,
-    tone: opts.tone ?? "whatsapp",
+    tone: opts.tone ?? "casual",
     at: day(now),
     until: day(until),
     p: cut(c.project, MAX_TEXT),
@@ -212,7 +212,7 @@ export function decodeDealLink(hashOrUrl: string): Deal | null {
   if (!x || typeof x !== "object" || x.v !== 1) return null;
   const ok =
     isStr(x.t) && x.t in PROJECT_TYPES &&
-    ["formal", "whatsapp", "hinglish"].includes(x.tone as string) &&
+    ["formal", "casual", "hinglish"].includes((x.tone = x.tone === "whatsapp" ? "casual" : x.tone) as string) &&
     isDate(x.at) && isDate(x.until) && isStr(x.p) &&
     proofList(x.d) && proofList(x.a) &&
     Array.isArray(x.ni) && x.ni.every(isStr) &&
@@ -238,7 +238,7 @@ const ACC_RE = /BRD1\.([A-Za-z0-9_-]{4,})/;
 
 const AT: Record<Tone, { accept: (p: string, total: string, from: string) => string; code: string }> = {
   formal: { accept: (p, t, f) => `I accept the quote from ${f} for ${p}, total ${t}, as set out on the deal page.`, code: "Acceptance code" },
-  whatsapp: { accept: (p, t, f) => `I accept ${f}'s quote for ${p}: ${t}, as on the deal page.`, code: "Code" },
+  casual: { accept: (p, t, f) => `I accept ${f}'s quote for ${p}: ${t}, as on the deal page.`, code: "Code" },
   hinglish: { accept: (p, t, f) => `${f} ka quote accept hai: ${p}, ${t}, jaisa deal page pe likha hai.`, code: "Code" },
 };
 
@@ -278,7 +278,7 @@ export function checkAcceptance(deal: Deal, text: string): AcceptanceCheck {
 
 const MT: Record<Tone, (from: string, p: string, total: string, until: string, link: string) => string> = {
   formal: (f, p, t, u, l) => `Hello, here is my quote for ${p} (${t}), with everything we agreed on one page. It is valid until ${u}. If it looks right, please tap Accept on the page and send me the reply.\n\n${l}\n\n${f}`,
-  whatsapp: (f, p, t, u, l) => `Hi! Here's the quote for ${p}: ${t}, with everything we agreed on one page (valid till ${u}). If it looks right, tap Accept and send me the reply 🙂\n\n${l}`,
+  casual: (f, p, t, u, l) => `Hi! Here's the quote for ${p}: ${t}, with everything we agreed on one page (valid till ${u}). If it looks right, tap Accept and send me the reply 🙂\n\n${l}`,
   hinglish: (f, p, t, u, l) => `Hi! ${p} ka quote: ${t}. Jo bhi tay hua sab ek page pe hai (${u} tak valid). Sahi lage toh Accept dabake reply bhej do 🙂\n\n${l}`,
 };
 
@@ -299,7 +299,7 @@ export const DEAL_NOTES: Record<Tone, { change: string; disclaimer: string }> = 
     change: "Anything not listed above, or a change to what is listed, will be quoted separately before work on it starts.",
     disclaimer: "A quote and a record of acceptance made with BriefReady. Not legal advice.",
   },
-  whatsapp: {
+  casual: {
     change: "Anything not listed here, or a change to it, gets quoted separately before I start on it.",
     disclaimer: "A quote and a record of acceptance made with BriefReady. Not legal advice.",
   },

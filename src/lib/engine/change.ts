@@ -143,7 +143,7 @@ const T: Record<Tone, {
     nothing: "Thank you for your message. Could you tell me exactly what you would like to change, so I can check it against our agreed scope?",
     join: " and ",
   },
-  whatsapp: {
+  casual: {
     add: (w) => `Great idea, happy to add ${w}!`,
     change: (w, was) => `${w} is possible, but it changes what we agreed (${was}).`,
     agreedIs: (a) => `Our agreed scope covers ${a},`,
@@ -171,13 +171,13 @@ const T: Record<Tone, {
 
 /** "Add online ordering" / "Move the launch to 10 Jan" → "online ordering" / "the launch to 10 Jan" (a safety net for verb-style claims). */
 const nounPhrase = (t: string) => t.replace(/^(please\s+)?(also\s+)?(add|include|put|create|build|set up|make|move|change|shift)\s+(in\s+|an?\s+)?/i, "").trim() || t;
-const KEEP_CAPS = /^(Instagram|WhatsApp|Razorpay|Google|Facebook|YouTube|LinkedIn|Shopify|Paytm|Zomato|Swiggy|Hindi|English)\b/;
+const KEEP_CAPS = /^(Instagram|Razorpay|Google|Facebook|YouTube|LinkedIn|Shopify|Paytm|Zomato|Swiggy|Hindi|English)\b/;
 const lowerFirst = (t: string) => (/^[A-Z](?:[a-z]|\s)/.test(t) && !KEEP_CAPS.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** The reply to send about the new ask: a 3-option change order for new work (go ahead / swap / phase 2). */
 export function buildChangeMessage(check: ChangeCheck, locked: LockedScope, opts: { tone?: Tone; price?: string; days?: number } = {}): string {
-  const t = T[opts.tone ?? "whatsapp"];
+  const t = T[opts.tone ?? "casual"];
   if (!check.items.length) return t.nothing;
   const names = (xs: ChangeItem[]) => xs.map((i) => lowerFirst(nounPhrase(i.claim))).join(t.join);
   const additions = check.items.filter((i) => i.verdict === "new-work" && i.kind !== "change");

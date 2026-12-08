@@ -26,11 +26,11 @@ export const PLAIN_PRIORITY: Record<Priority, string> = {
 
 const q = (
   formal: [string, string],
-  whatsapp: [string, string],
+  casual: [string, string],
   hinglish: [string, string],
 ): QuestionText => ({
   formal: { open: formal[0], withDefault: formal[1] },
-  whatsapp: { open: whatsapp[0], withDefault: whatsapp[1] },
+  casual: { open: casual[0], withDefault: casual[1] },
   hinglish: { open: hinglish[0], withDefault: hinglish[1] },
 });
 
