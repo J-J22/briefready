@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
-import { buildReadback, notIncludedFor } from "@/lib/engine/readback";
+import { buildReadback, notIncludedFor, plainLine } from "@/lib/engine/readback";
 import { voice } from "@/lib/engine/voice";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
@@ -334,8 +334,8 @@ describe("the living reply", () => {
       for (const tone of ["formal", "casual", "hinglish"] as const) {
         const text = buildReadback(review, { tone });
         const f = replyFrame(review, text);
-        const said = saidItems(review).map((i) => voice(i.claim.replace(/^Deliverable:\s*/i, ""), "freelancer")).join("; ") || f.fallback;
-        const mine = review.items.filter((i) => i.by === "user").map((i) => voice(i.claim, "freelancer")).join("; ");
+        const said = saidItems(review).map((i) => voice(plainLine(review, i), "freelancer")).join("; ") || f.fallback;
+        const mine = review.items.filter((i) => i.by === "user").map((i) => voice(plainLine(review, i), "freelancer")).join("; ");
         const asked = askedQuestions(review).map((q, i) => `${i + 1}. ${q.text[tone].withDefault}\n`).join("");
         expect(`*${f.heard}* ${said}\n${mine ? `*${f.assumed}* ${mine}\n` : ""}*${f.notIncluded}* ${notIncludedFor(review)}\n\n*${f.confirm}*\n${asked}\n${f.close}`).toBe(text);
       }

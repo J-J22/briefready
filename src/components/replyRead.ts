@@ -58,8 +58,8 @@ export function amounts(text: string): number[] {
 function budgetClaim(amount: string): string {
   const value = amounts(amount);
   if (amount.includes("$") || !value.length) return `Budget: ${amount}`;
-  const rupees = value.map((v) => `₹${v.toLocaleString("en-IN")}`);
-  return /(?:tak|max)$/i.test(amount) ? `Budget up to ${rupees.join("–")}` : `Budget: ${rupees.join("–")}`;
+  const rupees = `₹${value.map((v) => v.toLocaleString("en-IN")).join("-")}`;
+  return /(?:tak|max)$/i.test(amount) ? `Budget up to ${rupees}` : `Budget: ${rupees}`;
 }
 
 const ABOUT_PRICE = /\b(?:budget|price|pay|cost|total|paise|rate)\b/i;

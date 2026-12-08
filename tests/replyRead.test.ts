@@ -28,7 +28,7 @@ describe("changes to settled points", () => {
   it.each([
     ["budget is 25k now", "₹25,000"], ["the budget is 25k, not 20k", "₹25,000"], ["not 20k, make it 25k", "₹25,000"], ["I can pay 25k", "₹25,000"],
     ["budget badha ke 25k kar do", "₹25,000"], ["20k se 25k kar do", "₹25,000"], ["increase it from 20k to 25k", "₹25,000"], ["20k nahi 25k", "₹25,000"],
-    ["budget ₹25,000 final", "₹25,000"], ["budget is now 25000", "₹25,000"], ["budget kam karke 15k", "₹15,000"], ["25-30k budget", "₹25,000–₹30,000"], ["budget 25 hazaar", "₹25,000"],
+    ["budget ₹25,000 final", "₹25,000"], ["budget is now 25000", "₹25,000"], ["budget kam karke 15k", "₹15,000"], ["25-30k budget", "₹25,000-30,000"], ["budget 25 hazaar", "₹25,000"],
   ])("budget: %s", (text, amount) => expect(read(text).budget).toBe(`Budget: ${amount}`));
   it("a limit stays a limit, and dollars stay dollars", () => {
     expect(read("budget 25k tak kar do").budget).toBe("Budget up to ₹25,000");
