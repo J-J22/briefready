@@ -176,7 +176,7 @@ export function demoPage(steps: DemoStep[]): Response {
   const slides = steps.map((s, k) => `<section class="step" data-i="${k}" ${k ? "hidden" : ""}><div class="copy"><p class="num">${String(k + 1).padStart(2, "0")}</p><p class="k">${esc(names[k] ?? s.title)}</p><h2>${esc(s.say)}</h2></div><div class="art">${panel(s)}</div></section>`).join("");
   const css = `:root{--night:#070b1a;--night2:#0a1126;--mint:#34d399;--haze:#a9b4c8;--snow:#f2f5fa;--ink:#101828;--body:#475467;--line:#e4e7ec;--ok:#067647;--okb:#dcfae6;--okhl:#d1fadf;--un:#b54708;--unb:#fef0c7;--unhl:#fdefd5;--rep:#1849a9;--repb:#e0edff;--you:#5925dc;--youb:#ebe9fe}
 body{background:radial-gradient(1200px 600px at 80% -10%,#12305a55,transparent),radial-gradient(900px 500px at -10% 110%,#0b3b2e55,transparent),var(--night);color:var(--snow);font-family:Inter,ui-sans-serif,system-ui,sans-serif;min-height:100vh}
-.top{display:flex;align-items:center;gap:18px;padding:16px 28px}.brand{font-family:Manrope,Inter,system-ui,sans-serif;font-weight:800;font-size:18px;color:#fff;margin-right:auto;letter-spacing:-.01em}.brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mint);margin-right:8px;box-shadow:0 0 12px var(--mint)}
+.top{display:flex;align-items:center;gap:18px;padding:16px 28px}.brand{margin-right:auto;display:flex;align-items:center}.brand img{height:28px;width:auto;display:block;border-radius:6px}
 .top a{color:var(--haze);text-decoration:none;font-size:14px}.top a:hover{color:#fff}
 .pills{display:flex;gap:6px;list-style:none;margin:0;padding:6px 28px 0;overflow-x:auto}.pills button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #1d2a47;background:#0d1530;color:var(--haze);border-radius:999px;padding:7px 12px 7px 7px;font:inherit;font-size:13px;cursor:pointer}
 .pills button span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16213f;font-size:12px}.pills button.on{color:#fff;border-color:var(--mint)}.pills button.on span{background:var(--mint);color:var(--night)}.pills button.done span{background:#14453a;color:var(--mint)}
@@ -204,7 +204,7 @@ mark{background:var(--okhl);color:var(--ok);border-bottom:2px solid #079455;padd
 .step{--e:cubic-bezier(.22,1,.36,1)}.step .copy{animation:up .6s var(--e)}.step .art{animation:up .7s var(--e) .08s both}@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 #end{display:block;text-align:center;padding-top:40px}#end h2{max-width:820px;margin:0 auto 26px;font-size:clamp(28px,4vw,48px)}#end .ctl{position:static;background:none;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){.ln,.step .copy,.step .art{animation:none;opacity:1;transform:none}.bar i{transition:none!important}}`;
-  const body = `<header class="top"><span class="brand"><i></i>BriefReady</span><a href="/">Home</a><a href="/check">Try your own message</a></header>${pills}<div class="bar"><i id="bar"></i></div>
+  const body = `<header class="top"><a class="brand" href="/" aria-label="BriefReady home"><img src="/brand/briefready-logo-dark.png" alt="BriefReady" height="28"></a><a href="/">Home</a><a href="/check">Try your own message</a></header>${pills}<div class="bar"><i id="bar"></i></div>
 <main class="stage">${slides}<section class="step" id="end" data-i="${steps.length}" hidden><p class="k">That's the whole job</p><h2>From a messy message to an accepted, paid deal. Every point backed by the client's own words.</h2><div class="ctl"><a class="pri" href="/check">Try it with your own message</a><a href="/demo/proposal">See the proposal your client gets</a><button type="button" id="again">Watch again</button></div></section></main>
 <nav class="ctl" id="nav"><button type="button" id="back">Back</button><button type="button" id="play" aria-pressed="true">Pause</button><button type="button" class="pri" id="next">Next</button><span id="pos" aria-live="polite"></span></nav>
 <script>
@@ -218,5 +218,5 @@ document.getElementById("again").onclick=()=>{on=true;play.textContent="Pause";s
 play.onclick=()=>{on=!on;play.textContent=on?"Pause":"Play";play.setAttribute("aria-pressed",String(on));show(i)};if(!on)play.textContent="Play";
 addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(i+1);if(e.key==="ArrowLeft")show(i-1)});show(0);
 </script>`;
-  return html(shell("BriefReady: the whole journey", body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+  return html(shell("BriefReady: the whole journey", body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'");
 }
