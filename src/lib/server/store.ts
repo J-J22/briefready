@@ -10,6 +10,7 @@ export interface Store {
   /** Set only if the key doesn't exist yet. True when it was set. */
   setNew(key: string, value: string, ttlSeconds: number): Promise<boolean>;
   incr(key: string, ttlSeconds: number): Promise<number>;
+  del(key: string): Promise<void>;
 }
 
 export function createUpstashStore(url: string, token: string, fetchImpl: typeof fetch = fetch): Store {
@@ -32,6 +33,7 @@ export function createUpstashStore(url: string, token: string, fetchImpl: typeof
       if (n === 1) await call(["EXPIRE", key, ttl]);
       return n;
     },
+    async del(key) { await call(["DEL", key]); },
   };
 }
 
@@ -47,6 +49,7 @@ export function createMemoryStore(now: () => number = Date.now): Store {
     async set(k, v, ttl) { m.set(k, { v, until: now() + ttl * 1000 }); },
     async setNew(k, v, ttl) { if (live(k)) return false; m.set(k, { v, until: now() + ttl * 1000 }); return true; },
     async incr(k, ttl) { const n = Number(live(k)?.v ?? 0) + 1; m.set(k, { v: String(n), until: live(k)?.until ?? now() + ttl * 1000 }); return n; },
+    async del(k) { m.delete(k); },
   };
 }
 

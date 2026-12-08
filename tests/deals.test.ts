@@ -121,3 +121,16 @@ describe("Upstash store", () => {
     expect(calls[0]).toEqual(["SET", "k", "v", "EX", 10, "NX"]);
   });
 });
+
+describe("two taps at once", () => {
+  it("two Accepts at the same moment record one acceptance", async () => {
+    const { store, id, key } = await made();
+    const [a, b] = await Promise.all([
+      addEvent(id, { type: "accepted", name: "Priya One" }, store),
+      addEvent(id, { type: "accepted", name: "Priya Two" }, store),
+    ]);
+    expect([a.status, b.status].every((s) => s === 200 || s === 409)).toBe(true);
+    const ev = (await getStatus(id, key, store)).body.events as { type: string }[];
+    expect(ev.filter((e) => e.type === "accepted")).toHaveLength(1);
+  });
+});
