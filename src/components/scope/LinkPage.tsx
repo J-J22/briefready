@@ -6,6 +6,7 @@
 import { Eye, Link2 } from "lucide-react";
 import type { Review } from "@/lib/types";
 import { buildConfirmPayload, encodeConfirmLink } from "@/lib/engine/link";
+import { notIncludedFor } from "@/lib/engine/readback";
 import { CopyIcon, useCopy } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
 import { linkMessage } from "../scopeView";
@@ -16,7 +17,8 @@ export function LinkPage({ review, openReply }: { review: Review; openReply: () 
   const custom = notIncludedStore.use()[review.projectType];
   const { copied, copy } = useCopy();
   const opts = { tone: prefs.tone, style: prefs.style, from: prefs.from };
-  const own = custom ? { ...review, notIncluded: custom } : review;
+  const full = custom ? { ...review, notIncluded: custom } : review;
+  const own = { ...full, notIncluded: notIncludedFor(full) }; // the same line as in the reply
   const n = buildConfirmPayload(own, opts).q.length;
   const url = encodeConfirmLink(own, { ...opts, base: `${window.location.origin}/c` });
   const text = linkMessage(url, n, prefs.tone);

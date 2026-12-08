@@ -5,10 +5,11 @@
 // exact quote. "Save as PDF" is the browser's print, with the buttons hidden.
 
 import { useState, type ReactNode } from "react";
-import { Check, FileDown } from "lucide-react";
-import { DEAL_NOTES, buildAcceptance, dealTotals, decodeDealLink, formatDate, formatINR, type Deal } from "@/lib/engine/deal";
+import { Check, FileDown, IndianRupee } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { DEAL_NOTES, buildAcceptance, dealTotals, decodeDealLink, formatDate, formatINR, upiLink, type Deal } from "@/lib/engine/deal";
 import { voice } from "@/lib/engine/voice";
-import { CopyButton, ShareButton } from "../parts";
+import { CopyButton, CopyIcon, ShareButton, useCopy } from "../parts";
 import { dealExpired, scopeDate } from "../scopeView";
 import { OUTLINE } from "../scope/bits";
 import { Clauses, Downloads } from "../scope/Terms";
@@ -34,6 +35,11 @@ const EN = {
   adv: (pct: number) => (pct === 100 ? "Due upfront (100%)" : `To start (${pct}%)`),
   until: "Valid until",
   pay: "Payment",
+  payNow: (sum: string) => `Pay ${sum} to start`,
+  payBy: (sum: string) => `Pay ${sum} by UPI`,
+  scan: "Scan with any UPI app, or use the UPI ID.",
+  payCheck: (from: string) => `The money goes straight to ${from}. Check the name in your UPI app before you pay.`,
+  copyId: "Copy UPI ID",
   accept: "Accept quote",
   acceptBoth: "Accept quote and terms",
   name: "Your name",
@@ -42,7 +48,7 @@ const EN = {
   pdf: "Save as PDF",
   expired: (d: string) => `This quote was valid until ${d}. Ask for a new one.`,
   accepted: (n: string, d: string) => `Accepted by ${n} on ${d}`,
-  then: "One last step: send this reply back the same way you got the link. Keep the code at the end.",
+  then: "Send this reply back the same way you got the link. Keep the code at the end.",
   copy: "Copy my reply",
   send: "Share",
 };
@@ -57,10 +63,15 @@ const HI: typeof EN = {
   tbc: "Abhi confirm karna hai",
   adv: (pct) => (pct === 100 ? "Pehle dena hai (100%)" : `Shuru karne ke liye (${pct}%)`),
   until: "Kab tak valid",
+  payNow: (sum) => `Shuru karne ke liye ${sum} bhejiye`,
+  payBy: (sum) => `UPI se ${sum} bhejiye`,
+  scan: "Kisi bhi UPI app se scan kijiye, ya UPI ID use kijiye.",
+  payCheck: (from) => `Paise seedhe ${from} ko jaate hain. Pay karne se pehle UPI app mein naam check kar lijiye.`,
+  copyId: "UPI ID copy karo",
   name: "Aapka naam",
   expired: (d) => `Yeh quote ${d} tak valid tha. Naya quote maang lijiye.`,
   accepted: (n, d) => `${n} ne ${d} ko accept kiya`,
-  then: "Bas ek step: jahan se link mila, wahin yeh reply bhej dijiye. End ka code mat hatana.",
+  then: "Jahan se link mila, wahin yeh reply bhej dijiye. End ka code mat hatana.",
   copy: "Mera reply copy karo",
   send: "Share karo",
 };
@@ -105,6 +116,35 @@ function Money({ label, amount, strong = false }: { label: string; amount: numbe
   );
 }
 
+/** After accepting: pay the advance straight to the freelancer. Phones open a UPI app, bigger screens
+ *  show a QR code. Nothing goes through BriefReady, so it can't know whether it was paid. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "center" });
+function PayAdvance({ deal, t, done }: { deal: Deal; t: typeof EN; done: Done }) {
+  const { advance } = dealTotals(deal);
+  // "@" may stay as it is in a link, and some UPI apps only read it that way.
+  const link = upiLink(deal)?.replace("%40", "@");
+  const { copied, copy } = useCopy();
+  if (!link || !advance || !deal.upi) return null;
+  return (
+    <section ref={intoView} aria-labelledby="pay" className="flex items-center gap-6 border-t border-line bg-soft px-4 py-5 sm:px-6 print:hidden">
+      <div className="min-w-0 flex-1">
+        <p className="m-0 flex items-center gap-2 text-[15px] font-semibold leading-6 text-ok">
+          <Check className="size-[18px] flex-none" strokeWidth={2.5} aria-hidden="true" /> {t.accepted(done.name, scopeDate(done.at))}
+        </p>
+        <h2 id="pay" className="m-0 mt-1 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink">{t.payNow(formatINR(advance))}</h2>
+        <p className="m-0 mt-1 text-[15px] leading-[22px] text-body max-sm:hidden">{t.scan}</p>
+        <a href={link} className={`${PRIMARY} mt-3 w-full no-underline sm:hidden`}><IndianRupee className="size-[18px]" aria-hidden="true" /> {t.payBy(formatINR(advance))}</a>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="min-w-0 break-all text-[16px] font-semibold leading-6 text-ink">{deal.upi}</span>
+          <button type="button" onClick={() => void copy(deal.upi!)} className={`${OUTLINE} bg-white`}><CopyIcon copied={copied} /> {t.copyId}<span aria-live="polite" className="sr-only">{copied ? "Copied" : ""}</span></button>
+        </div>
+        <p className="m-0 mt-3 text-[14px] leading-5 text-body">{t.payCheck(deal.from)}</p>
+      </div>
+      <QRCodeSVG value={link} size={168} marginSize={2} title={t.payBy(formatINR(advance))} className="flex-none rounded-xl border border-line max-sm:hidden" />
+    </section>
+  );
+}
+
 function Quote({ deal }: { deal: Deal }) {
   const t = deal.tone === "hinglish" ? HI : EN;
   const notes = DEAL_NOTES[deal.tone];
@@ -124,6 +164,7 @@ function Quote({ deal }: { deal: Deal }) {
             </div>
             <p className="m-0 font-display text-[30px] font-semibold leading-9 tracking-[-0.02em] tabular-nums text-ink">{formatINR(sum.total)}</p>
           </header>
+          {done && <PayAdvance deal={deal} t={t} done={done} />}
           <dl className="m-0">
             <Row label={t.get}>{deal.d.length ? <Proofs list={deal.d} /> : tbc}</Row>
             {deal.a.length > 0 && <Row label={t.also}><Proofs list={deal.a} /></Row>}
@@ -143,7 +184,7 @@ function Quote({ deal }: { deal: Deal }) {
                 </tbody>
               </table>
             </Row>
-            {deal.pay && <Row label={t.pay}>{deal.pay}</Row>}
+            {(deal.pay || deal.upi) && <Row label={t.pay}>{[deal.upi && `UPI: ${deal.upi}`, deal.pay].filter(Boolean).join(", or ")}</Row>}
             <Row label={t.until}>{formatDate(deal.until)}</Row>
           </dl>
           {deal.c && (

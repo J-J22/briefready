@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Manrope, Newsreader } from "next/font/google";
 import { HandoffProvider } from "@/components/check/HandoffProvider";
-import { Toaster } from "@/components/ui/sonner";
+import { Toasts } from "@/components/Toasts";
 import "./globals.css";
 
 // App text: readable when small and dense.
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${inter.variable} ${manrope.variable} ${geistMono.variable} ${newsreader.variable} antialiased`}>
       <body className="min-h-dvh">
         <HandoffProvider>{children}</HandoffProvider>
-        <Toaster position="top-center" theme="light" offset={72} mobileOffset={{ top: 72 }} />
+        <Toasts />
       </body>
     </html>
   );
