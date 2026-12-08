@@ -12,6 +12,7 @@ import type { Item, ProjectType, Question, QuestionStyle, Review, SlotId, Tone }
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
 import { buildQuestions, fitText, openDecisions, questionContext, riskOf } from "./review";
 import { voice } from "./voice";
+import { notIncludedFor } from "./readback";
 import { findVague } from "./vague";
 
 const SLOT_IDS: SlotId[] = [
@@ -83,8 +84,8 @@ export function buildConfirmPayload(review: Review, opts: { tone?: Tone; style?:
     .map((i) => cut(voice(i.claim.replace(/^Deliverable:\s*/i, "").trim(), "freelancer"), MAX_LINE))
     .slice(0, MAX_HEARD);
   const from = opts.from?.trim() ? cut(opts.from.trim(), 40) : undefined;
-  const ni = review.notIncluded.trim() && review.notIncluded.trim() !== PROJECT_TYPES[review.projectType].notIncluded
-    ? cut(review.notIncluded.trim(), MAX_NI) : undefined;
+  const own = notIncludedFor(review).trim();
+  const ni = own && own !== PROJECT_TYPES[review.projectType].notIncluded ? cut(own, MAX_NI) : undefined;
   return { v: 1, t: review.projectType, tone: opts.tone ?? "casual", style: opts.style ?? "withDefault", heard, q: linkSlots(review), ...(from ? { from } : {}), ...(ni ? { ni } : {}), ...(questionContext(review.request) ? { k: questionContext(review.request) } : {}) };
 }
 
@@ -220,12 +221,14 @@ export function applyClientAnswers(review: Review, text: string, now = new Date(
   // The stored reply is a clean readable version, so every quote points at real text.
   const entries = (Object.entries(decoded.answers) as [SlotId, string][]).filter(([s]) => open.has(s));
   let reply = "";
-  const spans = new Map<SlotId, { start: number; end: number; value: string }>();
+  const spans = new Map<SlotId, { start: number; end: number; value: string; raw: string }>();
   for (const [s, value] of entries) {
     const name = slotFor(review.projectType, s).name;
-    const line = `${name}: ${value}`;
+    // The client's reply said this in their own voice ("I send text + photos"); quote exactly that.
+    const said = voice(value, "client");
+    const line = `${name}: ${said}`;
     const start = reply.length + name.length + 2;
-    spans.set(s, { start, end: start + value.length, value });
+    spans.set(s, { start, end: start + said.length, value: said, raw: value });
     reply += `${line}\n`;
   }
   if (decoded.note) reply += `Note: ${decoded.note}\n`;
@@ -243,7 +246,7 @@ export function applyClientAnswers(review: Review, text: string, now = new Date(
         quote: { text: hit.value, start: hit.start, end: hit.end, source: "reply" as const, reply: index } };
     }
     return {
-      ...i, label: "confirmed" as const, by: "code" as const, claim: `${name}: ${hit.value}`, priority: undefined, why: undefined,
+      ...i, label: "confirmed" as const, by: "code" as const, claim: `${name}: ${hit.raw}`, priority: undefined, why: undefined,
       vagueWords: undefined,
       quote: { text: hit.value, start: hit.start, end: hit.end, source: "reply" as const, reply: index },
     };

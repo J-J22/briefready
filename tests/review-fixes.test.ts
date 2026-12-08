@@ -37,3 +37,38 @@ describe("review fixes", () => {
     expect((await handleReview({ mode: "reply", reply: "ok", review }, { extractor: null })).status).toBe(400);
   });
 });
+
+describe("walkthrough 2 engine fixes", () => {
+  it("#1 a client's tapped answer is quoted in their own words ('I send…'), the brief line stays neutral", async () => {
+    const { applyClientAnswers, decodeConfirmLink, encodeClientAnswers, encodeConfirmLink } = await import("@/lib/engine/link");
+    const r = buildReview({ request: "need a website for my cafe" });
+    const p = decodeConfirmLink(encodeConfirmLink(r, { base: "https://x.app/c" }))!;
+    const res = applyClientAnswers(r, encodeClientAnswers({ ...p, q: ["content"] }, { content: "Client sends text + photos" }))!;
+    const it = res.review.items.find((i) => i.slot === "content")!;
+    expect(it.quote?.text).toBe("I send text + photos");
+    expect(res.review.replies[it.quote!.reply!].slice(it.quote!.start, it.quote!.end)).toBe("I send text + photos");
+    expect(it.claim).toBe("Text and photos: Client sends text + photos");
+  });
+  it("#3 'What I heard' is plain words, not labels; #5 budgets read as ₹", async () => {
+    const { buildReadback } = await import("@/lib/engine/readback");
+    const { applyAnswer } = await import("@/lib/engine/review");
+    let r = buildReview({ request: "website chahiye, budget 25k" });
+    const done = r.items.find((i) => i.slot === "done")!;
+    r = applyAnswer(r, done.id, "What \"done\" means: Live on the client's domain, tested on phone");
+    const text = buildReadback(r);
+    expect(text).toContain("Budget ₹25,000");
+    expect(text).not.toContain("What \"done\" means:");
+  });
+  it("#5 formatBudget", async () => {
+    const { formatBudget } = await import("@/lib/engine/codeFacts");
+    expect(formatBudget("25k")).toBe("₹25,000");
+    expect(formatBudget("20k tak")).toBe("up to ₹20,000");
+    expect(formatBudget("around 40k")).toBe("around ₹40,000");
+    expect(formatBudget("1.5 lakh")).toBe("₹1,50,000");
+    expect(formatBudget("$50")).toBe("$50");
+  });
+  it("#8 after a call: 'Before we start'", async () => {
+    const { buildReadback } = await import("@/lib/engine/readback");
+    expect(buildReadback(buildReview({ request: "ok so a website for the bakery", origin: "call" }))).toContain("Before we start, could you confirm:");
+  });
+});
