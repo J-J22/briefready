@@ -65,7 +65,7 @@ function localStore<T>(key: string, fallback: T, upgrade: (saved: T) => T = (v) 
 }
 
 /** reasons: add the "why I'm asking" line to each question in the copied message (off by default: shorter message). */
-export type Prefs = { tone: Tone; style: QuestionStyle; reasons?: boolean; from?: string }; // from: name shown on the client link
+export type Prefs = { tone: Tone; style: QuestionStyle; reasons?: boolean; from?: string; upi?: string }; // from: name shown on the client link; upi: where the advance goes
 
 /** The "casual" tone was saved under another name before 9 Dec. */
 export function upgradeTone<T extends { tone: Tone }>(x: T): T {

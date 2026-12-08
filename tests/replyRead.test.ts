@@ -21,15 +21,19 @@ const saved = (text: string, list: Change[]) => list.map((c) => ({ slot: c.slot,
 describe("changes to settled points", () => {
   it("reads Naman's test reply: new budget and an earlier date", () => {
     const text = "I have changed the budget to 25k but I want the product 5 days before diwali";
-    expect(read(text)).toEqual({ budget: "Budget: 25k", deadline: "Deadline: 5 days before diwali" });
+    expect(read(text)).toEqual({ budget: "Budget: ₹25,000", deadline: "Deadline: 5 days before diwali" });
     expect(rest(text)).toEqual([]);
   });
 
   it.each([
-    ["budget is 25k now", "25k"], ["the budget is 25k, not 20k", "25k"], ["not 20k, make it 25k", "25k"], ["I can pay 25k", "25k"],
-    ["budget badha ke 25k kar do", "25k"], ["20k se 25k kar do", "25k"], ["increase it from 20k to 25k", "25k"], ["20k nahi 25k", "25k"],
-    ["budget ₹25,000 final", "₹25,000"], ["budget is now 25000", "25000"], ["budget kam karke 15k", "15k"], ["25-30k budget", "25-30k"], ["budget 25 hazaar", "25 hazaar"],
+    ["budget is 25k now", "₹25,000"], ["the budget is 25k, not 20k", "₹25,000"], ["not 20k, make it 25k", "₹25,000"], ["I can pay 25k", "₹25,000"],
+    ["budget badha ke 25k kar do", "₹25,000"], ["20k se 25k kar do", "₹25,000"], ["increase it from 20k to 25k", "₹25,000"], ["20k nahi 25k", "₹25,000"],
+    ["budget ₹25,000 final", "₹25,000"], ["budget is now 25000", "₹25,000"], ["budget kam karke 15k", "₹15,000"], ["25-30k budget", "₹25,000-30,000"], ["budget 25 hazaar", "₹25,000"],
   ])("budget: %s", (text, amount) => expect(read(text).budget).toBe(`Budget: ${amount}`));
+  it("a limit stays a limit, and dollars stay dollars", () => {
+    expect(read("budget 25k tak kar do").budget).toBe("Budget up to ₹25,000");
+    expect(read("budget is $400 now").budget).toBe("Budget: $400");
+  });
 
   it.each([
     "budget 20k hi hai", "budget is ₹20,000", "we have 50k followers", "I paid 5k advance for the domain", "increase the budget by 5k", "5k extra de dunga",
@@ -111,11 +115,11 @@ describe("a plain yes", () => {
 
 describe("changes nobody applied yet", () => {
   const two = applyReply(applyReply(cafe, "budget can go to 45k"), "I will send the photos");
-  it("stay on offer after a second reply", () => expect(pendingIn(two).map((c) => c.to)).toContain("Budget: 45k"));
+  it("stay on offer after a second reply", () => expect(pendingIn(two).map((c) => c.to)).toContain("Budget: ₹45,000"));
   it("only the newest amount is offered, and applying it clears both", () => {
     const r = applyReply(two, "make it 50k");
     const budget = pendingIn(r).filter((c) => c.slot === "budget");
-    expect(budget.map((c) => c.to)).toEqual(["Budget: 50k"]);
+    expect(budget.map((c) => c.to)).toEqual(["Budget: ₹50,000"]);
     const done = applyChoices(r, { ...NO_CHOICES, corrections: saved("make it 50k", budget) });
     expect(pendingIn(done).filter((c) => c.slot === "budget")).toEqual([]);
   });

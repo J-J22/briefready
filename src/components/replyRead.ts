@@ -54,6 +54,14 @@ export function amounts(text: string): number[] {
     [m[2], m[3]].filter(Boolean).map((n) => Number(n.replace(/,/g, "")) * (m[4] ? UNIT[m[4].toLowerCase()] : 1)));
 }
 
+/** "25k tak" → "Budget up to ₹25,000". Dollars and anything unusual stay as written. */
+function budgetClaim(amount: string): string {
+  const value = amounts(amount);
+  if (amount.includes("$") || !value.length) return `Budget: ${amount}`;
+  const rupees = `₹${value.map((v) => v.toLocaleString("en-IN")).join("-")}`;
+  return /(?:tak|max)$/i.test(amount) ? `Budget up to ${rupees}` : `Budget: ${rupees}`;
+}
+
 const ABOUT_PRICE = /\b(?:budget|price|pay|cost|total|paise|rate)\b/i;
 
 function findBudget(text: string, was: string): (Span & { claim: string }) | null {
@@ -73,7 +81,7 @@ function findBudget(text: string, was: string): (Span & { claim: string }) | nul
       const word = /\bbudget\b.{0,40}$/i.exec(before);
       const start = c.start + (word ? word.index : m.index + m[0].indexOf(amount));
       const end = c.start + m.index + m[0].trimEnd().length;
-      hits.push({ text: text.slice(start, end), start, end, claim: `Budget: ${amount}`, priced });
+      hits.push({ text: text.slice(start, end), start, end, claim: budgetClaim(amount), priced });
     }
   }
   // Two different amounts and no word about price: don't guess.

@@ -9,9 +9,9 @@ import { buildDeal, buildDealMessage, checkAcceptance, dealTotals, decodeDealLin
 import type { LockedScope } from "@/lib/types";
 import { CopyIcon, Segmented, useCopy } from "../parts";
 import { dealsStore, prefsStore, scopesStore, type SavedDeal } from "../storage";
-import { overBudget, quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
+import { NO_TERMS, overBudget, quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
-import { Downloads } from "./Terms";
+import { Downloads, TermsFields } from "./Terms";
 
 const MAX_LINES = 8;
 const ADVANCE = [{ value: "0", label: "None" }, { value: "30", label: "30%" }, { value: "50", label: "50%" }, { value: "100", label: "100%" }];
@@ -52,8 +52,9 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
   };
   const line = (i: number, patch: Partial<QuoteForm["lines"][number]>) => set({ lines: f.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
   const from = prefs.from ?? "";
-  const problem = quoteProblem(f, from);
-  const deal = buildDeal(locked, toTerms(f, from), { tone: prefs.tone });
+  const upi = prefs.upi ?? "";
+  const problem = quoteProblem(f, from, upi);
+  const deal = buildDeal(locked, toTerms(f, from, upi), { tone: prefs.tone });
   const sum = dealTotals(deal);
   const open = locked.card.open.length;
   const over = overBudget(sum.total, locked.card.budget);
@@ -161,19 +162,23 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
         </Field>
       </div>
       <div className="flex items-end gap-3">
-        <Field id={`quote-pay-${locked.id}`} label="How to pay (optional)">
-          <input id={`quote-pay-${locked.id}`} value={f.pay} onChange={(e) => set({ pay: e.target.value })} maxLength={80} placeholder="UPI or bank transfer" className={INPUT} />
+        <Field id={`quote-upi-${locked.id}`} label="Your UPI ID (optional)">
+          <input id={`quote-upi-${locked.id}`} value={upi} onChange={(e) => prefsStore.set((p) => ({ ...p, upi: e.target.value.trim() }))} maxLength={97} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="name@bank" className={INPUT} />
         </Field>
+        <Field id={`quote-pay-${locked.id}`} label="Other ways to pay (optional)">
+          <input id={`quote-pay-${locked.id}`} value={f.pay} onChange={(e) => set({ pay: e.target.value })} maxLength={80} placeholder="Bank transfer" className={INPUT} />
+        </Field>
+      </div>
+      {upi && f.advance !== "0" && <p className="-mt-2 m-0 text-[14px] leading-5 text-body">After accepting, the client can pay the advance straight to this ID. Check the spelling.</p>}
+      <div className="flex items-end gap-3">
         <Field id={`quote-days-${locked.id}`} label="Valid for (days)">
           <input id={`quote-days-${locked.id}`} value={f.days} onChange={(e) => set({ days: e.target.value.replace(/\D/g, "") })} inputMode="numeric" maxLength={3} className={INPUT} />
         </Field>
-      </div>
-      {/* Field grows to fill a row; on its own in this column it needs a row around it. */}
-      <div className="flex">
-        <Field id={`quote-gstin-${locked.id}`} label="GSTIN (only if you’re GST registered; adds 18%)">
+        <Field id={`quote-gstin-${locked.id}`} label="GSTIN (if registered, adds 18%)">
           <input id={`quote-gstin-${locked.id}`} value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} maxLength={15} autoComplete="off" className={INPUT} />
         </Field>
       </div>
+      <TermsFields id={locked.id} deal={deal} terms={f.terms ?? NO_TERMS} set={(patch) => set({ terms: { ...(f.terms ?? NO_TERMS), ...patch } })} today={deal.at} />
       <ToneSwitch />
 
       <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-3 text-[15px] text-body" aria-live="polite">
@@ -207,7 +212,8 @@ function startText({ deal, accepted }: SavedDeal): string {
   const { advance } = dealTotals(deal);
   const name = accepted?.name ?? "";
   const sum = advance ? formatINR(advance) : "";
-  const how = deal.pay ? ` (${deal.pay})` : "";
+  const ways = [deal.upi && `UPI: ${deal.upi}`, deal.pay].filter(Boolean).join(", or ");
+  const how = ways ? ` (${ways})` : "";
   if (deal.tone === "formal") return `Thank you, ${name}. Your acceptance is recorded.${sum ? ` The first payment of ${sum}${how} is due before I start.` : " I will start on the work."}`;
   if (deal.tone === "hinglish") return `Thank you ${name}! Aapka acceptance mil gaya.${sum ? ` Shuru karne se pehle ${sum} bhej dijiye${how}.` : " Ab kaam shuru."}`;
   return `Thanks ${name}! Got your acceptance.${sum ? ` Please send ${sum}${how} and I'll get started.` : " I'll get started."}`;

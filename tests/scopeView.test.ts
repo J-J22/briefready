@@ -173,3 +173,13 @@ describe("terms in the quote form (Q32)", () => {
     for (const b of [null, "$50", "₹60k+", "flexible"]) expect(overBudget(90000, b)).toBe(0);
   });
 });
+
+describe("UPI ID in the quote form", () => {
+  const form = { lines: [{ label: "Site", amount: "20000" }], advance: "50", days: "7", to: "", pay: "", gstin: "" };
+  it("goes into the quote, and a wrong one is stopped", () => {
+    expect(toTerms(form, "Asha", "asha@okhdfc").upi).toBe("asha@okhdfc");
+    expect(quoteProblem(form, "Asha", "asha@okhdfc")).toBe("");
+    expect(quoteProblem(form, "Asha")).toBe("");
+    expect(quoteProblem(form, "Asha", "9876543210")).toMatch(/UPI ID/);
+  });
+});
