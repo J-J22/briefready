@@ -71,10 +71,17 @@ describe("locked scopes", () => {
   it("locking again replaces the lock and keeps the rounds used", () => {
     const first = saveScope([], lockScope(withRounds, new Date(1)));
     const used = first.map(countRevision);
-    const again = saveScope(used, lockScope(withRounds, new Date(2)));
+    const again = saveScope(used, lockScope(withRounds, new Date(2)), used[0]);
     expect(again).toHaveLength(1);
     expect(again[0].revisionsUsed).toBe(1);
-    expect(scopeFor(again, review)).toBe(again[0]);
+    expect(scopeFor(again, review, { [again[0].id]: "a" }, "a")).toBe(again[0]);
+  });
+
+  it("a new check of the same message starts clean and keeps the old scope", () => {
+    const first = saveScope([], lockScope(withRounds, new Date(1)));
+    const checks = { [first[0].id]: "a" };
+    for (const id of ["b", undefined]) expect(scopeFor(first, review, checks, id)).toBeUndefined();
+    expect(saveScope(first, lockScope(review, new Date(2)))).toHaveLength(2);
   });
 
   it("notices when the brief moved on", () => {

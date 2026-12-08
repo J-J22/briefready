@@ -98,6 +98,9 @@ export function upgradeScopes(list: LockedScope[]): LockedScope[] {
 /** Scopes the client said OK to, newest first (see saveScope in scopeView.ts). */
 export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", [], upgradeScopes);
 
+/** Which check each scope was locked in (scope id → check id), so a new check of the same message starts clean. */
+export const scopeChecksStore = localStore<Record<string, string>>("briefready.scopeChecks.v1", {});
+
 /** The quote made from a locked scope, by scope id. `deal` is exactly what was sent (an acceptance
  *  must match it); `form` is what the freelancer typed, for editing. */
 export type SavedDeal = { deal: Deal; form: QuoteForm; accepted?: { name: string; at: string } };

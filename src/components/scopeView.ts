@@ -2,7 +2,6 @@
 // components so it can be unit-tested. The engine decides; this only prepares what is shown or sent.
 
 import { DEFAULT_CLAUSES, type ContractOptions, type OptionalClause } from "@/lib/engine/contract";
-import { hasAnswers } from "./view";
 import { amounts } from "./replyRead";
 import type { ChangeCheck, LockedScope, Review, SlotId, Tone } from "@/lib/types";
 import { buildConfirmPayload, decodeClientAnswers, encodeClientAnswers, type ClientAnswers } from "@/lib/engine/link";
@@ -16,19 +15,15 @@ import { maskPersonalInfo } from "@/lib/privacy/mask";
 
 export const MAX_SCOPES = 50;
 
-/** Adds a locked scope, newest first. Locking the same message again replaces the old lock but
+/** Adds a locked scope, newest first. Locking again in the same check replaces `old` but
  *  keeps the revision rounds already used. */
-export function saveScope(list: LockedScope[], locked: LockedScope): LockedScope[] {
-  const old = list.find((l) => l.request === locked.request);
+export function saveScope(list: LockedScope[], locked: LockedScope, old?: LockedScope): LockedScope[] {
   return [{ ...locked, revisionsUsed: old?.revisionsUsed ?? locked.revisionsUsed }, ...list.filter((l) => l !== old)].slice(0, MAX_SCOPES);
 }
 
-export const scopeFor = (list: LockedScope[], review: Review | null): LockedScope | undefined =>
-  review ? list.find((l) => l.request === review.request) : undefined;
-
-/** The same message checked again from scratch: its old scope had answers this new check doesn't have. */
-export const startedOver = (locked: LockedScope, review: Review): boolean =>
-  locked.items.some((i) => i.by === "user" || i.quote?.source === "reply") && !hasAnswers(review);
+/** The scope locked in this check. The same message checked again is a new job: it has none yet. */
+export const scopeFor = (list: LockedScope[], review: Review | null, checks: Record<string, string>, checkId?: string): LockedScope | undefined =>
+  review && checkId ? list.find((l) => l.request === review.request && checks[l.id] === checkId) : undefined;
 
 /** Whether the brief now says something else than what was locked. */
 export const scopeChanged = (locked: LockedScope, review: Review): boolean =>

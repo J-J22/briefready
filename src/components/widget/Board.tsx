@@ -17,8 +17,8 @@ import { ChangePage } from "../scope/ChangePage";
 import { LinkPage } from "../scope/LinkPage";
 import { QuotePage } from "../scope/QuotePage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
-import { scopeChanged, scopeFor, startedOver } from "../scopeView";
-import { dealsStore, notIncludedStore, scopesStore, type SavedDeal } from "../storage";
+import { scopeChanged, scopeFor } from "../scopeView";
+import { dealsStore, notIncludedStore, scopeChecksStore, scopesStore, type SavedDeal } from "../storage";
 import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, askedQuestions, hasAnswers, lockedVerdict, markNumbers, nextStep, tally, verdict, whyParts, type Step } from "../view";
 import { Message } from "./Message";
 import { AiPill, LinePage, PreviewPage, QuestionsPage, ReplyPage, TypeMenu, type PageCtx, type WPage } from "./pages";
@@ -342,18 +342,19 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
   const [pinned, setPinned] = useState<string | null>(null);
   // Which round of the conversation was sent, per message. A new client reply starts a new round.
   const [sent, setSent] = useState("");
-  const match = scopeFor(scopesStore.use(), review);
-  const old = !!match && !!review && startedOver(match, review); // the same message, checked again from scratch
-  const locked = old ? undefined : match;
+  const checkId = c.current().id;
+  const scopes = scopesStore.use();
+  const locked = scopeFor(scopes, review, scopeChecksStore.use(), checkId);
+  const old = locked || !review ? undefined : scopes.find((l) => l.request === review.request); // from an earlier check of the same message
   const saved = dealsStore.use()[locked?.id ?? ""];
   const custom = notIncludedStore.use()[review?.projectType ?? "other"];
   const [stage, setStage] = useState<Step>("send");
   const canvas = useRef<HTMLDivElement>(null);
-  const round = review ? `${review.replies.length}:${review.request}` : "";
+  const round = review ? `${checkId}:${review.replies.length}:${review.request}` : "";
   const nums = useMemo(() => (review ? markNumbers(review) : new Map<string, number>()), [review]);
 
   // Another example, message or recent check: back to its reply, with the panel closed.
-  const job = `${c.sample}:${c.current().id ?? ""}`;
+  const job = `${c.sample}:${checkId ?? ""}`;
   const [seen, setSeen] = useState(job);
   if (seen !== job) {
     setSeen(job);
@@ -418,10 +419,10 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
             ) : (
               <>
                 <Headline review={ctx.review} quote={saved} extra={locked ? () => open({ name: "change", id: locked.id }) : undefined} />
-                {old && match && (
+                {old && (
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-line2 bg-white py-2 pl-4 pr-2 text-[15px] leading-[22px] text-ink">
                     <span className="inline-flex items-center gap-2"><LockKeyhole className="size-4 flex-none text-ok" aria-hidden="true" /> You already locked a scope for this message.</span>
-                    <button type="button" onClick={() => open({ name: "locked", id: match.id })} className="h-10 rounded-lg px-3 text-[14px] font-semibold text-ink hover:bg-soft2">Open it</button>
+                    <button type="button" onClick={() => open({ name: "locked", id: old.id })} className="h-10 rounded-lg px-3 text-[14px] font-semibold text-ink hover:bg-soft2">Open it</button>
                   </div>
                 )}
                 <StageTabs tabs={tabs} stage={stage} go={go} />
@@ -447,7 +448,7 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
                     <Sheet>
                       {locked && !scopeChanged(locked, own)
                         ? <LockedPage id={locked.id} openQuote={() => go("quote")} back={close} />
-                        : <ScopePage review={ctx.review} openLocked={() => go("lock")} />}
+                        : <ScopePage review={ctx.review} locked={locked} checkId={checkId} openLocked={() => go("lock")} />}
                     </Sheet>
                   ) : stage === "quote" && !locked ? (
                     <Sheet>

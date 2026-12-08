@@ -156,7 +156,7 @@ function fromCurrent(handed: Current | null): State {
   if (!c) return { text: "", checkId: "", sample: null, choices: NO_CHOICES, replies: [] };
   return {
     text: c.sample !== null ? SAVED_SAMPLES[c.sample].request : (c.text ?? ""),
-    checkId: c.sample !== null ? "" : (c.id ?? newId()),
+    checkId: c.id ?? newId(),
     sample: c.sample,
     projectType: c.projectType,
     choices: c.choices ?? NO_CHOICES,

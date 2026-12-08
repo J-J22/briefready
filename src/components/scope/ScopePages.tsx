@@ -7,8 +7,8 @@ import { FileQuestion, LockKeyhole, Plus, ReceiptIndianRupee, RefreshCw, Trash2 
 import { toast } from "sonner";
 import type { LockedScope, Review, ScopeCard } from "@/lib/types";
 import { buildRevisionMessage, buildScopeCard, buildScopeMessage, countRevision, lockScope } from "@/lib/engine/scope";
-import { dealsStore, notIncludedStore, prefsStore, scopesStore } from "../storage";
-import { priceText, roundsText, saveScope, scopeChanged, scopeDate, scopeFor } from "../scopeView";
+import { dealsStore, notIncludedStore, prefsStore, scopeChecksStore, scopesStore } from "../storage";
+import { priceText, roundsText, saveScope, scopeChanged, scopeDate } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
 import { AcceptedBadge } from "./QuotePage";
 
@@ -62,18 +62,18 @@ function CardView({ card }: { card: ScopeCard }) {
 
 // ---------------------------------------------------------------- before the OK
 
-export function ScopePage({ review, openLocked }: { review: Review; openLocked: (id: string) => void }) {
+export function ScopePage({ review, locked, checkId, openLocked }: { review: Review; locked?: LockedScope; checkId?: string; openLocked: (id: string) => void }) {
   const custom = notIncludedStore.use()[review.projectType];
   const own = custom ? { ...review, notIncluded: custom } : review;
   const { tone } = prefsStore.use();
-  const locked = scopeFor(scopesStore.use(), own);
   const card = buildScopeCard(own);
   const text = buildScopeMessage(card, { tone });
   const first = card.open.filter((o) => o.priority === "P1");
 
   const lock = () => {
     const before = scopesStore.get();
-    const next = saveScope(before, lockScope(own));
+    const next = saveScope(before, lockScope(own), locked);
+    if (checkId) scopeChecksStore.set((m) => ({ ...m, [next[0].id]: checkId }));
     scopesStore.set(next);
     toast("Scope locked", {
       description: "Saved on this device. Check new asks against it any time.",
