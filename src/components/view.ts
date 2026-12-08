@@ -218,9 +218,9 @@ export function applyChoices(base: Review, choices: Choices): Review {
   return { ...review, questions };
 }
 
-/** Splits WhatsApp text into plain, *bold* and _italic_ runs, for a faithful preview (the
+/** Splits a chat message into plain, *bold* and _italic_ runs, for a faithful preview (the
  *  "why I'm asking" reasons are sent in italics). Underscores inside words are left alone. */
-export function whatsappRuns(text: string): { text: string; bold: boolean; italic?: boolean }[] {
+export function chatRuns(text: string): { text: string; bold: boolean; italic?: boolean }[] {
   const out: { text: string; bold: boolean; italic?: boolean }[] = [];
   const re = /\*([^*\n]+)\*|(?<!\w)_([^_\n]+)_(?!\w)/g;
   let pos = 0;
@@ -232,6 +232,19 @@ export function whatsappRuns(text: string): { text: string; bold: boolean; itali
   }
   if (pos < text.length) out.push({ text: text.slice(pos), bold: false });
   return out;
+}
+
+/** A chat message without its *bold* marks, for email. Only marks around whole words go: links and
+ *  acceptance codes can contain _ and - and must stay exactly as they are. */
+export function withoutBold(text: string): string {
+  return text.replace(/(?<![\w*])\*(\S(?:[^*\n]*\S)?)\*(?![\w*])/g, "$1");
+}
+
+/** Some mail apps (Outlook on Windows) cut a mailto: link off at about 2,000 characters, which would
+ *  break a quote link. Null when the message doesn't fit: copy it and open an empty email instead. */
+export function mailtoLink(subject: string, body: string): string | null {
+  const url = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\r?\n/g, "\r\n"))}`;
+  return url.length <= 1900 ? url : null;
 }
 
 // ---------------------------------------------------------------- the full window's board

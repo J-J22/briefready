@@ -177,7 +177,7 @@ export function ChangePage({ id }: { id: string }) {
           )}
           <ToneSwitch />
           <Bubble text={text} />
-          <SendRow text={text} />
+          <SendRow text={text} label="Copy reply" />
         </>
       )}
     </div>

@@ -5,7 +5,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronDown, ChevronRight, CircleCheckBig, ExternalLink,
+  AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronDown, ChevronRight, CircleCheckBig,
   Loader2, MessageSquareReply, MoreHorizontal, Pencil, SearchX, ShieldCheck, Sparkles, Undo2, Zap,
 } from "lucide-react";
 import type { ProjectType, QuestionStyle, Review, SlotId, Tone } from "@/lib/types";
@@ -19,9 +19,9 @@ import {
   DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AiState, ReplyResult } from "../check/CheckProvider";
-import { CopyButton, CopyIcon, Num, Provenance, Segmented, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
+import { CopyButton, CopyIcon, EmailButton, Num, Provenance, Segmented, ShareButton, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
-import { briefGroups, briefLine, claimText, correctionsIn, riskView, slotCells, tally, whatsappRuns, whyParts, type BriefLine } from "../view";
+import { briefGroups, briefLine, chatRuns, claimText, correctionsIn, riskView, slotCells, tally, whyParts, type BriefLine } from "../view";
 import { around } from "./Message";
 
 export type WPage =
@@ -448,7 +448,7 @@ export function OverviewPage({ c, top }: { c: Ctx; top?: ReactNode }) {
 export function SendBar({ review, right }: { review: Review; right?: ReactNode }) {
   const prefs = prefsStore.use();
   const custom = notIncludedStore.use()[review.projectType];
-  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
+  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "chat" });
   const lang = prefs.tone === "hinglish" ? "hinglish" : "english";
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2.5 border-t border-line px-[18px] pb-4 pt-3">
@@ -456,7 +456,7 @@ export function SendBar({ review, right }: { review: Review; right?: ReactNode }
         label="Reply language"
         value={lang}
         options={[{ value: "english", label: "English" }, { value: "hinglish", label: "Hinglish" }]}
-        onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "whatsapp" }))}
+        onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "casual" }))}
       />
       <span className="flex-1" />
       {right}
@@ -685,7 +685,7 @@ function AskInstead({ text, reason }: { text: string; reason?: string }) {
 
 export const TONES: { value: Tone; label: string }[] = [
   { value: "formal", label: "Formal" },
-  { value: "whatsapp", label: "WhatsApp" },
+  { value: "casual", label: "Casual" },
   { value: "hinglish", label: "Hinglish" },
 ];
 const STYLES: { value: QuestionStyle; label: string }[] = [
@@ -786,7 +786,7 @@ export function PreviewPage({ c }: { c: Ctx }) {
   const custom = notIncludedStore.use()[c.review.projectType];
   const notIncluded = custom ?? c.review.notIncluded;
   const review = { ...c.review, notIncluded };
-  const text = buildReadback(review, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
+  const text = buildReadback(review, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "chat" });
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(notIncluded);
   const copyAs = async (format: ReadbackFormat) => {
@@ -795,17 +795,16 @@ export function PreviewPage({ c }: { c: Ctx }) {
 
   return (
     <div className="flex flex-col gap-3 pb-4">
-      <div className="dot-grid bg-wabg px-4 py-4">
+      <div className="dot-grid bg-msgbg px-4 py-4">
         <motion.div
           initial={{ opacity: 0, y: 14, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.4, delay: 0.15, ease: EASE }}
-          className="ml-auto max-w-[94%] rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 shadow-[0_1px_1px_rgba(16,24,40,.08)]"
+          className="rounded-xl border border-line bg-white px-3.5 py-3"
         >
           <div className="whitespace-pre-line text-[15px] leading-[23px] text-ink">
-            {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
+            {chatRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
           </div>
-          <div className="mt-1 flex justify-end gap-1 text-[11px] text-mute">now <Check className="size-3.5 text-[#53bdeb]" aria-hidden="true" /></div>
         </motion.div>
       </div>
 
@@ -854,15 +853,9 @@ export function PreviewPage({ c }: { c: Ctx }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-[18px]">
-        <CopyButton text={text} className="flex-1" size="lg" />
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-[52px] items-center gap-2 rounded-[10px] border border-line2 px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-        >
-          <ExternalLink className="size-4" aria-hidden="true" /> Open WhatsApp
-        </a>
+        <CopyButton text={text} className="w-full" size="lg" />
+        <ShareButton text={text} className="flex-1" />
+        <EmailButton text={buildReadback(review, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "email" })} className="flex-1" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label="More ways to copy" className="grid size-[52px] place-items-center rounded-[10px] border border-line2 text-ink hover:bg-soft">

@@ -4,9 +4,9 @@
 
 import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Check, CheckCircle2, Code2, Copy, HelpCircle, PenLine, Reply } from "lucide-react";
+import { BadgeCheck, Check, CheckCircle2, Code2, Copy, HelpCircle, Mail, PenLine, Reply, Share2 } from "lucide-react";
 import type { By } from "@/lib/types";
-import type { BriefLine } from "./view";
+import { mailtoLink, withoutBold, type BriefLine } from "./view";
 
 // ---------------------------------------------------------------- brand
 
@@ -236,7 +236,7 @@ export function CopyIcon({ copied, className = "size-4" }: { copied: boolean; cl
 
 /** The main dark button that turns green with a tick after copying. */
 export function CopyButton({
-  text, label = "Copy for WhatsApp", className = "", size = "md",
+  text, label = "Copy reply", className = "", size = "md",
 }: { text: string; label?: string; className?: string; size?: "md" | "lg" }) {
   const { copied, copy } = useCopy();
   return (
@@ -249,6 +249,51 @@ export function CopyButton({
     >
       <CopyIcon copied={copied} />
       <span aria-live="polite">{copied ? "Copied" : label}</span>
+    </button>
+  );
+}
+
+const SEND = "inline-flex h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft";
+
+/** The device's share sheet. Browsers without one copy the message instead. */
+export function ShareButton({
+  text, label = "Share", icon = false, className = "",
+}: { text: string; label?: string; icon?: boolean; className?: string }) {
+  const { copied, copy } = useCopy();
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return; // they closed the sheet
+      }
+    }
+    await copy(text);
+  };
+  return (
+    <button type="button" onClick={share} title={icon ? label : undefined} className={`${SEND} ${icon ? "w-[52px] flex-none" : "px-3.5"} ${className}`}>
+      {copied ? <Check className="size-4" aria-hidden="true" /> : <Share2 className="size-4" aria-hidden="true" />}
+      <span aria-live="polite" className={icon ? "sr-only" : ""}>{copied ? "Copied" : label}</span>
+    </button>
+  );
+}
+
+/** Opens a new email with the message in it. Too long for a mail link: copies it and opens an empty one. */
+export function EmailButton({
+  text, subject = "Your project", icon = false, className = "",
+}: { text: string; subject?: string; icon?: boolean; className?: string }) {
+  const { copied, copy } = useCopy();
+  const body = withoutBold(text);
+  const open = async () => {
+    const url = mailtoLink(subject, body);
+    if (!url) await copy(body);
+    window.location.href = url ?? `mailto:?subject=${encodeURIComponent(subject)}`;
+  };
+  return (
+    <button type="button" onClick={open} title={icon ? "Email" : undefined} className={`${SEND} ${icon ? "w-[52px] flex-none" : "px-3.5"} ${className}`}>
+      {copied ? <Check className="size-4" aria-hidden="true" /> : <Mail className="size-4" aria-hidden="true" />}
+      <span aria-live="polite" className={icon ? "sr-only" : ""}>{copied ? "Copied, paste it" : "Email"}</span>
     </button>
   );
 }

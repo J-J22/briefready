@@ -5,10 +5,10 @@
 // that ends with a short code, which fills the freelancer's brief.
 
 import { useState } from "react";
-import { Check, ExternalLink } from "lucide-react";
+import { Check } from "lucide-react";
 import type { SlotId } from "@/lib/types";
 import { buildClientReply, clientNotIncluded, clientQuestions, decodeConfirmLink, type ClientAnswers, type ClientQuestion, type ConfirmPayload } from "@/lib/engine/link";
-import { CopyButton } from "../parts";
+import { CopyButton, ShareButton } from "../parts";
 import { neutralOption, vagueIn } from "../scopeView";
 import { LinkShell } from "./Shell";
 
@@ -25,8 +25,8 @@ const EN = {
   offHint: "e.g. the budget is 25k, not 20k",
   count: (n: number, t: number) => (t ? `${n} of ${t} answered` : "Ready to send"),
   copy: "Copy my reply",
-  send: "Send on WhatsApp",
-  then: "Send it back in the chat where you got this link. Keep the code at the end.",
+  send: "Share",
+  then: "Send it back the same way you got this link. Keep the code at the end.",
 };
 const HI: typeof EN = {
   title: (from) => (from ? `${from} aapse details confirm karna chahte hain` : "Apne project ki details check kar lijiye"),
@@ -41,8 +41,8 @@ const HI: typeof EN = {
   offHint: "e.g. budget 25k hai, 20k nahi",
   count: (n, t) => (t ? `${t} mein se ${n} answer` : "Bhejne ke liye ready"),
   copy: "Mera reply copy karo",
-  send: "WhatsApp par bhejo",
-  then: "Jis chat mein link mila, wahin reply bhej dijiye. End ka code mat hatana.",
+  send: "Share karo",
+  then: "Jahan se link mila, wahin reply bhej dijiye. End ka code mat hatana.",
 };
 
 export function ClientPage() {
@@ -110,14 +110,7 @@ function Confirm({ p }: { p: ConfirmPayload }) {
           {ready && (
             <div className="flex gap-2 max-[380px]:flex-col">
               <CopyButton text={reply} label={t.copy} size="lg" className="flex-none min-[381px]:flex-1" />
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(reply)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-[52px] flex-none items-center min-[381px]:flex-1 justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line2 px-3 text-[15px] font-semibold text-ink hover:bg-soft"
-              >
-                <ExternalLink className="size-4" aria-hidden="true" /> {t.send}
-              </a>
+              <ShareButton text={reply} label={t.send} className="flex-none min-[381px]:flex-1" />
             </div>
           )}
         </div>

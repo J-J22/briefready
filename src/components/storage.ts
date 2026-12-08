@@ -65,7 +65,13 @@ function localStore<T>(key: string, fallback: T, upgrade: (saved: T) => T = (v) 
 
 /** reasons: add the "why I'm asking" line to each question in the copied message (off by default: shorter message). */
 export type Prefs = { tone: Tone; style: QuestionStyle; reasons?: boolean; from?: string }; // from: name shown on the client link
-export const prefsStore = localStore<Prefs>("briefready.prefs.v1", { tone: "whatsapp", style: "withDefault" });
+
+/** The "casual" tone was saved under another name before 9 Dec. */
+export function upgradeTone<T extends { tone: Tone }>(x: T): T {
+  return (x.tone as string) === "whatsapp" ? { ...x, tone: "casual" } : x;
+}
+
+export const prefsStore = localStore<Prefs>("briefready.prefs.v1", { tone: "casual", style: "withDefault" }, upgradeTone);
 
 /** The user's own "Not included" line per project type (Q11). Missing = the engine's default. */
 export const notIncludedStore = localStore<Partial<Record<ProjectType, string>>>("briefready.notIncluded.v1", {});
@@ -93,7 +99,10 @@ export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", [],
 /** The quote made from a locked scope, by scope id. `deal` is exactly what was sent (an acceptance
  *  must match it); `form` is what the freelancer typed, for editing. */
 export type SavedDeal = { deal: Deal; form: QuoteForm; accepted?: { name: string; at: string } };
-export const dealsStore = localStore<Record<string, SavedDeal>>("briefready.deals.v1", {});
+export function upgradeDeals(saved: Record<string, SavedDeal>): Record<string, SavedDeal> {
+  return Object.fromEntries(Object.entries(saved).map(([id, d]) => [id, { ...d, deal: upgradeTone(d.deal) }]));
+}
+export const dealsStore = localStore<Record<string, SavedDeal>>("briefready.deals.v1", {}, upgradeDeals);
 
 /** Adds or updates a check, newest first, keeping the last few. */
 export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {

@@ -14,14 +14,14 @@ import type { Item, Review } from "@/lib/types";
 import { useCheck } from "../check/CheckProvider";
 import { AudioInput } from "../check/AudioInput";
 import { SharedBox } from "../check/Transitions";
-import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts";
+import { CopyButton, EmailButton, Segmented, ShareButton, STATUS, kindOf, type StatusKind } from "../parts";
 import { ChangePage } from "../scope/ChangePage";
 import { LinkPage } from "../scope/LinkPage";
 import { AcceptedBadge, QuotePage } from "../scope/QuotePage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
 import { roundsText, scopeDate, scopeFor } from "../scopeView";
 import { dealsStore, notIncludedStore, prefsStore, scopesStore } from "../storage";
-import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, hasAnswers, lockedVerdict, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
+import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, chatRuns, hasAnswers, lockedVerdict, markNumbers, tally, verdict, whyParts } from "../view";
 import { Message } from "./Message";
 import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReasonsSwitch, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
@@ -276,7 +276,8 @@ function Column({ kind, title, hint, items, limit, moreWord = "more", children }
 function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void }) {
   const prefs = prefsStore.use();
   const custom = notIncludedStore.use()[review.projectType];
-  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "whatsapp" });
+  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "chat" });
+  const email = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "email" });
   const lang = prefs.tone === "hinglish" ? "hinglish" : "english";
   return (
     <Card className="flex min-w-0 flex-col gap-3 p-4">
@@ -287,10 +288,10 @@ function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void 
           size="sm"
           value={lang}
           options={[{ value: "english", label: "English" }, { value: "hinglish", label: "Hinglish" }]}
-          onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "whatsapp" }))}
+          onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "casual" }))}
         />
       </div>
-      <div className="dot-grid rounded-xl bg-wabg p-3">
+      <div className="dot-grid rounded-xl bg-msgbg p-3">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={text}
@@ -298,16 +299,20 @@ function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void 
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25, ease: EASE }}
-            className="max-h-[210px] overflow-y-auto rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 text-[15px] leading-[23px] text-ink shadow-[0_1px_1px_rgba(16,24,40,.08)] [scrollbar-width:thin]"
+            className="max-h-[210px] overflow-y-auto rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] leading-[23px] text-ink [scrollbar-width:thin]"
           >
             <div className="whitespace-pre-line">
-              {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
+              {chatRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
       <ReasonsSwitch />
-      <CopyButton text={text} size="lg" className="w-full" />
+      <div className="flex gap-2">
+        <CopyButton text={text} size="lg" className="flex-1" />
+        <ShareButton text={text} icon />
+        <EmailButton text={email} icon />
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

@@ -60,7 +60,7 @@ describe("client link", () => {
   });
 
   it("the message counts the questions", () => {
-    expect(linkMessage("u", 1, "whatsapp")).toContain("1 quick question.");
+    expect(linkMessage("u", 1, "casual")).toContain("1 quick question.");
     expect(linkMessage("u", 0, "formal")).not.toContain("question");
   });
 });

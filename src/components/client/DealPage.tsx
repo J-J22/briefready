@@ -5,9 +5,9 @@
 // exact quote. "Save as PDF" is the browser's print, with the buttons hidden.
 
 import { useState, type ReactNode } from "react";
-import { Check, ExternalLink, FileDown } from "lucide-react";
+import { Check, FileDown } from "lucide-react";
 import { DEAL_NOTES, buildAcceptance, dealTotals, decodeDealLink, formatDate, formatINR, type Deal } from "@/lib/engine/deal";
-import { CopyButton } from "../parts";
+import { CopyButton, ShareButton } from "../parts";
 import { dealExpired, scopeDate } from "../scopeView";
 import { LinkShell } from "./Shell";
 
@@ -35,9 +35,9 @@ const EN = {
   pdf: "Save as PDF",
   expired: (d: string) => `This quote was valid until ${d}. Ask for a new one.`,
   accepted: (n: string, d: string) => `Accepted by ${n} on ${d}`,
-  then: "One last step: send this reply in the chat where you got the link. Keep the code at the end.",
+  then: "One last step: send this reply back the same way you got the link. Keep the code at the end.",
   copy: "Copy my reply",
-  send: "Send on WhatsApp",
+  send: "Share",
 };
 const HI: typeof EN = {
   ...EN,
@@ -52,9 +52,9 @@ const HI: typeof EN = {
   name: "Aapka naam",
   expired: (d) => `Yeh quote ${d} tak valid tha. Naya quote maang lijiye.`,
   accepted: (n, d) => `${n} ne ${d} ko accept kiya`,
-  then: "Bas ek step: jis chat mein link mila, wahin yeh reply bhej dijiye. End ka code mat hatana.",
+  then: "Bas ek step: jahan se link mila, wahin yeh reply bhej dijiye. End ka code mat hatana.",
   copy: "Mera reply copy karo",
-  send: "WhatsApp par bhejo",
+  send: "Share karo",
 };
 
 type Done = { name: string; at: string; reply: string };
@@ -176,9 +176,7 @@ function Actions({ deal, t, done, setDone }: { deal: Deal; t: typeof EN; done: D
         <p className="m-0 text-[14px] leading-5 text-ink" aria-live="polite">{t.then}</p>
         <div className="flex flex-wrap gap-2">
           <CopyButton text={done.reply} label={t.copy} size="lg" className="flex-1" />
-          <a href={`https://wa.me/?text=${encodeURIComponent(done.reply)}`} target="_blank" rel="noreferrer" className={`${SECOND} flex-1`}>
-            <ExternalLink className="size-4" aria-hidden="true" /> {t.send}
-          </a>
+          <ShareButton text={done.reply} label={t.send} className="flex-1" />
           <span className="contents max-sm:hidden">{pdf}</span>
         </div>
       </div>

@@ -4,18 +4,17 @@
 
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ExternalLink } from "lucide-react";
-import { CopyButton, Segmented } from "../parts";
+import { CopyButton, EmailButton, Segmented, ShareButton } from "../parts";
 import { prefsStore } from "../storage";
-import { whatsappRuns } from "../view";
+import { chatRuns } from "../view";
 import { TONES } from "../widget/pages";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** The message as it will look in WhatsApp. */
+/** The message as the client will read it. */
 export function Bubble({ text }: { text: string }) {
   return (
-    <div className="dot-grid rounded-xl bg-wabg p-3">
+    <div className="dot-grid rounded-xl bg-msgbg p-3">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={text}
@@ -23,9 +22,9 @@ export function Bubble({ text }: { text: string }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: EASE }}
-          className="whitespace-pre-line break-words rounded-[14px_14px_4px_14px] bg-wa px-3.5 py-3 text-[15px] leading-[23px] text-ink shadow-[0_1px_1px_rgba(16,24,40,.08)]"
+          className="whitespace-pre-line break-words rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] leading-[23px] text-ink"
         >
-          {whatsappRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>))}
+          {chatRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : <span key={i}>{r.text}</span>))}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -37,19 +36,13 @@ export function ToneSwitch() {
   return <Segmented label="Language" full value={prefs.tone} options={TONES} onChange={(tone) => prefsStore.set((p) => ({ ...p, tone }))} />;
 }
 
-/** Copy, or open WhatsApp with the message filled in. */
-export function SendRow({ text, label }: { text: string; label?: string }) {
+/** Copy, share or email the message. */
+export function SendRow({ text, label = "Copy message" }: { text: string; label?: string }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <CopyButton text={text} label={label} size="lg" className="flex-1" />
-      <a
-        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex h-[52px] items-center gap-2 rounded-[10px] border border-line2 px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-      >
-        <ExternalLink className="size-4" aria-hidden="true" /> Open WhatsApp
-      </a>
+      <CopyButton text={text} label={label} size="lg" className="flex-1 max-sm:basis-full" />
+      <ShareButton text={text} className="max-sm:flex-1" />
+      <EmailButton text={text} className="max-sm:flex-1" />
     </div>
   );
 }

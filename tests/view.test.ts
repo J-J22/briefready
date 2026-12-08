@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, tally, verdict, whatsappRuns, whyParts } from "@/components/view";
-import { saveRecent } from "@/components/storage";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, mailtoLink, tally, verdict, whyParts, withoutBold } from "@/components/view";
+import { saveRecent, upgradeDeals, upgradeTone, type SavedDeal } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
 const rules = (request: string) => buildReview({ request });
@@ -154,16 +154,16 @@ describe("applyChoices (the freelancer's answers and ticks)", () => {
   });
 });
 
-describe("whatsappRuns (message preview)", () => {
+describe("chatRuns (message preview)", () => {
   it("splits *bold* from plain text and keeps every character", () => {
     const text = "*What I heard:* a site\nReply *YES* if ok";
-    const runs = whatsappRuns(text);
+    const runs = chatRuns(text);
     expect(runs.filter((r) => r.bold).map((r) => r.text)).toEqual(["What I heard:", "YES"]);
     expect(runs.map((r) => (r.bold ? `*${r.text}*` : r.text)).join("")).toBe(text);
   });
 
   it("leaves a lone asterisk alone", () => {
-    expect(whatsappRuns("5 * 3")).toEqual([{ text: "5 * 3", bold: false }]);
+    expect(chatRuns("5 * 3")).toEqual([{ text: "5 * 3", bold: false }]);
   });
 });
 
@@ -251,16 +251,16 @@ describe("tally and verdict (the full window's board)", () => {
   });
 });
 
-describe("whatsappRuns italics (why-I'm-asking reasons)", () => {
+describe("chatRuns italics (why-I'm-asking reasons)", () => {
   it("marks _italic_ runs and keeps every character", () => {
     const text = "1. Shall I keep SEO out?\n_Anything not ruled out becomes free work._\nReply *YES*";
-    const runs = whatsappRuns(text);
+    const runs = chatRuns(text);
     expect(runs.filter((r) => r.italic).map((r) => r.text)).toEqual(["Anything not ruled out becomes free work."]);
     expect(runs.map((r) => (r.bold ? `*${r.text}*` : r.italic ? `_${r.text}_` : r.text)).join("")).toBe(text);
   });
 
   it("leaves underscores inside words alone", () => {
-    expect(whatsappRuns("file_name_v2.png").every((r) => !r.italic)).toBe(true);
+    expect(chatRuns("file_name_v2.png").every((r) => !r.italic)).toBe(true);
   });
 });
 
@@ -300,5 +300,22 @@ describe("headlines after answers and after locking", () => {
     const next = applyAnswer(r, r.items.find((i) => i.slot === "revisions")!.id, "2 rounds");
     expect(verdict(next)).toBe(`${next.risk.p1Open} left to ask before you quote`);
     expect(lockedVerdict(next)).toMatch(/^\d+ points still to confirm$/);
+  });
+});
+
+describe("sending without a chat app (Q31)", () => {
+  it("email text loses the *bold* marks but never changes a link, a code or a sum", () => {
+    expect(withoutBold("*Deadline*: 20 Jan\nReply *OK* to lock this scope.")).toBe("Deadline: 20 Jan\nReply OK to lock this scope.");
+    for (const s of ["https://x.app/d#eyJ2_a-_b_-c", "Code: BRD1.ab_cd_-_ef", "5 * 3 * 2", "2*3*4"]) expect(withoutBold(s)).toBe(s);
+  });
+  it("a message too long for a mail link gives null, so a quote link is never cut off", () => {
+    expect(mailtoLink("Your project", "Hi & hello\nthere")).toBe("mailto:?subject=Your%20project&body=Hi%20%26%20hello%0D%0Athere");
+    expect(mailtoLink("Your project", "a".repeat(3000))).toBeNull();
+  });
+  it("a tone saved under the old name becomes casual, in preferences and saved quotes", () => {
+    expect(upgradeTone({ tone: "whatsapp" as never, style: "open" })).toEqual({ tone: "casual", style: "open" });
+    expect(upgradeTone({ tone: "hinglish" as const })).toEqual({ tone: "hinglish" });
+    const saved = { s1: { deal: { tone: "whatsapp", p: "Site" }, form: {} } } as unknown as Record<string, SavedDeal>;
+    expect(upgradeDeals(saved).s1.deal).toEqual({ tone: "casual", p: "Site" });
   });
 });
