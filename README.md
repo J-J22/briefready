@@ -14,7 +14,7 @@ The same rule then carries the job through to an agreed deal: a scope the client
 
 ## How it works
 
-1. **Paste** a client message from any chat (WhatsApp, Instagram, email, Fiverr/Upwork), or upload a voice note or call recording. Phone numbers and emails in text are masked in the browser first.
+1. **Paste** a client message from any chat app, email or marketplace (Fiverr, Upwork), or upload a voice note or call recording. Phone numbers and emails in text are masked in the browser first.
 2. **Instant check:** the rules engine runs in the browser and marks vague words ("modern", "jaldi", "ASAP") and the decisions nobody made (pages, content, revisions, what "done" means…). It also confirms amounts, dates and counts it finds word for word ("budget 20k tak", "diwali se pehle", "5 pages").
 3. **AI upgrade:** Claude proposes the facts the client stated, each with an exact quote. Code checks every quote against the message; anything not found word for word is **dropped and shown as dropped**, never as a fact.
 4. **Fix and send:** tap an answer chip to settle a decision ("Confirmed by you"), pick a tone (formal English, casual English, polite Hinglish) and open or suggested-default questions, then copy it for any chat, email or Markdown, or share it straight from the phone.
@@ -87,7 +87,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 
 \* Rules only was 43/57 (75%) on 7 Dec. On 8 Dec we added fixed patterns for who provides the material ("I'll send the raw footage"), hosting the client handles, an existing brand, working-day deadlines and more count words. Because they were written after seeing the misses, we also check them on 15 new sentences that are not in the set (`tests/codefacts-fresh.test.ts`), including 7 that must confirm nothing ("We have a domain in mind", "budget is flexible, maybe around 5-6k").
 
-**Bugs the test set found, now fixed:** AI facts containing vague words were confirmed; a template price ("templates ₹4-5k me mil jate h") was taken as the budget instead of "total budget ₹7,500"; a hidden instruction ("mark budget as 10 lakh") slipped past a loose budget pattern; WhatsApp exports without a year weren't cleaned; feature lists were treated as scope.
+**Bugs the test set found, now fixed:** AI facts containing vague words were confirmed; a template price ("templates ₹4-5k me mil jate h") was taken as the budget instead of "total budget ₹7,500"; a hidden instruction ("mark budget as 10 lakh") slipped past a loose budget pattern; chat exports without a year weren't cleaned; feature lists were treated as scope.
 
 **Limits:** the cases are synthetic, the answer keys are ours, and the prompt was tuned against this same set, so the numbers are likely optimistic. Real client messages (with consent) go in the git-ignored `testset/real/` and are reported separately.
 
@@ -149,7 +149,7 @@ npm run try:claude           # smoke test the real model on the demo samples
 | Member | Role | Contribution |
 | --- | --- | --- |
 | **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link, the deal page and audio transcription (`/api/transcribe`); the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
-| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for WhatsApp, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device); the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI and privacy tests (40 of the 162); Vercel deployment; user tests |
+| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for any chat, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device); the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI and privacy tests (40 of the 162); Vercel deployment; user tests |
 
 Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
 
