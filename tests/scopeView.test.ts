@@ -3,9 +3,10 @@ import type { ProjectType } from "@/lib/types";
 import { applyClientAnswers, buildClientReply, buildConfirmPayload } from "@/lib/engine/link";
 import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
 import { applyAnswer, buildReview } from "@/lib/engine/review";
+import { buildAcceptance, buildDeal, checkAcceptance, dealTotals, decodeDealLink, encodeDealLink } from "@/lib/engine/deal";
 import { countRevision, lockScope } from "@/lib/engine/scope";
 import { SLOTS } from "@/lib/engine/slots";
-import { daysNumber, linkMessage, neutralOption, priceText, readClientReply, roundsText, saveScope, scopeChanged, scopeFor } from "@/components/scopeView";
+import { daysNumber, dealExpired, linkMessage, neutralOption, priceText, quoteProblem, readClientReply, roundsText, saveScope, scopeChanged, scopeFor, toTerms, type QuoteForm } from "@/components/scopeView";
 import { upgradeScopes } from "@/components/storage";
 
 const review = buildReview({ request: "website chahiye, budget 20k" });
@@ -99,6 +100,35 @@ describe("price and days", () => {
     expect(priceText(" ")).toBeUndefined();
     expect(daysNumber("3")).toBe(3);
     expect(daysNumber("0")).toBeUndefined();
+  });
+});
+
+describe("the quote form", () => {
+  const form: QuoteForm = { lines: [{ label: "Website", amount: "28,000" }, { label: "", amount: "" }], advance: "50", days: "7", to: "Rohit", pay: "", gstin: "" };
+
+  it("empty rows are ignored; half-filled ones are stopped, not dropped from the quote", () => {
+    expect(quoteProblem(form, "Asha")).toBe("");
+    expect(quoteProblem({ ...form, lines: [{ label: "Website", amount: "" }] }, "Asha")).toMatch(/amount/);
+    expect(quoteProblem({ ...form, lines: [...form.lines, { label: "", amount: "500" }] }, "Asha")).toMatch(/what each price is for/);
+    expect(quoteProblem(form, " ")).toMatch(/your name/);
+    expect(quoteProblem({ ...form, gstin: "123" }, "Asha")).toMatch(/GSTIN/);
+  });
+
+  it("the client's acceptance matches the saved quote, and no longer does once the price changes", () => {
+    const locked = lockScope(review);
+    const deal = buildDeal(locked, toTerms(form, "Asha"));
+    expect(dealTotals(deal)).toMatchObject({ total: 28000, advance: 14000 });
+    const seen = decodeDealLink(encodeDealLink(deal, "https://x.test/d"))!;
+    const kept = JSON.parse(JSON.stringify(deal)); // as localStorage keeps it
+    expect(checkAcceptance(kept, buildAcceptance(seen, "Rohit"))).toMatchObject({ ok: true, name: "Rohit" });
+    const dearer = buildDeal(locked, toTerms({ ...form, lines: [{ label: "Website", amount: "30000" }] }, "Asha"));
+    expect(checkAcceptance(dearer, buildAcceptance(seen, "Rohit"))).toMatchObject({ ok: false, reason: "different-deal" });
+  });
+
+  it("is valid through the whole last day", () => {
+    const deal = { ...buildDeal(lockScope(review), toTerms(form, "Asha")), until: "2026-12-15" };
+    expect(dealExpired(deal, new Date(2026, 11, 15, 23, 59))).toBe(false);
+    expect(dealExpired(deal, new Date(2026, 11, 16, 0, 1))).toBe(true);
   });
 });
 

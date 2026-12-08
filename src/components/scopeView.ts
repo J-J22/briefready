@@ -3,6 +3,7 @@
 
 import type { ChangeCheck, LockedScope, Review, SlotId, Tone } from "@/lib/types";
 import { buildConfirmPayload, decodeClientAnswers, encodeClientAnswers, type ClientAnswers } from "@/lib/engine/link";
+import type { Deal, DealTerms } from "@/lib/engine/deal";
 import { slotFor } from "@/lib/engine/projectTypes";
 import { buildScopeCard, buildScopeMessage } from "@/lib/engine/scope";
 import { findVague } from "@/lib/engine/vague";
@@ -57,6 +58,39 @@ export function priceText(input: string): string | undefined {
 export function daysNumber(input: string): number | undefined {
   const n = Number(input);
   return Number.isInteger(n) && n > 0 && n < 1000 ? n : undefined;
+}
+
+// ---------------------------------------------------------------- the quote
+
+/** What the freelancer typed for a quote, as typed. */
+export type QuoteForm = { lines: { label: string; amount: string }[]; advance: string; days: string; to: string; pay: string; gstin: string };
+
+const rupees = (s: string) => Number(s.replace(/,/g, ""));
+const used = (f: QuoteForm) => f.lines.filter((l) => l.label.trim() || rupees(l.amount));
+
+/** What's still missing before the quote can be made, in plain words ("" = ready). The engine drops
+ *  half-filled price lines, so they're stopped here instead of vanishing from the quote. */
+export function quoteProblem(f: QuoteForm, from: string): string {
+  const lines = used(f);
+  if (!lines.length || lines.some((l) => !rupees(l.amount))) return "Add an amount to every price line.";
+  if (lines.some((l) => !l.label.trim())) return "Say what each price is for.";
+  if (!from.trim()) return "Add your name.";
+  if (!Number(f.days)) return "Say how many days the quote is valid.";
+  if (f.gstin.trim() && !/^[0-9A-Z]{15}$/.test(f.gstin.trim())) return "A GSTIN has 15 letters and numbers. Leave it empty if you don’t have one.";
+  return "";
+}
+
+export function toTerms(f: QuoteForm, from: string): DealTerms {
+  return {
+    lines: used(f).map((l) => ({ label: l.label, amount: rupees(l.amount) })),
+    advancePct: Number(f.advance), validDays: Number(f.days) || undefined, gstin: f.gstin, from, to: f.to, payNote: f.pay,
+  };
+}
+
+/** Whether the "valid until" day is over, by the reader's own calendar. */
+export function dealExpired(deal: Deal, now = new Date()): boolean {
+  const [y, m, d] = deal.until.split("-").map(Number);
+  return now >= new Date(y, m - 1, d + 1);
 }
 
 // ---------------------------------------------------------------- the client link

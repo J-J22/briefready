@@ -3,13 +3,14 @@
 // The scope card (what both sides agree to), and the locked scope it becomes after the client's OK.
 
 import { useState, type ReactNode } from "react";
-import { FileQuestion, LockKeyhole, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { FileQuestion, LockKeyhole, Plus, ReceiptIndianRupee, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { LockedScope, Review, ScopeCard } from "@/lib/types";
 import { buildRevisionMessage, buildScopeCard, buildScopeMessage, countRevision, lockScope } from "@/lib/engine/scope";
-import { notIncludedStore, prefsStore, scopesStore } from "../storage";
+import { dealsStore, notIncludedStore, prefsStore, scopesStore } from "../storage";
 import { priceText, roundsText, saveScope, scopeChanged, scopeDate, scopeFor } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
+import { AcceptedBadge } from "./QuotePage";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -116,7 +117,8 @@ export function ScopePage({ review, openLocked }: { review: Review; openLocked: 
 
 // ---------------------------------------------------------------- after the OK
 
-export function LockedPage({ id, openChange, back }: { id: string; openChange: () => void; back: () => void }) {
+export function LockedPage({ id, openChange, openQuote, back }: { id: string; openChange: () => void; openQuote: () => void; back: () => void }) {
+  const saved = dealsStore.use()[id];
   const locked = scopesStore.use().find((l) => l.id === id);
   if (!locked) return <p className="m-0 px-[18px] py-6 text-[15px] text-body">This scope was removed.</p>;
   const remove = () => {
@@ -134,6 +136,10 @@ export function LockedPage({ id, openChange, back }: { id: string; openChange: (
       <button type="button" onClick={openChange} className="inline-flex h-[52px] items-center justify-center gap-2 rounded-[10px] bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-[#1d2939]">
         <FileQuestion className="size-[18px]" aria-hidden="true" /> Client asked for more: is it extra?
       </button>
+      <button type="button" onClick={openQuote} className={OUTLINE}>
+        <ReceiptIndianRupee className="size-4" aria-hidden="true" /> {saved ? "Open the quote" : "Make a quote"}
+      </button>
+      <AcceptedBadge saved={saved} />
       <Rounds locked={locked} />
       <CardView card={locked.card} />
       <button type="button" onClick={remove} className="inline-flex h-10 items-center gap-2 self-start rounded-lg px-2 text-[14px] font-medium text-body hover:bg-soft2 hover:text-ink">

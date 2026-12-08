@@ -4,13 +4,13 @@
 // the part after the # (never sent to a server). The client taps answers and sends back a message
 // that ends with a short code, which fills the freelancer's brief.
 
-import { useState, useSyncExternalStore } from "react";
-import { MotionConfig } from "motion/react";
+import { useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import type { SlotId } from "@/lib/types";
 import { buildClientReply, clientNotIncluded, clientQuestions, decodeConfirmLink, type ClientAnswers, type ClientQuestion, type ConfirmPayload } from "@/lib/engine/link";
-import { CopyButton, Logo, Wordmark } from "../parts";
+import { CopyButton } from "../parts";
 import { neutralOption, vagueIn } from "../scopeView";
+import { LinkShell } from "./Shell";
 
 const EN = {
   title: (from?: string) => (from ? `${from} wants to check the details with you` : "Please check your project details"),
@@ -45,34 +45,8 @@ const HI: typeof EN = {
   then: "Jis chat mein link mila, wahin reply bhej dijiye. End ka code mat hatana.",
 };
 
-const subscribe = (cb: () => void) => {
-  window.addEventListener("hashchange", cb);
-  return () => window.removeEventListener("hashchange", cb);
-};
-/** The part after #. Null on the server, which never sees it. */
-const useHash = () => useSyncExternalStore<string | null>(subscribe, () => window.location.hash, () => null);
-
 export function ClientPage() {
-  const hash = useHash();
-  const payload = hash === null ? null : decodeConfirmLink(hash);
-  return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-dvh bg-page">
-        <header className="flex items-center gap-2.5 bg-night px-4 py-3 sm:px-6">
-          <Logo size={28} />
-          <Wordmark size={18} />
-        </header>
-        {hash === null ? null : payload ? (
-          <Confirm key={hash} p={payload} />
-        ) : (
-          <main className="mx-auto max-w-[640px] px-4 py-12">
-            <h1 className="m-0 text-[24px] font-semibold tracking-[-0.01em] text-ink">This link is broken or incomplete</h1>
-            <p className="mt-2 text-[16px] leading-6 text-body">Part of it may have been cut off. Ask the person who sent it to send the full link again.</p>
-          </main>
-        )}
-      </div>
-    </MotionConfig>
-  );
+  return <LinkShell decode={decodeConfirmLink}>{(p, hash) => <Confirm key={hash} p={p} />}</LinkShell>;
 }
 
 function Confirm({ p }: { p: ConfirmPayload }) {

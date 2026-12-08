@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ChevronRight, CircleCheckBig, FileCheck2, FileQuestion, Link2, ListChecks, LockKeyhole, MessageSquareReply, Mic, Pencil, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, CircleCheckBig, FileCheck2, FileQuestion, Link2, ListChecks, LockKeyhole, MessageSquareReply, Mic, Pencil, ReceiptIndianRupee, X } from "lucide-react";
 import { openDecisions } from "@/lib/engine/review";
 import { buildReadback } from "@/lib/engine/readback";
 import type { Item, Review } from "@/lib/types";
@@ -17,9 +17,10 @@ import { SharedBox } from "../check/Transitions";
 import { CopyButton, Segmented, STATUS, kindOf, type StatusKind } from "../parts";
 import { ChangePage } from "../scope/ChangePage";
 import { LinkPage } from "../scope/LinkPage";
+import { AcceptedBadge, QuotePage } from "../scope/QuotePage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
 import { roundsText, scopeDate, scopeFor } from "../scopeView";
-import { notIncludedStore, prefsStore, scopesStore } from "../storage";
+import { dealsStore, notIncludedStore, prefsStore, scopesStore } from "../storage";
 import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, hasAnswers, lockedVerdict, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
 import { Message } from "./Message";
 import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReasonsSwitch, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
@@ -28,7 +29,7 @@ import { PageBar, StackView } from "./Stack";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** The board's own pages. A locked scope opens without a message on screen: new asks come days later. */
-type BPage = WPage | { name: "scope" } | { name: "link" } | { name: "locked"; id: string } | { name: "change"; id: string };
+type BPage = WPage | { name: "scope" } | { name: "link" } | { name: "locked"; id: string } | { name: "change"; id: string } | { name: "quote"; id: string };
 
 /** "Open this locked scope" from the header; n goes up with every click. */
 export type OpenScope = { id: string; n: number };
@@ -38,6 +39,7 @@ const TITLES: Record<BPage["name"], string> = {
   link: "Send as link",
   locked: "Locked scope",
   change: "Is this extra?",
+  quote: "Quote",
   overview: "Brief",
   line: "Point",
   all: "All points",
@@ -348,15 +350,25 @@ function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void 
 /** Once the client has said OK: what's locked, and the way to check a new ask against it. */
 function LockedStrip({ review, open }: { review: Review; open: (p: BPage) => void }) {
   const locked = scopeFor(scopesStore.use(), review);
+  const deals = dealsStore.use();
   if (!locked) return null;
+  const saved = deals[locked.id];
   return (
     <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
       <p className="m-0 flex min-w-0 items-center gap-2 text-[15px] text-body">
         <LockKeyhole className="size-4 flex-none text-ok" aria-hidden="true" />
         <span><strong className="font-semibold text-ok">Scope locked</strong> {scopeDate(locked.lockedAt)} · {roundsText(locked)}</span>
       </p>
+      <AcceptedBadge saved={saved} />
       <span className="flex-1" />
       <button type="button" onClick={() => open({ name: "locked", id: locked.id })} className="h-10 rounded-lg px-3 text-[14px] font-semibold text-ink hover:bg-soft2">Open</button>
+      <button
+        type="button"
+        onClick={() => open({ name: "quote", id: locked.id })}
+        className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line2 px-3.5 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
+      >
+        <ReceiptIndianRupee className="size-4" aria-hidden="true" /> {saved ? "Quote" : "Make a quote"}
+      </button>
       <button type="button" onClick={() => open({ name: "change", id: locked.id })} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]">
         <FileQuestion className="size-4" aria-hidden="true" /> Is this extra?
       </button>
@@ -370,7 +382,7 @@ function Details({ pages, dir, ctx, open, back, close }: {
   pages: BPage[]; dir: number; ctx: PageCtx | null; open: (p: BPage) => void; back: () => void; close: () => void;
 }) {
   const top = pages[pages.length - 1];
-  const p = ctx || top?.name === "locked" || top?.name === "change" ? top : undefined;
+  const p = ctx || top?.name === "locked" || top?.name === "change" || top?.name === "quote" ? top : undefined;
   const backRef = useRef(back);
   useEffect(() => {
     backRef.current = back;
@@ -422,8 +434,9 @@ function Details({ pages, dir, ctx, open, back, close }: {
             />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <StackView id={`${pages.length}:${JSON.stringify(p)}`} dir={dir}>
-                {p.name === "locked" ? <LockedPage id={p.id} openChange={() => open({ name: "change", id: p.id })} back={back} />
+                {p.name === "locked" ? <LockedPage id={p.id} openChange={() => open({ name: "change", id: p.id })} openQuote={() => open({ name: "quote", id: p.id })} back={back} />
                   : p.name === "change" ? <ChangePage id={p.id} />
+                  : p.name === "quote" ? <QuotePage id={p.id} />
                   : !ctx ? null
                   : p.name === "scope" ? <ScopePage review={ctx.review} openLocked={(id) => open({ name: "locked", id })} />
                   : p.name === "link" ? <LinkPage review={ctx.review} openReply={() => open({ name: "reply" })} />
