@@ -9,9 +9,9 @@ import { buildDeal, buildDealMessage, checkAcceptance, dealTotals, decodeDealLin
 import type { LockedScope } from "@/lib/types";
 import { CopyIcon, Segmented, useCopy } from "../parts";
 import { dealsStore, prefsStore, scopesStore, type SavedDeal } from "../storage";
-import { NO_TERMS, overBudget, quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
+import { overBudget, quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
-import { Downloads, TermsFields } from "./Terms";
+import { Downloads } from "./Terms";
 
 const MAX_LINES = 8;
 const ADVANCE = [{ value: "0", label: "None" }, { value: "30", label: "30%" }, { value: "50", label: "50%" }, { value: "100", label: "100%" }];
@@ -174,7 +174,6 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
           <input id={`quote-gstin-${locked.id}`} value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} maxLength={15} autoComplete="off" className={INPUT} />
         </Field>
       </div>
-      <TermsFields id={locked.id} deal={deal} terms={f.terms ?? NO_TERMS} set={(patch) => set({ terms: { ...(f.terms ?? NO_TERMS), ...patch } })} today={deal.at} />
       <ToneSwitch />
 
       <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-3 text-[15px] text-body" aria-live="polite">
