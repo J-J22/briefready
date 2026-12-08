@@ -20,7 +20,7 @@ import { LinkPage } from "../scope/LinkPage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
 import { roundsText, scopeDate, scopeFor } from "../scopeView";
 import { notIncludedStore, prefsStore, scopesStore } from "../storage";
-import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
+import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, hasAnswers, lockedVerdict, markNumbers, tally, verdict, whatsappRuns, whyParts } from "../view";
 import { Message } from "./Message";
 import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReasonsSwitch, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
@@ -156,18 +156,22 @@ function Count({ kind, n, word }: { kind: StatusKind; n: number; word: string })
 
 function Verdict({ review }: { review: Review }) {
   const t = tally(review);
+  const locked = !!scopeFor(scopesStore.use(), review);
+  const line = locked ? lockedVerdict(review) : verdict(review);
   const ready = review.risk.level === "ready";
   const badge = review.risk.level === "high" ? "High risk" : review.risk.level === "medium" ? "Almost there" : "Ready";
   const Icon = ready ? CircleCheckBig : AlertTriangle;
   return (
     <Card className="flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
-        <span className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-semibold ${ready ? "bg-ok text-white" : "bg-unb text-un"}`}>
-          <Icon className="size-4" aria-hidden="true" /> {badge}
-        </span>
+        {!locked && (
+          <span className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-semibold ${ready ? "bg-ok text-white" : "bg-unb text-un"}`}>
+            <Icon className="size-4" aria-hidden="true" /> {badge}
+          </span>
+        )}
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
-            key={verdict(review)}
+            key={line}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -175,7 +179,7 @@ function Verdict({ review }: { review: Review }) {
             className="m-0 font-display text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink"
             aria-live="polite"
           >
-            {verdict(review)}
+            {line}
           </motion.p>
         </AnimatePresence>
       </div>
@@ -447,12 +451,16 @@ function Columns({ review, nums, active, setActive, open }: {
   const missing = openDecisions(review.items).filter((i) => i.label === "missing");
   // Missing points come in priority order: the ones to ask before quoting first, the rest folded.
   const first = missing.filter((i) => i.priority === "P1").length;
+  const later = hasAnswers(review);
+  const saidHint = review.origin === "call"
+    ? later ? "On the call, or settled since" : "On the call, by either side"
+    : later ? "Quoted, or settled since" : "Quoted from the message";
   const point = (i: Item) => (
     <Point key={i.id} item={i} review={review} n={nums.get(i.id)} active={active === i.id} setActive={setActive} onOpen={() => open({ name: "line", id: i.id })} />
   );
   return (
     <>
-      <Column kind="confirmed" title="Said clearly" hint={review.origin === "call" ? "On the call, by either side" : "Quoted from the message"} items={said}>{point}</Column>
+      <Column kind="confirmed" title="Said clearly" hint={saidHint} items={said}>{point}</Column>
       <Column kind="unclear" title="Unclear" hint="Vague words to pin down" items={unclear}>{point}</Column>
       <Column
         kind="missing"
@@ -497,7 +505,7 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
     ? {
         review, ai: c.ai, nums, active, setActive, push: open, back,
         answer: c.answer, unanswer: c.unanswer, tick: c.tick,
-        sendReply: c.sendReply, replying: c.replying, lastReply: c.lastReply, sample: c.sample,
+        correct: c.correct, sendReply: c.sendReply, replying: c.replying, lastReply: c.lastReply, sample: c.sample,
       }
     : null;
 

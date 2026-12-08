@@ -11,7 +11,8 @@ import type { Choices } from "./view";
 
 type Store<T> = { get: () => T; set: (next: T | ((prev: T) => T)) => void; use: () => T };
 
-function localStore<T>(key: string, fallback: T): Store<T> {
+/** upgrade: brings data saved by an older version of the app up to date. */
+function localStore<T>(key: string, fallback: T, upgrade: (saved: T) => T = (v) => v): Store<T> {
   const listeners = new Set<() => void>();
   let cache: { raw: string | null; value: T } = { raw: null, value: fallback };
 
@@ -27,6 +28,7 @@ function localStore<T>(key: string, fallback: T): Store<T> {
     try {
       if (raw !== null) value = { ...fallback, ...JSON.parse(raw) };
       if (Array.isArray(fallback)) value = (raw !== null ? JSON.parse(raw) : fallback) as T;
+      value = upgrade(value);
     } catch {
       value = fallback;
     }
@@ -78,8 +80,13 @@ export type RecentCheck = {
 export const MAX_RECENT = 5;
 export const recentStore = localStore<RecentCheck[]>("briefready.recent.v1", []);
 
+/** Scopes locked before 8 Dec have no "Also agreed" list, which the engine now expects. */
+export function upgradeScopes(list: LockedScope[]): LockedScope[] {
+  return list.map((l) => (l.card.alsoAgreed ? l : { ...l, card: { ...l.card, alsoAgreed: [] } }));
+}
+
 /** Scopes the client said OK to, newest first (see saveScope in scopeView.ts). */
-export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", []);
+export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", [], upgradeScopes);
 
 /** Adds or updates a check, newest first, keeping the last few. */
 export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {

@@ -97,7 +97,7 @@ export function ChangePage({ id }: { id: string }) {
 
   const run = async () => {
     const text = maskPersonalInfo(ask).text.trim();
-    if (!text) return;
+    if (!text || result?.ai === "reading") return;
     pending.current?.abort();
     const mine = new AbortController();
     pending.current = mine;
@@ -132,6 +132,13 @@ export function ChangePage({ id }: { id: string }) {
           id="new-ask"
           value={ask}
           onChange={(e) => edit(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter checks; Shift+Enter adds a line (as in the hero box).
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void run();
+            }
+          }}
           rows={3}
           maxLength={MAX_CHARS}
           placeholder="e.g. can you also add a blog and online booking?"

@@ -22,27 +22,33 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 const Tbc = () => <span className="rounded-md border border-dashed border-miss px-1.5 py-0.5 text-[13px] text-body">To be confirmed</span>;
 
+/** Agreed lines, each with the client's words or "set by you". */
+function Claims({ list }: { list: ScopeCard["deliverables"] }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      {list.map((d, i) => (
+        <li key={i}>
+          {d.claim}
+          {d.by === "user" ? (
+            <span className="ml-1.5 text-[13px] text-you">set by you</span>
+          ) : d.quote ? (
+            <span className="block font-serif text-[15px] italic leading-[21px] text-body">“{d.quote.text}”</span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function CardView({ card }: { card: ScopeCard }) {
   return (
     <div className="overflow-hidden rounded-xl border border-line2 bg-white">
       <h4 className="m-0 px-4 py-3 text-[18px] font-semibold leading-6 tracking-[-0.01em] text-ink">{card.project}</h4>
       <dl className="m-0">
         <Row label="Deliverables">
-          {card.deliverables.length ? (
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-              {card.deliverables.map((d, i) => (
-                <li key={i}>
-                  {d.claim}
-                  {d.by === "user" ? (
-                    <span className="ml-1.5 text-[13px] text-you">set by you</span>
-                  ) : d.quote ? (
-                    <span className="block font-serif text-[15px] italic leading-[21px] text-body">“{d.quote.text}”</span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : <Tbc />}
+          {card.deliverables.length ? <Claims list={card.deliverables} /> : <Tbc />}
         </Row>
+        {card.alsoAgreed.length > 0 && <Row label="Also agreed"><Claims list={card.alsoAgreed} /></Row>}
         <Row label="Not included">{card.notIncluded.join(", ")}</Row>
         <Row label="Revisions">{card.revisions ?? <Tbc />}</Row>
         <Row label="Final approval">{card.approver ?? <Tbc />}</Row>
@@ -92,10 +98,17 @@ export function ScopePage({ review, openLocked }: { review: Review; openLocked: 
           <LockKeyhole className="size-4 text-ok" aria-hidden="true" /> Locked on {scopeDate(locked.lockedAt)}. Open it
         </button>
       ) : (
-        <button type="button" onClick={lock} className={OUTLINE}>
-          {locked ? <RefreshCw className="size-4" aria-hidden="true" /> : <LockKeyhole className="size-4" aria-hidden="true" />}
-          {locked ? "Client said OK: replace the locked scope" : "Client said OK: lock scope"}
-        </button>
+        <div className="flex flex-col gap-2">
+          {card.open.length > 0 && (
+            <p className="m-0 text-[14px] leading-5 text-un">
+              {card.open.length} point{card.open.length === 1 ? "" : "s"} still to confirm. You can lock now; {card.open.length === 1 ? "it stays" : "they stay"} marked “to be confirmed”.
+            </p>
+          )}
+          <button type="button" onClick={lock} className={OUTLINE}>
+            {locked ? <RefreshCw className="size-4" aria-hidden="true" /> : <LockKeyhole className="size-4" aria-hidden="true" />}
+            {locked ? "Client said OK: replace the locked scope" : "Client said OK: lock scope"}
+          </button>
+        </div>
       )}
     </div>
   );

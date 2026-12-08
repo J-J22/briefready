@@ -21,7 +21,7 @@ import {
 import type { AiState, ReplyResult } from "../check/CheckProvider";
 import { CopyButton, CopyIcon, Num, Provenance, Segmented, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
-import { briefGroups, briefLine, riskView, slotCells, tally, whatsappRuns, whyParts, type BriefLine } from "../view";
+import { briefGroups, briefLine, claimText, correctionsIn, riskView, slotCells, tally, whatsappRuns, whyParts, type BriefLine } from "../view";
 import { around } from "./Message";
 
 export type WPage =
@@ -332,6 +332,7 @@ type Ctx = {
   answer: (slot: SlotId, value: string, name: string) => void;
   unanswer: (slot: SlotId) => void;
   tick: (slot: SlotId, on: boolean) => void;
+  correct: (slot: SlotId, text: string, label: string) => void;
   sendReply: (t: string) => Promise<void>;
   replying: boolean;
   lastReply: ReplyResult | null;
@@ -944,6 +945,8 @@ export function ReplyPage({ c }: { c: Ctx }) {
   const fromReply = c.review.items.filter((i) => i.quote?.source === "reply");
   const closed = c.lastReply?.closed ?? [];
   const vague = c.lastReply?.vague ?? [];
+  const changes = c.lastReply ? correctionsIn(c.review, c.lastReply.text) : [];
+  const changed = c.review.log.some((l) => l.question.endsWith("(changed)") && !!l.answer && !!c.lastReply?.text.includes(l.answer));
 
   return (
     <div className="flex flex-col gap-3 px-[18px] pb-5 pt-4">
@@ -996,6 +999,8 @@ export function ReplyPage({ c }: { c: Ctx }) {
           >
             {closed.length
               ? <><strong className="font-semibold">{closed.length} gap{closed.length > 1 ? "s" : ""} closed:</strong> {closed.join(", ")}</>
+              : changed ? "The change is in the brief."
+              : changes.length && !c.lastReply.note ? null
               : c.lastReply.link
                 ? "The client’s answers are in, but they settle no open point."
                 : "Nothing in that reply settles an open point yet. Ask the questions again, or answer them yourself."}
@@ -1006,8 +1011,30 @@ export function ReplyPage({ c }: { c: Ctx }) {
             )}
             {c.lastReply.note && (
               <p className="m-0 mt-1.5 text-ink">
-                <strong className="font-semibold">The client wants to correct something:</strong> “{c.lastReply.note}” Update the brief if you agree.
+                <strong className="font-semibold">The client wants to correct something:</strong> “{c.lastReply.note}”{changes.length > 0 && " Apply it if you agree."}
               </p>
+            )}
+            {changes.length > 0 && !c.lastReply.note && (
+              <p className={`m-0 text-ink ${closed.length || changed ? "mt-1.5" : ""}`}><strong className="font-semibold">This reply changes a settled point.</strong> Apply it if you agree.</p>
+            )}
+            {changes.length > 0 && (
+              <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0" aria-label="Changes the client asked for">
+                {changes.map((x) => (
+                  <li key={x.slot} className="flex items-center gap-3 rounded-[10px] border border-line2 bg-white py-2 pl-3 pr-2">
+                    <span className="min-w-0 flex-1 break-words text-[14.5px] leading-[21px] text-ink">
+                      <strong className="font-semibold">{x.name}:</strong> <s className="text-body">{claimText(x.from, x.name)}</s> → {claimText(x.to, x.name)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Apply: ${x.name} ${claimText(x.to, x.name)}`}
+                      onClick={() => c.correct(x.slot, c.lastReply!.text, `${x.name}: ${claimText(x.to, x.name)}`)}
+                      className="h-10 flex-none rounded-lg bg-ink px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]"
+                    >
+                      Apply
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </motion.div>
         )}

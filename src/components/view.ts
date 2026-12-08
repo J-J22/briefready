@@ -3,7 +3,7 @@
 
 import type { By, Item, Label, Review, SlotId } from "@/lib/types";
 import { PLAIN_PRIORITY } from "@/lib/engine/slots";
-import { applyAnswer, openDecisions } from "@/lib/engine/review";
+import { applyAnswer, applyCorrection, findCorrections, openDecisions, type Correction } from "@/lib/engine/review";
 import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
 
 /** Same limit as MAX_CHARS in src/lib/api/handleReview.ts (a test keeps them equal). Kept here so
@@ -90,7 +90,7 @@ export function briefLine(review: Review, item: Item): BriefLine {
 
 /** The claim without a label the line already shows: "Budget: 20k tak" under "Budget" → "20k tak";
  *  "Deliverable: a website" → "a website". */
-function claimText(claim: string, name?: string): string {
+export function claimText(claim: string, name?: string): string {
   const prefix = (p: string) => claim.toLowerCase().startsWith(`${p.toLowerCase()}:`);
   const label = ["Deliverable", name].find((p) => p && prefix(p));
   return label ? claim.slice(label.length + 1).trim() : claim;
@@ -197,6 +197,7 @@ export const SAMPLE_ORDER = [1, 0, 2];
 export type Choices = {
   answers: { slot: SlotId; value: string }[]; // in the order given (last = first to undo)
   ticks: Partial<Record<SlotId, boolean>>; // questions the user ticked or unticked
+  corrections?: { slot: SlotId; text: string }[]; // settled points changed by the client, accepted by the user (masked text)
 };
 
 export const NO_CHOICES: Choices = { answers: [], ticks: {} };
@@ -208,6 +209,10 @@ export function applyChoices(base: Review, choices: Choices): Review {
   for (const a of choices.answers) {
     const open = openDecisions(review.items).find((i) => i.slot === a.slot);
     if (open) review = applyAnswer(review, open.id, a.value);
+  }
+  for (const c of choices.corrections ?? []) {
+    const hit = findCorrections(review, c.text).find((x) => x.slot === c.slot);
+    if (hit) review = applyCorrection(review, c.text, hit);
   }
   const questions = review.questions.map((q) => ({ ...q, included: choices.ticks[q.slot] ?? q.included }));
   return { ...review, questions };
@@ -241,11 +246,32 @@ export function tally(review: Review): { said: number; unclear: number; missing:
   };
 }
 
+/** Settled points the client's message changes ("the budget is 25k, not 20k"). Points that this same
+ *  message settled are left out: those are answers, not corrections. */
+export function correctionsIn(review: Review, text: string): Correction[] {
+  const at = review.replies.indexOf(text.trim());
+  return findCorrections(review, text).filter((c) => {
+    const q = review.items.find((i) => i.id === c.itemId)?.quote;
+    return !(q?.source === "reply" && q.reply === at);
+  });
+}
+
 /** The headline of the full window: what to do next, in one plain sentence. */
 export function verdict(review: Review): string {
   const { level, p1Open } = review.risk;
+  if (level === "high" && hasAnswers(review)) return `${p1Open} left to ask before you quote`;
   if (level === "high") return `Ask ${p1Open} thing${p1Open === 1 ? "" : "s"} before you quote`;
   const p2 = openDecisions(review.items).filter((i) => i.priority === "P2").length;
   if (level === "medium") return `Safe to quote. Ask ${p2} thing${p2 === 1 ? "" : "s"} before you start`;
   return "Ready to quote. Every key decision is settled";
+}
+
+/** Whether anything was settled after the first message: by the freelancer, or by a client reply. */
+export const hasAnswers = (review: Review): boolean =>
+  review.items.some((i) => i.label === "confirmed" && (i.by === "user" || i.quote?.source === "reply"));
+
+/** The headline once the scope is locked: no risk talk, only what is still open. */
+export function lockedVerdict(review: Review): string {
+  const n = openDecisions(review.items).length;
+  return n ? `${n} point${n === 1 ? "" : "s"} still to confirm` : "Every point is settled";
 }

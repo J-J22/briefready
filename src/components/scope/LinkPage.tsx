@@ -5,7 +5,7 @@
 
 import { Eye, Link2 } from "lucide-react";
 import type { Review } from "@/lib/types";
-import { buildConfirmPayload, clientNotIncluded, encodeConfirmLink } from "@/lib/engine/link";
+import { buildConfirmPayload, encodeConfirmLink } from "@/lib/engine/link";
 import { CopyIcon, useCopy } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
 import { linkMessage } from "../scopeView";
@@ -16,9 +16,9 @@ export function LinkPage({ review, openReply }: { review: Review; openReply: () 
   const custom = notIncludedStore.use()[review.projectType];
   const { copied, copy } = useCopy();
   const opts = { tone: prefs.tone, style: prefs.style, from: prefs.from };
-  const payload = buildConfirmPayload(review, opts);
-  const n = payload.q.length;
-  const url = encodeConfirmLink(review, { ...opts, base: `${window.location.origin}/c` });
+  const own = custom ? { ...review, notIncluded: custom } : review;
+  const n = buildConfirmPayload(own, opts).q.length;
+  const url = encodeConfirmLink(own, { ...opts, base: `${window.location.origin}/c` });
   const text = linkMessage(url, n, prefs.tone);
   return (
     <div className="flex flex-col gap-4 px-[18px] pb-5 pt-4">
@@ -47,11 +47,6 @@ export function LinkPage({ review, openReply }: { review: Review; openReply: () 
           <Eye className="size-4" aria-hidden="true" /> See client page
         </a>
       </div>
-      {custom && (
-        <p className="m-0 rounded-xl bg-unb px-3.5 py-3 text-[14px] leading-5 text-un">
-          The client page shows the standard “Not included” list ({clientNotIncluded(payload)}), not your own version.
-        </p>
-      )}
       <p className="m-0 text-[14px] leading-5 text-body">
         Their reply ends with a short code.{" "}
         <button type="button" onClick={openReply} className="font-semibold text-ink underline underline-offset-2">Paste the whole reply here</button>{" "}

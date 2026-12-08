@@ -55,7 +55,7 @@ function Body({ onExpand }: { onExpand?: () => void }) {
   const ctx: PageCtx = {
     review, ai: c.ai, nums, active, setActive,
     push: nav.push, back: nav.back,
-    answer: c.answer, unanswer: c.unanswer, tick: c.tick,
+    answer: c.answer, unanswer: c.unanswer, tick: c.tick, correct: c.correct,
     sendReply: c.sendReply, replying: c.replying, lastReply: c.lastReply, sample: c.sample,
   };
 

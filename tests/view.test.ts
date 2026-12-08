@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, markNumbers, riskView, segments, slotCells, tally, verdict, whatsappRuns, whyParts } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, tally, verdict, whatsappRuns, whyParts } from "@/components/view";
 import { saveRecent } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
@@ -261,5 +261,44 @@ describe("whatsappRuns italics (why-I'm-asking reasons)", () => {
 
   it("leaves underscores inside words alone", () => {
     expect(whatsappRuns("file_name_v2.png").every((r) => !r.italic)).toBe(true);
+  });
+});
+
+describe("corrections the client asks for", () => {
+  const base = buildReview({ request: "website chahiye, budget 20k, by 20 January" });
+  const budget = (r: typeof base) => r.items.find((i) => i.slot === "budget")!;
+  const note = "the budget is 25k, not 20k";
+
+  it("offers the change, applies it with the client's words, and drops it on undo", () => {
+    expect(correctionsIn(base, note).map((c) => c.slot)).toEqual(["budget"]);
+    const done = applyChoices(base, { ...NO_CHOICES, corrections: [{ slot: "budget", text: note }] });
+    expect(budget(done).quote).toMatchObject({ source: "reply" });
+    expect(budget(done).quote!.text).toContain("25k");
+    expect(correctionsIn(done, note)).toEqual([]);
+    expect(budget(applyChoices(base, NO_CHOICES)).quote!.text).toContain("20k");
+  });
+
+  it("can change a point the freelancer had filled in", () => {
+    const open = buildReview({ request: "website chahiye" });
+    const r = applyChoices(open, { ...NO_CHOICES, answers: [{ slot: "budget", value: "20k" }], corrections: [{ slot: "budget", text: note }] });
+    expect(budget(r).quote!.text).toContain("25k");
+  });
+
+  it("an answer that settles a point isn't also shown as a correction (all example replies)", () => {
+    for (const s of SAVED_SAMPLES) {
+      if (!s.replyItems) continue;
+      const r = applyReply(buildReview({ request: s.request, aiItems: s.items }), s.replyItems.reply, s.replyItems.items);
+      expect(correctionsIn(r, r.replies.at(-1)!)).toEqual([]);
+    }
+  });
+});
+
+describe("headlines after answers and after locking", () => {
+  it("counts down once something was answered, and drops the risk wording when locked", () => {
+    const r = buildReview({ request: "website chahiye" });
+    expect(verdict(r)).toMatch(/^Ask \d+ things before you quote$/);
+    const next = applyAnswer(r, r.items.find((i) => i.slot === "revisions")!.id, "2 rounds");
+    expect(verdict(next)).toBe(`${next.risk.p1Open} left to ask before you quote`);
+    expect(lockedVerdict(next)).toMatch(/^\d+ points still to confirm$/);
   });
 });

@@ -1,11 +1,21 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+const PHONE = "(max-width: 639px)"
+const onPhoneChange = (cb: () => void) => {
+  const m = window.matchMedia(PHONE)
+  m.addEventListener("change", cb)
+  return () => m.removeEventListener("change", cb)
+}
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+  // On phones the buttons sit at the bottom, so messages come in under the header instead.
+  const phone = useSyncExternalStore(onPhoneChange, () => window.matchMedia(PHONE).matches, () => false)
 
   return (
     <Sonner
@@ -41,7 +51,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast: "cn-toast",
         },
       }}
+      mobileOffset={{ top: 124 }}
       {...props}
+      position={phone ? "top-center" : props.position}
     />
   )
 }

@@ -116,6 +116,9 @@ export function Hero() {
   useEffect(() => {
     reduceRef.current = reduce;
   }, [reduce]);
+  // On a phone the paste box is the page: don't hold it back for the headline. (Only timing, so
+  // the server's HTML is the same.)
+  const early = typeof window !== "undefined" && window.innerWidth < 640;
   const s = useHeroScroll(reduceRef);
   const slide = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: slide, offset: ["start end", "start 0.3"] });
@@ -168,7 +171,7 @@ export function Hero() {
               className="mx-auto mt-6 max-w-[560px] text-center text-[18px] leading-7 text-haze md:text-[21px] md:leading-8"
               initial={intro && { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 1.1, ease: EASE }}
+              transition={{ duration: 0.7, delay: early ? 0.1 : 1.1, ease: EASE }}
             >
               Paste a client’s message. See what they said, what’s missing, and what to ask before you quote.
             </motion.p>
@@ -176,7 +179,7 @@ export function Hero() {
               className="mx-auto mt-8 max-w-[640px]"
               initial={intro && { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 1.3, ease: EASE }}
+              transition={{ duration: early ? 0.5 : 0.7, delay: early ? 0.15 : 1.3, ease: EASE }}
             >
               <PasteBox id="hero-msg" value={draft} setValue={setDraft} />
               <ul className="m-0 mt-5 flex list-none flex-wrap gap-x-7 gap-y-2 p-0">

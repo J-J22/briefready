@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import type { ProjectType, Review, SlotId } from "@/lib/types";
 import { applyReply, buildReview } from "@/lib/engine/review";
 import { applyClientAnswers } from "@/lib/engine/link";
+import { slotFor } from "@/lib/engine/projectTypes";
 import { MAX_CALL_CHARS } from "@/lib/api/handleTranscribe";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { maskPersonalInfo, maskSummary } from "@/lib/privacy/mask";
@@ -41,14 +42,19 @@ type Action =
   | { type: "answer"; slot: SlotId; value: string }
   | { type: "unanswer"; slot: SlotId }
   | { type: "tick"; slot: SlotId; on: boolean }
+  | { type: "correct"; slot: SlotId; text: string }
+  | { type: "uncorrect"; slot: SlotId }
   | { type: "projectType"; projectType: ProjectType }
   | { type: "reply"; reply: string };
+
+/** Replies go, and so do the corrections that came from them. */
+const NO_REPLIES = (s: State) => ({ replies: [], choices: { ...s.choices, corrections: undefined } });
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "text":
       return s.text.trim()
-        ? { ...s, text: a.text, sample: null, replies: [] }
+        ? { ...s, text: a.text, sample: null, ...NO_REPLIES(s) }
         : { text: a.text, checkId: a.newId, sample: null, choices: NO_CHOICES, replies: [] };
     case "load":
       return { text: a.text, checkId: a.id, sample: a.sample, projectType: a.projectType, choices: a.choices ?? NO_CHOICES, replies: a.replies ?? [], origin: a.origin };
@@ -58,8 +64,12 @@ function reducer(s: State, a: Action): State {
       return { ...s, choices: { ...s.choices, answers: s.choices.answers.filter((x) => x.slot !== a.slot) } };
     case "tick":
       return { ...s, choices: { ...s.choices, ticks: { ...s.choices.ticks, [a.slot]: a.on } } };
+    case "correct":
+      return { ...s, choices: { ...s.choices, corrections: [...(s.choices.corrections ?? []).filter((x) => x.slot !== a.slot), { slot: a.slot, text: a.text }] } };
+    case "uncorrect":
+      return { ...s, choices: { ...s.choices, corrections: s.choices.corrections?.filter((x) => x.slot !== a.slot) } };
     case "projectType":
-      return { ...s, projectType: a.projectType, replies: [] };
+      return { ...s, projectType: a.projectType, ...NO_REPLIES(s) };
     case "reply":
       return { ...s, replies: [...s.replies, a.reply] };
   }
@@ -87,8 +97,9 @@ async function post(body: unknown, signal?: AbortSignal): Promise<ApiOk | null> 
   }
 }
 
-/** What the last pasted reply did. note/vague only come from the client link. */
-export type ReplyResult = { closed: string[]; link?: boolean; note?: string; vague?: ClientReply["vague"] };
+/** What the last pasted reply did. note/vague only come from the client link; text is where to look
+ *  for corrections (the note, or the whole reply). */
+export type ReplyResult = { closed: string[]; text: string; link?: boolean; note?: string; vague?: ClientReply["vague"] };
 
 export type Check = {
   text: string;
@@ -108,6 +119,8 @@ export type Check = {
   loadAudio: (text: string, kind: "call" | "note") => void;
   answer: (slot: SlotId, value: string, name: string) => void;
   unanswer: (slot: SlotId) => void;
+  /** The freelancer agrees with a change the client asked for in `text`. */
+  correct: (slot: SlotId, text: string, label: string) => void;
   tick: (slot: SlotId, on: boolean) => void;
   setType: (t: ProjectType) => void;
   openRecent: (c: RecentCheck) => void;
@@ -232,15 +245,28 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     });
   }, []);
 
+  const correct = useCallback((slot: SlotId, text: string, label: string) => {
+    dispatch({ type: "correct", slot, text });
+    toast(label, {
+      description: "Changed in the brief, quoting the client.",
+      action: { label: "Undo", onClick: () => dispatch({ type: "uncorrect", slot }) },
+    });
+  }, []);
+
   const sendReply = useCallback(async (raw: string) => {
     if (!withReplies || !base) return;
     // From the client link: the code has the exact answers, so there is nothing to ask the AI.
     const fromLink = readClientReply(withReplies, raw);
     const applied = fromLink && applyClientAnswers(withReplies, fromLink.reply);
     if (fromLink && applied) {
+      // The engine can find an answer too vague as well, even one tapped from a chip.
+      const vague = [...fromLink.vague, ...applied.vague.map((slot) => {
+        const item = applied.review.items.find((i) => i.slot === slot);
+        return { name: slotFor(applied.review.projectType, slot).name, answer: item?.quote?.text ?? "" };
+      })];
       setReplied({ base, count: s.replies.length + 1, review: applied.review });
       dispatch({ type: "reply", reply: fromLink.reply });
-      setReplyNote({ key, closed: applied.review.log.slice(withReplies.log.length).map((l) => l.question), link: true, note: applied.note, vague: fromLink.vague });
+      setReplyNote({ key, closed: applied.review.log.slice(withReplies.log.length).map((l) => l.question), text: applied.note ?? "", link: true, note: applied.note, vague });
       return;
     }
     const reply = maskPersonalInfo(raw).text.trim();
@@ -251,7 +277,7 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     const closed = next.log.slice(withReplies.log.length).map((l) => l.question);
     setReplied({ base, count: s.replies.length + 1, review: next });
     dispatch({ type: "reply", reply });
-    setReplyNote({ key, closed });
+    setReplyNote({ key, closed, text: next.replies.at(-1) ?? reply });
     setReplying(false);
   }, [withReplies, base, s.replies.length, key]);
 
@@ -271,6 +297,7 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     clear: () => dispatch({ type: "load", text: "", id: "", sample: null }),
     loadAudio: (t, kind) => dispatch({ type: "load", text: t, id: newId(), sample: null, origin: kind === "call" ? "call" : undefined }),
     answer,
+    correct,
     unanswer: (slot) => dispatch({ type: "unanswer", slot }),
     tick: (slot, on) => dispatch({ type: "tick", slot, on }),
     setType: (t) => dispatch({ type: "projectType", projectType: t }),

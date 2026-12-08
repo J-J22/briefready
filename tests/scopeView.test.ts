@@ -6,6 +6,7 @@ import { applyAnswer, buildReview } from "@/lib/engine/review";
 import { countRevision, lockScope } from "@/lib/engine/scope";
 import { SLOTS } from "@/lib/engine/slots";
 import { daysNumber, linkMessage, neutralOption, priceText, readClientReply, roundsText, saveScope, scopeChanged, scopeFor } from "@/components/scopeView";
+import { upgradeScopes } from "@/components/storage";
 
 const review = buildReview({ request: "website chahiye, budget 20k" });
 const payload = { ...buildConfirmPayload(review), q: ["deadline", "content", "approver"] as ("deadline" | "content" | "approver")[] };
@@ -98,5 +99,16 @@ describe("price and days", () => {
     expect(priceText(" ")).toBeUndefined();
     expect(daysNumber("3")).toBe(3);
     expect(daysNumber("0")).toBeUndefined();
+  });
+});
+
+describe("scopes saved before 'Also agreed' existed", () => {
+  it("still open: the missing list is filled in", () => {
+    const now = lockScope(review);
+    const old = { ...now, card: { ...now.card, alsoAgreed: undefined } } as unknown as typeof now;
+    expect(() => scopeChanged(old, review)).toThrow();
+    const [fixed] = upgradeScopes([old]);
+    expect(fixed.card.alsoAgreed).toEqual([]);
+    expect(scopeChanged(fixed, review)).toBe(false);
   });
 });

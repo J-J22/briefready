@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileAudio, Loader2, Mic, Square, X } from "lucide-react";
 import { MAX_AUDIO_BYTES, MAX_CALL_CHARS } from "@/lib/api/handleTranscribe";
+import { SAVED_CALL_SAMPLE } from "@/lib/ai/samples";
 import { Segmented } from "../parts";
 import { MAX_CHARS } from "../view";
 import { OUTLINE } from "../scope/bits";
@@ -76,9 +77,11 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
       const res = await fetch("/api/transcribe", { method: "POST", body: form, signal: ctl.signal });
       const json = (await res.json()) as { ok: true; text: string } | { ok: false; error: string };
       if (ctl.signal.aborted) return;
-      // WhatsApp voice notes are .opus or .ogg; anything else is more likely a call. It can be switched.
-      const kind: Kind = /\.(opus|ogg|oga)$/i.test(f.name) ? "note" : "call";
-      setStep(json.ok ? { name: "edit", text: json.text.trim(), kind } : { name: "pick", error: json.error });
+      if (!json.ok) return setStep({ name: "pick", error: json.error });
+      // One person talking is the safe guess: only a call may say "what we agreed". It can be
+      // switched; text too long for a voice note starts as a call.
+      const text = json.text.trim();
+      setStep({ name: "edit", text, kind: text.length > MAX_CHARS ? "call" : "note" });
     } catch {
       if (!ctl.signal.aborted) setStep({ name: "pick", error: "Couldn’t turn this audio into text. Try again, or paste the message as text." });
     }
@@ -169,6 +172,13 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
               <Mic className="size-4" aria-hidden="true" /> Record
             </button>
             <span className="text-[14px] text-body">Up to 4 MB, about 5 minutes.</span>
+            <button
+              type="button"
+              onClick={() => setStep({ name: "edit", text: SAVED_CALL_SAMPLE.request, kind: "call" })}
+              className="h-11 px-1 text-[14px] font-semibold text-ink underline underline-offset-2"
+            >
+              Or try a sample call
+            </button>
           </div>
           {step.error && <p role="alert" className="m-0 text-[14px] font-medium leading-5 text-un">{step.error}</p>}
           <p className="m-0 text-[13.5px] leading-5 text-body">
