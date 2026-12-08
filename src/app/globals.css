@@ -342,3 +342,15 @@
   ::view-transition-new(.msg-box),
   ::view-transition-new(.page-in) { animation: vt-fade 140ms ease-out both; }
 }
+
+/* Save as PDF (/d): plain paper, no dark page behind it. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+}

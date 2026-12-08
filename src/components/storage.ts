@@ -7,6 +7,8 @@
 
 import { useSyncExternalStore } from "react";
 import type { LockedScope, ProjectType, QuestionStyle, Tone } from "@/lib/types";
+import type { Deal } from "@/lib/engine/deal";
+import type { QuoteForm } from "./scopeView";
 import type { Choices } from "./view";
 
 type Store<T> = { get: () => T; set: (next: T | ((prev: T) => T)) => void; use: () => T };
@@ -87,6 +89,11 @@ export function upgradeScopes(list: LockedScope[]): LockedScope[] {
 
 /** Scopes the client said OK to, newest first (see saveScope in scopeView.ts). */
 export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", [], upgradeScopes);
+
+/** The quote made from a locked scope, by scope id. `deal` is exactly what was sent (an acceptance
+ *  must match it); `form` is what the freelancer typed, for editing. */
+export type SavedDeal = { deal: Deal; form: QuoteForm; accepted?: { name: string; at: string } };
+export const dealsStore = localStore<Record<string, SavedDeal>>("briefready.deals.v1", {});
 
 /** Adds or updates a check, newest first, keeping the last few. */
 export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {
