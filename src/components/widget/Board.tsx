@@ -1,29 +1,27 @@
 "use client";
 
-// The full window's first view, readable in one look: the client's message with its highlights,
-// one plain verdict, three short columns (said clearly / unclear / not mentioned) and the reply
-// ready to send. Tapping any point slides its details in from the right; nothing else is shown
-// until it's asked for.
+// /check in one look: the client's words on the left, the reply to send on the right, and the step
+// this job is at on top. Every fact in the reply lights up the words it came from; questions are
+// answered or skipped right in the reply. Details slide in from the right when asked for.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ChevronRight, CircleCheckBig, FileCheck2, FileQuestion, Link2, ListChecks, LockKeyhole, MessageSquareReply, Mic, Pencil, ReceiptIndianRupee, X } from "lucide-react";
-import { openDecisions } from "@/lib/engine/review";
-import { buildReadback } from "@/lib/engine/readback";
-import type { Item, Review } from "@/lib/types";
+import { AlertTriangle, ChevronRight, CircleCheckBig, FileQuestion, LockKeyhole, Mic, Pencil, X } from "lucide-react";
+import type { Review } from "@/lib/types";
 import { useCheck } from "../check/CheckProvider";
 import { AudioInput } from "../check/AudioInput";
 import { SharedBox } from "../check/Transitions";
-import { CopyButton, EmailButton, Segmented, ShareButton, STATUS, kindOf, type StatusKind } from "../parts";
+import { Segmented, STATUS, type StatusKind } from "../parts";
 import { ChangePage } from "../scope/ChangePage";
 import { LinkPage } from "../scope/LinkPage";
 import { AcceptedBadge, QuotePage } from "../scope/QuotePage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
 import { roundsText, scopeDate, scopeFor } from "../scopeView";
-import { dealsStore, notIncludedStore, prefsStore, scopesStore } from "../storage";
-import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, hasAnswers, lockedVerdict, markNumbers, replySummary, tally, verdict, whyParts } from "../view";
+import { dealsStore, scopesStore } from "../storage";
+import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, hasAnswers, lockedVerdict, markNumbers, nextStep, tally, verdict, whyParts, type Step } from "../view";
 import { Message } from "./Message";
-import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
+import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyLog, ReplyPage, TypeMenu, type PageCtx, type WPage } from "./pages";
+import { ReplyPane, Steps } from "./ReplyPane";
 import { PageBar, StackView } from "./Stack";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -73,7 +71,6 @@ function MessageCard({ audio, review, nums, active, setActive, open }: {
           <h3 className="m-0 text-[16px] font-semibold text-ink">{call ? "Call transcript" : "Client’s message"}</h3>
           <AiPill ai={c.ai} />
           <span className="flex-1" />
-          <Segmented label="Example messages" size="sm" value={value} options={examples} onChange={(v) => v !== "yours" && c.pickSample(Number(v))} />
           {audio && !listening && (
             <button
               type="button"
@@ -84,13 +81,27 @@ function MessageCard({ audio, review, nums, active, setActive, open }: {
             </button>
           )}
           {review && <TypeMenu review={review} onType={c.setType} />}
+        </div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Segmented
+            label="Example messages"
+            size="sm"
+            value={value}
+            options={examples}
+            onChange={(v) => {
+              if (v === "yours") return;
+              c.pickSample(Number(v));
+              setEditing(false);
+            }}
+          />
           {review && !editing && (
             <button
               type="button"
               onClick={() => setEditing(true)}
+              aria-label="Edit message"
               className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line2 px-3 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
             >
-              <Pencil className="size-4" aria-hidden="true" /> Edit message
+              <Pencil className="size-4" aria-hidden="true" /> Edit
             </button>
           )}
         </div>
@@ -112,7 +123,8 @@ function MessageCard({ audio, review, nums, active, setActive, open }: {
               autoFocus={!!review}
               value={c.text}
               onChange={(e) => c.setText(e.target.value)}
-              rows={3}
+              onPaste={() => !c.text.trim() && setEditing(false)} // pasted into an empty box: straight to the highlights
+              rows={6}
               placeholder="Paste or type the client’s message… it checks as you type."
               className="block w-full resize-y rounded-xl bg-white px-3.5 py-3 font-serif text-[19px] leading-[30px] text-ink outline-none placeholder:text-mute"
             />
@@ -122,7 +134,7 @@ function MessageCard({ audio, review, nums, active, setActive, open }: {
                 <span className={`font-mono ${c.tooLong ? "text-un" : "text-mute"}`}>{c.text.length.toLocaleString("en-IN")} / {c.maxChars.toLocaleString("en-IN")}</span>
                 {review && (
                   <button type="button" onClick={() => setEditing(false)} className="h-8 rounded-lg bg-ink px-3 text-[13.5px] font-semibold text-white">
-                    Done
+                    Show highlights
                   </button>
                 )}
               </span>
@@ -135,10 +147,11 @@ function MessageCard({ audio, review, nums, active, setActive, open }: {
             active={active}
             onActive={setActive}
             onPick={(id) => open({ name: "line", id })}
-            className={call ? "max-h-[220px] overflow-y-auto text-[17px] leading-[29px]" : "text-[18px] leading-[30px] sm:text-[21px] sm:leading-[34px]"}
+            className={call ? "max-h-[220px] overflow-y-auto text-[17px] leading-[29px]" : "text-[19px] leading-[33px] sm:text-[22px] sm:leading-[38px]"}
           />
         )}
         {c.maskNote && <p className="m-0 mt-2 text-[13.5px] text-body">{c.maskNote} on your device before the check.</p>}
+        {review && <Legend review={review} open={open} />}
       </Card>
     </SharedBox>
   );
@@ -146,18 +159,45 @@ function MessageCard({ audio, review, nums, active, setActive, open }: {
 
 // ---------------------------------------------------------------- the verdict
 
-function Count({ kind, n, word }: { kind: StatusKind; n: number; word: string }) {
-  const s = STATUS[kind];
+/** What the colours mean, and why the vague words don't count yet. */
+function Legend({ review, open }: { review: Review; open: (p: WPage) => void }) {
+  const t = tally(review);
+  const vague = review.items.filter((i) => i.label === "unclear");
   return (
-    <span className="inline-flex items-center gap-2 text-[15px] text-body">
-      <span className={`inline-grid size-7 place-items-center rounded-lg border ${s.chip}`}><s.Icon className="size-4" /></span>
-      <strong className="font-semibold tabular-nums text-ink">{n}</strong> {word}
-    </span>
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="m-0 flex flex-wrap gap-x-5 gap-y-1 text-[14px] leading-6 text-body">
+        {([["confirmed", t.said, hasAnswers(review) ? "settled" : "said clearly"], ["unclear", t.unclear, "vague"], ["missing", t.missing, "not mentioned"]] as [StatusKind, number, string][]).map(([kind, n, word]) => {
+          const st = STATUS[kind];
+          return (
+            <span key={kind} className="inline-flex items-center gap-1.5">
+              <span className={`inline-grid size-[22px] place-items-center rounded-md border ${st.chip}`}><st.Icon className="size-3.5" /></span>
+              <strong className="font-semibold tabular-nums text-ink">{n}</strong> {word}
+            </span>
+          );
+        })}
+      </p>
+      {vague.length > 0 && (
+        <ul className="m-0 mt-2 flex list-none flex-col p-0">
+          {vague.map((i) => {
+            const w = whyParts(i.why);
+            return (
+              <li key={i.id}>
+                <button type="button" onClick={() => open({ name: "line", id: i.id })} className="group -mx-2 flex w-[calc(100%+16px)] items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[14.5px] leading-[22px] text-body hover:bg-soft">
+                  <span className="min-w-0 flex-1">
+                    <span className="hx hx-u font-serif text-[16px] italic text-ink">“{w?.word || i.quote?.text || i.claim}”</span> {w?.reason ?? "needs a clearer answer"}
+                  </span>
+                  <ChevronRight className="size-4 flex-none text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
-function Verdict({ review }: { review: Review }) {
-  const t = tally(review);
+function Verdict({ review, steps }: { review: Review; steps: ReactNode }) {
   const locked = !!scopeFor(scopesStore.use(), review);
   const line = locked ? lockedVerdict(review) : verdict(review);
   const ready = review.risk.level === "ready";
@@ -185,161 +225,7 @@ function Verdict({ review }: { review: Review }) {
           </motion.p>
         </AnimatePresence>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:ml-auto">
-        <Count kind="confirmed" n={t.said} word="said clearly" />
-        <Count kind="unclear" n={t.unclear} word="unclear" />
-        <Count kind="missing" n={t.missing} word="not mentioned" />
-      </div>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- the three columns
-
-function Point({ item, review, n, active, setActive, onOpen }: {
-  item: Item; review: Review; n?: number; active: boolean; setActive: (id: string | null) => void; onOpen: () => void;
-}) {
-  const l = briefLine(review, item);
-  const kind = kindOf(l);
-  const w = kind === "unclear" ? whyParts(item.why) : null;
-  const sub =
-    kind === "confirmed" || kind === "reply" ? (
-      <span className="font-serif text-[16px] italic leading-[23px] text-ink">
-        <span className={`hx ${kind === "reply" ? "hx-r" : "hx-c"}`}>“{item.quote?.text ?? l.text}”</span>
-        {n ? <sup className="ml-1 font-mono text-[11px] not-italic text-ok">{n}</sup> : null}
-      </span>
-    ) : kind === "user" ? (
-      <span className="text-[14.5px] text-body">You set: <strong className="font-semibold text-you">{item.claim}</strong></span>
-    ) : kind === "unclear" ? (
-      <span className="text-[14.5px] leading-[21px] text-body">
-        {w?.word && l.name ? <><span className="hx hx-u font-serif text-[16px] italic text-ink">“{w.word}”</span> {w.reason}</> : w?.reason ?? "Needs a clearer answer"}
-      </span>
-    ) : null;
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        onMouseEnter={() => setActive(item.id)}
-        onMouseLeave={() => setActive(null)}
-        onFocus={() => setActive(item.id)}
-        onBlur={() => setActive(null)}
-        className={`group flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left transition-colors ${active ? "bg-soft2" : "hover:bg-soft"}`}
-      >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[16px] font-semibold leading-[22px] text-ink">{lineName(l)}</span>
-          {sub}
-        </span>
-        <ChevronRight className="size-4 flex-none text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </button>
-    </li>
-  );
-}
-
-function Column({ kind, title, hint, items, limit, moreWord = "more", children }: {
-  kind: StatusKind; title: string; hint: string; items: Item[]; limit?: number; moreWord?: string; children: (i: Item) => ReactNode;
-}) {
-  const [more, setMore] = useState(false);
-  const s = STATUS[kind];
-  const shown = limit && !more ? items.slice(0, limit) : items;
-  return (
-    <Card className="flex min-w-0 flex-col p-2">
-      <div className="flex items-start gap-2.5 px-3 pb-2 pt-2.5">
-        <span className={`mt-px inline-grid size-8 flex-none place-items-center rounded-lg border ${s.chip}`}><s.Icon className="size-[18px]" /></span>
-        <div className="min-w-0 flex-1">
-          <h3 className="m-0 flex items-center gap-2 text-[17px] font-semibold leading-6 text-ink">
-            {title} <span className="font-mono text-[13px] font-medium text-mute">{items.length}</span>
-          </h3>
-          <p className="m-0 text-[13.5px] leading-5 text-body">{hint}</p>
-        </div>
-      </div>
-      {items.length === 0 ? (
-        <p className="m-0 px-3 pb-3 pt-1 text-[14.5px] text-body">Nothing here.</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col p-0">{shown.map(children)}</ul>
-      )}
-      {limit && items.length > limit && (
-        <button
-          type="button"
-          onClick={() => setMore((v) => !v)}
-          className="mx-3 mb-1 mt-0.5 h-9 rounded-lg text-left text-[14px] font-semibold text-ink hover:underline"
-        >
-          {more ? "Show fewer" : `+ ${items.length - limit} ${moreWord}`}
-        </button>
-      )}
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- the reply
-
-function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void }) {
-  const prefs = prefsStore.use();
-  const custom = notIncludedStore.use()[review.projectType];
-  const text = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "chat" });
-  const email = buildReadback({ ...review, notIncluded: custom ?? review.notIncluded }, { tone: prefs.tone, style: prefs.style, reasons: prefs.reasons, format: "email" });
-  const lang = prefs.tone === "hinglish" ? "hinglish" : "english";
-  return (
-    <Card className="flex min-w-0 flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-[17px] font-semibold text-ink">Your reply</h3>
-        <Segmented
-          label="Reply language"
-          size="sm"
-          value={lang}
-          options={[{ value: "english", label: "English" }, { value: "hinglish", label: "Hinglish" }]}
-          onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "casual" }))}
-        />
-      </div>
-      <p className="m-0 text-[15px] leading-[23px] text-body">{replySummary(review)}</p>
-      <button
-        type="button"
-        onClick={() => open({ name: "preview" })}
-        className="group flex min-h-11 items-center justify-between gap-2 border-y border-line py-2.5 text-left text-[15px] font-semibold text-ink"
-      >
-        <span className="group-hover:underline">Read the full message</span>
-        <ChevronRight className="size-[18px] flex-none text-body transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </button>
-      <div className="flex gap-2">
-        <CopyButton text={text} size="lg" className="flex-1" />
-        <ShareButton text={text} icon />
-        <EmailButton text={email} icon />
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => open({ name: "questions" })}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-        >
-          <ListChecks className="size-4" aria-hidden="true" /> Edit questions
-        </button>
-        <button
-          type="button"
-          onClick={() => open({ name: "link" })}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-        >
-          <Link2 className="size-4" aria-hidden="true" /> Send as link
-        </button>
-        <button
-          type="button"
-          onClick={() => open({ name: "reply" })}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:border-repline hover:bg-[#f5f9ff]"
-        >
-          <MessageSquareReply className="size-4 text-rep" aria-hidden="true" /> Client replied?
-        </button>
-        <button
-          type="button"
-          onClick={() => open({ name: "scope" })}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-        >
-          <FileCheck2 className="size-4 text-ok" aria-hidden="true" /> Scope card
-        </button>
-      </div>
-      {review.log.length > 0 && (
-        <div className="border-t border-line pt-3">
-          <ReplyLog review={review} onOpen={(id) => open({ name: "line", id })} />
-        </div>
-      )}
+      <div className="max-sm:w-full lg:ml-auto">{steps}</div>
     </Card>
   );
 }
@@ -359,14 +245,7 @@ function LockedStrip({ review, open }: { review: Review; open: (p: BPage) => voi
       <AcceptedBadge saved={saved} />
       <span className="flex-1" />
       <button type="button" onClick={() => open({ name: "locked", id: locked.id })} className="h-10 rounded-lg px-3 text-[14px] font-semibold text-ink hover:bg-soft2">Open</button>
-      <button
-        type="button"
-        onClick={() => open({ name: "quote", id: locked.id })}
-        className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line2 px-3.5 text-[14px] font-semibold text-ink transition-colors hover:bg-soft"
-      >
-        <ReceiptIndianRupee className="size-4" aria-hidden="true" /> {saved ? "Quote" : "Make a quote"}
-      </button>
-      <button type="button" onClick={() => open({ name: "change", id: locked.id })} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#1d2939]">
+      <button type="button" onClick={() => open({ name: "change", id: locked.id })} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line2 px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-soft">
         <FileQuestion className="size-4" aria-hidden="true" /> Is this extra?
       </button>
     </Card>
@@ -453,50 +332,24 @@ function Details({ pages, dir, ctx, open, back, close }: {
 
 // ---------------------------------------------------------------- the board
 
-function Columns({ review, nums, active, setActive, open }: {
-  review: Review; nums: Map<string, number>; active: string | null; setActive: (id: string | null) => void; open: (p: WPage) => void;
-}) {
-  const said = review.items.filter((i) => i.label === "confirmed");
-  const unclear = review.items.filter((i) => i.label === "unclear");
-  const missing = openDecisions(review.items).filter((i) => i.label === "missing");
-  // Missing points come in priority order: the ones to ask before quoting first, the rest folded.
-  const first = missing.filter((i) => i.priority === "P1").length;
-  const later = hasAnswers(review);
-  const saidHint = review.origin === "call"
-    ? later ? "On the call, or settled since" : "On the call, by either side"
-    : later ? "Quoted, or settled since" : "Quoted from the message";
-  const point = (i: Item) => (
-    <Point key={i.id} item={i} review={review} n={nums.get(i.id)} active={active === i.id} setActive={setActive} onOpen={() => open({ name: "line", id: i.id })} />
-  );
-  return (
-    <>
-      <Column kind="confirmed" title="Said clearly" hint={saidHint} items={said}>{point}</Column>
-      <Column kind="unclear" title="Unclear" hint="Vague words to pin down" items={unclear}>{point}</Column>
-      <Column
-        kind="missing"
-        title="Not mentioned"
-        hint={first ? `Ask ${first === missing.length ? "these" : `the first ${first}`} before you quote` : "Ask, or settle it yourself"}
-        items={missing}
-        limit={first || 5}
-        moreWord={first ? "that can wait" : "more"}
-      >
-        {point}
-      </Column>
-    </>
-  );
-}
-
 export function Board({ audio, openScope }: { audio: boolean; openScope: OpenScope | null }) {
   const c = useCheck();
   const [stack, setStack] = useState<{ pages: BPage[]; dir: number }>({ pages: [], dir: 1 });
   const [active, setActive] = useState<string | null>(null);
   const review = c.review;
+  const [pinned, setPinned] = useState<string | null>(null);
+  // Which round of the conversation was sent, per message. A new client reply starts a new round.
+  const [sent, setSent] = useState("");
+  const locked = scopeFor(scopesStore.use(), review);
+  const saved = dealsStore.use()[locked?.id ?? ""];
+  const round = review ? `${review.replies.length}:${review.request}` : "";
   const nums = useMemo(() => (review ? markNumbers(review) : new Map<string, number>()), [review]);
 
   // A new example or message closes the details panel.
   const [seen, setSeen] = useState(c.sample);
   if (seen !== c.sample) {
     setSeen(c.sample);
+    setPinned(null);
     setStack({ pages: [], dir: -1 });
   }
 
@@ -513,41 +366,71 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
 
   const ctx: PageCtx | null = review
     ? {
-        review, ai: c.ai, nums, active, setActive, push: open, back,
+        review, ai: c.ai, nums, active: active ?? pinned, setActive, push: open, back,
         answer: c.answer, unanswer: c.unanswer, tick: c.tick,
         correct: c.correct, sendReply: c.sendReply, replying: c.replying, lastReply: c.lastReply, sample: c.sample,
       }
     : null;
 
+  const step: Step = review ? nextStep(review, sent === round, !!locked) : "send";
+  const go = (to: Step) =>
+    to === "send" ? open({ name: "preview" })
+    : to === "answer" ? open({ name: "reply" })
+    : to === "lock" ? open(locked ? { name: "locked", id: locked.id } : { name: "scope" })
+    : locked && open({ name: "quote", id: locked.id });
+
   return (
     <div className="relative min-h-0 flex-1">
       <div className="absolute inset-0 overflow-y-auto">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 p-3 sm:p-4">
-          <MessageCard audio={audio} review={review} nums={nums} active={active} setActive={setActive} open={open} />
-          {c.tooLong ? (
-            <Card className="px-5 py-4 text-[15px] text-body">
-              <strong className="font-semibold text-ink">That message is a bit long.</strong> Keep it under {c.maxChars.toLocaleString("en-IN")} characters:
-              paste the part that describes the work.
-            </Card>
-          ) : !review ? (
-            <Card className="px-5 py-8 text-center text-[16px] text-body">Paste a client’s message above, or pick an example.</Card>
-          ) : (
-            <motion.div key={c.sample ?? "yours"} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="flex flex-col gap-3">
-              <Verdict review={review} />
+          {review && !c.tooLong && (
+            <>
+              <Verdict review={review} steps={<Steps step={step} locked={!!locked} accepted={!!saved?.accepted} go={go} />} />
               <LockedStrip review={review} open={open} />
-              <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(320px,1.2fr)]">
-                <Columns review={review} nums={nums} active={active} setActive={setActive} open={open} />
-                <div className="md:col-span-3 xl:col-span-1"><ReplyCard review={review} open={open} /></div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <QuickBanner ai={c.ai} />
-                <Checked review={review} />
-              </div>
-              <p className="m-0 px-1 pb-1 text-[13px] text-body">
-                Nothing you paste is stored on our servers. Briefs are drafts to agree with your client, not legal advice.
-              </p>
-            </motion.div>
+            </>
           )}
+          <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4">
+              <MessageCard audio={audio} review={c.tooLong ? null : review} nums={nums} active={active ?? pinned} setActive={setActive} open={open} />
+              {review && !c.tooLong && (
+                <div className="flex flex-col gap-2">
+                  {review.log.length > 0 && <Card className="p-4"><ReplyLog review={review} onOpen={(id) => open({ name: "line", id })} /></Card>}
+                  <QuickBanner ai={c.ai} />
+                  <Checked review={review} />
+                </div>
+              )}
+            </div>
+            {c.tooLong ? (
+              <Card className="px-5 py-4 text-[15px] text-body">
+                <strong className="font-semibold text-ink">That message is a bit long.</strong> Keep it under {c.maxChars.toLocaleString("en-IN")} characters:
+                paste the part that describes the work.
+              </Card>
+            ) : !ctx ? (
+              <Card className="grid min-h-[180px] place-items-center px-5 py-8 text-center text-[16px] text-body lg:min-h-[320px]">Your reply writes itself here. Paste a client’s message, or pick an example.</Card>
+            ) : (
+              <motion.div key={c.sample ?? "yours"} className="min-w-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35, ease: EASE }}>
+                <ReplyPane
+                  c={ctx}
+                  pinned={pinned}
+                  pin={setPinned}
+                  a={{
+                    step,
+                    quoted: !!saved,
+                    sent: () => setSent(round),
+                    openLink: () => open({ name: "link" }),
+                    openReply: () => open({ name: "reply" }),
+                    openScope: () => open({ name: "scope" }),
+                    openQuote: () => locked && open({ name: "quote", id: locked.id }),
+                    openMessage: () => open({ name: "preview" }),
+                    openQuestions: () => open({ name: "questions" }),
+                  }}
+                />
+              </motion.div>
+            )}
+          </div>
+          <p className="m-0 px-1 pb-1 text-[13px] text-body">
+            Nothing you paste is stored on our servers. Briefs are drafts to agree with your client, not legal advice.
+          </p>
         </div>
       </div>
       <Details pages={stack.pages} dir={stack.dir} ctx={ctx} open={open} back={back} close={close} />

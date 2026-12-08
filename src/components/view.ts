@@ -1,7 +1,7 @@
 // Display logic for the workspace, kept out of the React components so it can be unit-tested.
 // Everything here only reads a Review; nothing here decides a label (the engine does that).
 
-import type { By, Item, Label, Review, SlotId } from "@/lib/types";
+import type { By, Item, Label, Question, Review, SlotId } from "@/lib/types";
 import { PLAIN_PRIORITY } from "@/lib/engine/slots";
 import { applyAnswer, applyCorrection, findCorrections, openDecisions, type Correction } from "@/lib/engine/review";
 import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
@@ -218,12 +218,51 @@ export function applyChoices(base: Review, choices: Choices): Review {
   return { ...review, questions };
 }
 
-/** One line about the reply, shown instead of the whole message. Counts the questions it really asks. */
-export function replySummary(review: Review): string {
+// ---------------------------------------------------------------- the living reply
+
+/** The client's facts, in the order the message lists them (same filter as buildReadback). */
+export const saidItems = (review: Review): Item[] =>
+  review.items.filter((i) => i.label === "confirmed" && i.by !== "user" && i.claim);
+
+/** The questions the message really asks. */
+export function askedQuestions(review: Review): Question[] {
   const open = new Set(openDecisions(review.items).map((i) => i.slot));
-  const n = review.questions.filter((q) => q.included && open.has(q.slot)).length;
-  if (n) return `${n} question${n === 1 ? "" : "s"} to ask, plus what you understood and what’s not included.`;
-  return open.size ? "No questions ticked. Confirms what you understood and what’s not included." : "No questions left. Confirms what you agreed and what’s not included.";
+  return review.questions.filter((q) => q.included && open.has(q.slot));
+}
+
+/** Open points the message doesn't ask about: skipped ones (with their question, to add back) and
+ *  the ones that can wait. */
+export function waitingItems(review: Review): { item: Item; question?: Question }[] {
+  const asked = new Set(askedQuestions(review).map((q) => q.slot));
+  return openDecisions(review.items)
+    .filter((i) => !asked.has(i.slot as SlotId))
+    .map((item) => ({ item, question: review.questions.find((q) => q.slot === item.slot) }));
+}
+
+/** The fixed wording of the built chat message (headings and last line), so the screen shows exactly
+ *  what gets copied, in every tone. */
+export function replyFrame(review: Review, text: string): { heard: string; fallback: string; assumed: string; notIncluded: string; confirm: string; close: string } {
+  const lines = text.split("\n");
+  const heads = lines.flatMap((l) => /^\*([^*]+:)\*/.exec(l)?.[1] ?? []);
+  const mine = review.items.some((i) => i.label === "confirmed" && i.by === "user");
+  return {
+    heard: heads[0] ?? "",
+    fallback: lines[0].replace(/^\*[^*]+\*\s*/, ""),
+    assumed: mine ? heads[1] ?? "" : "",
+    notIncluded: heads[mine ? 2 : 1] ?? "",
+    confirm: askedQuestions(review).length ? heads[heads.length - 1] : "",
+    close: text.slice(text.lastIndexOf("\n\n") + 2),
+  };
+}
+
+export type Step = "send" | "answer" | "lock" | "quote";
+
+/** What to do next. `sent`: this round's message has gone out (a new client reply starts a new round). */
+export function nextStep(review: Review, sent: boolean, locked: boolean): Step {
+  if (locked) return "quote";
+  const asking = askedQuestions(review).length > 0;
+  if (sent) return asking ? "answer" : "lock";
+  return review.replies.length > 0 && !asking ? "lock" : "send";
 }
 
 /** Splits a chat message into plain, *bold* and _italic_ runs, for a faithful preview (the

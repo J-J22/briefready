@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
+import { buildReadback } from "@/lib/engine/readback";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, mailtoLink, replySummary, tally, verdict, whyParts, withoutBold } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, askedQuestions, mailtoLink, nextStep, replyFrame, saidItems, tally, waitingItems, verdict, whyParts, withoutBold } from "@/components/view";
 import { saveRecent, upgradeDeals, upgradeTone, type SavedDeal } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
@@ -320,14 +321,35 @@ describe("sending without a chat app (Q31)", () => {
   });
 });
 
-describe("replySummary (the line on the reply card)", () => {
-  it("counts only the questions the message asks", () => {
-    const r = buildReview({ request: "need a website" });
-    const asked = r.questions.filter((q) => q.included).length;
-    expect(replySummary(r)).toContain(`${asked} questions to ask`);
-    const one = { ...r, questions: r.questions.map((q, i) => ({ ...q, included: i === 0 })) };
-    expect(replySummary(one)).toContain("1 question to ask");
-    expect(replySummary({ ...r, questions: r.questions.map((q) => ({ ...q, included: false })) })).toContain("No questions ticked");
-    expect(replySummary({ ...r, items: r.items.map((i) => ({ ...i, label: "confirmed" as const })) })).toContain("No questions left");
+describe("the living reply", () => {
+  const r = buildReview({ request: "need a website for my cafe, budget 20k" });
+  const slot = r.questions[0].slot;
+  const answered = applyAnswer(r, r.items.find((i) => i.slot === slot)!.id, "My own answer");
+
+  it("shows exactly the wording that gets copied, in every tone, with and without your own answers", () => {
+    for (const review of [r, answered]) {
+      for (const tone of ["formal", "casual", "hinglish"] as const) {
+        const text = buildReadback(review, { tone });
+        const f = replyFrame(review, text);
+        const said = saidItems(review).map((i) => i.claim.replace(/^Deliverable:\s*/i, "")).join("; ") || f.fallback;
+        const mine = review.items.filter((i) => i.by === "user").map((i) => i.claim).join("; ");
+        const asked = askedQuestions(review).map((q, i) => `${i + 1}. ${q.text[tone].withDefault}\n`).join("");
+        expect(`*${f.heard}* ${said}\n${mine ? `*${f.assumed}* ${mine}\n` : ""}*${f.notIncluded}* ${review.notIncluded}\n\n*${f.confirm}*\n${asked}\n${f.close}`).toBe(text);
+      }
+    }
+  });
+  it("a skipped question leaves the message and can be added back", () => {
+    const skipped = applyChoices(r, { ...NO_CHOICES, ticks: { [slot]: false } });
+    expect(askedQuestions(skipped).some((q) => q.slot === slot)).toBe(false);
+    expect(waitingItems(skipped).find((w) => w.item.slot === slot)?.question).toBeTruthy();
+  });
+  it("walks send, answer, lock, quote", () => {
+    const none = { ...r, questions: r.questions.map((q) => ({ ...q, included: false })) };
+    expect(nextStep(r, false, false)).toBe("send");
+    expect(nextStep(r, true, false)).toBe("answer");
+    expect(nextStep({ ...r, replies: ["ok"] }, false, false)).toBe("send"); // still something to ask
+    expect(nextStep({ ...none, replies: ["ok"] }, false, false)).toBe("lock");
+    expect(nextStep(none, true, false)).toBe("lock");
+    expect(nextStep(r, false, true)).toBe("quote");
   });
 });

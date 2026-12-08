@@ -5,6 +5,7 @@
 import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Check, CheckCircle2, Code2, Copy, HelpCircle, Mail, PenLine, Reply, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import type { By } from "@/lib/types";
 import { mailtoLink, withoutBold, type BriefLine } from "./view";
 
@@ -156,7 +157,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={on ? 0 : -1}
+            tabIndex={on || (i === 0 && !options.some((x) => x.value === value)) ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={`relative whitespace-nowrap rounded-lg px-3 text-[13px] leading-none max-[380px]:px-2 transition-colors duration-150 ${full ? "flex-1" : ""} ${
@@ -254,6 +255,32 @@ export function CopyButton({
 }
 
 const SEND = "inline-flex h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line2 text-[14px] font-semibold text-ink transition-colors hover:bg-soft";
+
+/** The device's share sheet. "copied" when the browser has none, false when the person closed it. */
+export async function shareText(text: string): Promise<"shared" | "copied" | false> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return "shared";
+    } catch (e) {
+      if ((e as Error)?.name === "AbortError") return false;
+    }
+  }
+  await writeClipboard(text);
+  toast("Copied", { description: "Paste it wherever you talk to your client." });
+  return "copied";
+}
+
+/** A new email with the message in it. Too long for a mail link: copied, with an empty email to paste it into. */
+export async function emailText(text: string, subject = "Your project") {
+  const body = withoutBold(text);
+  const url = mailtoLink(subject, body);
+  if (!url) {
+    await writeClipboard(body);
+    toast("Copied", { description: "It’s too long for a mail link. Paste it into the email." });
+  }
+  window.location.href = url ?? `mailto:?subject=${encodeURIComponent(subject)}`;
+}
 
 /** The device's share sheet. Browsers without one copy the message instead. */
 export function ShareButton({
