@@ -1,8 +1,8 @@
 # BriefReady: instructions for every Claude working in this repo
 
 BriefReady is a brief checker for freelancers: paste a messy client request, get Confirmed /
-Unclear / Missing items with the client's exact words, P1–P3 priorities and a WhatsApp-ready
-readback. Core rule: **the AI proposes, the code decides** (quote or drop). Hackathon Round 2,
+Unclear / Missing items with the client's exact words, P1–P3 priorities and a ready-to-send
+readback (any chat, email or call recap; channel-neutral, Hinglish is the India edge). Core rule: **the AI proposes, the code decides** (quote or drop). Hackathon Round 2,
 due **Wed 9 Dec 2026, 10:00 IST** (extended; feature freeze Tue 8 Dec 22:00). Team TVA: Jaiwardhan Joshi, Naman Chandak.
 
 ## Two Claudes, one board

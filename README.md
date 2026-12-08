@@ -17,7 +17,7 @@ The same rule then carries the job through to an agreed deal: a scope the client
 1. **Paste** a client message from any chat (WhatsApp, Instagram, email, Fiverr/Upwork), or upload a voice note or call recording. Phone numbers and emails in text are masked in the browser first.
 2. **Instant check:** the rules engine runs in the browser and marks vague words ("modern", "jaldi", "ASAP") and the decisions nobody made (pages, content, revisions, what "done" means…). It also confirms amounts, dates and counts it finds word for word ("budget 20k tak", "diwali se pehle", "5 pages").
 3. **AI upgrade:** Claude proposes the facts the client stated, each with an exact quote. Code checks every quote against the message; anything not found word for word is **dropped and shown as dropped**, never as a fact.
-4. **Fix and send:** tap an answer chip to settle a decision ("Confirmed by you"), pick a tone (formal English, WhatsApp English, polite Hinglish) and open or suggested-default questions, then **Copy for WhatsApp**.
+4. **Fix and send:** tap an answer chip to settle a decision ("Confirmed by you"), pick a tone (formal English, casual English, polite Hinglish) and open or suggested-default questions, then copy it for any chat, email or Markdown, or share it straight from the phone.
 5. **Client replied?** Paste the reply: matching open points close, each quoting the reply, and a log records what was answered.
 
 If Claude is slow, down or has no key, the user still gets the full rules-only review. The screen never shows an error page.
@@ -109,11 +109,11 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | P1–P3 priorities and risk meter | ✅ Shipped | Fixed impact × urgency table; plain words on screen ("Ask before quoting") |
 | Client questions (3–5, one decision each) | ✅ Shipped | Final approval always asked when open (from interviews) |
 | Readback message | ✅ Shipped | Built only from confirmed facts; the user's own choices are listed as assumptions |
-| Edit and copy (WhatsApp, Markdown, plain, email) | ✅ Shipped | Edits labelled "Confirmed by you" |
+| Edit and copy (chat, email, Markdown, plain text) | ✅ Shipped | Edits labelled "Confirmed by you" |
 | Rules-only mode | ✅ Shipped | Built first; also the fallback when Claude fails |
 | Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`. On screen: "Client replied?" on `/check` and in the live example; closed points quote the reply (marked "From reply"), and a reply log lists what each reply settled, in the client's words |
 | Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen, plus a short "why I'm asking" reason (English and Hinglish) |
-| Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, WhatsApp, Hinglish) |
+| Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, casual, Hinglish) |
 | Privacy: masking, length cap, nothing stored | ✅ Shipped | Masking of text before any check or API call (audio: the transcript is masked before the check); 4,000-character cap (20,000 for call transcripts); no database; no request logging |
 | Per-visitor rate limit | 🔄 Changed | Serverless memory doesn't persist between calls; the Anthropic spending cap is the real cost guard instead |
 | Claude Sonnet 5.5 behind one interface | ✅ Shipped | `Extractor` interface; a fake is used in tests |
