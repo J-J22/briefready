@@ -15,6 +15,7 @@
 
 import type { LockedScope, ProjectType, Tone } from "@/lib/types";
 import { PROJECT_TYPES } from "./projectTypes";
+import type { ContractOptions } from "./contract";
 
 export const MAX_DEAL_LINK = 4000; // longer than the client link: it carries the proof quotes (browsers and chat apps handle far more)
 const MAX_LINES = 8;
@@ -34,6 +35,7 @@ export type DealTerms = {
   from: string; // freelancer's name
   to?: string; // client's name
   payNote?: string; // e.g. "UPI or bank transfer"
+  contract?: ContractOptions; // F: contract choices (payment days, delivery date, copyright, clauses)
 };
 
 /** The deal as both sides see it. Short keys: it travels in the link. */
@@ -57,6 +59,7 @@ export type Deal = {
   from: string;
   to?: string;
   pay?: string;
+  c?: ContractOptions; // contract choices; the clauses are rebuilt from the deal on both sides
 };
 
 // ---------- helpers ----------
@@ -139,6 +142,7 @@ export function buildDeal(locked: LockedScope, terms: DealTerms, opts: { tone?: 
     from: cut(terms.from.trim() || "Your freelancer", 40),
     ...(terms.to?.trim() ? { to: cut(terms.to.trim(), 40) } : {}),
     ...(terms.payNote?.trim() ? { pay: cut(terms.payNote.trim(), 80) } : {}),
+    ...(terms.contract && cleanContract(terms.contract) ? { c: cleanContract(terms.contract)! } : {}),
   };
 }
 
@@ -148,6 +152,31 @@ export function dealTotals(deal: Deal): { subtotal: number; gst: number; total: 
   const gst = deal.gst ? Math.round((subtotal * deal.gst.pct) / 100) : 0;
   const total = subtotal + gst;
   return { subtotal, gst, total, advance: deal.adv ? Math.round((total * deal.adv) / 100) : null };
+}
+
+const CLAUSE_IDS = ["DSP-ADVANCE", "DSP-CANCEL", "DSP-WRITTEN", "DSP-WORKFILES", "DSP-EXPENSES", "DSP-FEEDBACK", "DSP-PORTFOLIO"];
+const int = (x: unknown, lo: number, hi: number) => typeof x === "number" && Number.isInteger(x) && x >= lo && x <= hi;
+
+/** Keeps only valid contract choices (also used on untrusted links). Null when something is off. */
+function cleanContract(x: unknown): ContractOptions | null {
+  if (!x || typeof x !== "object") return null;
+  const c = x as Record<string, unknown>;
+  const out: ContractOptions = {};
+  if (c.pd !== undefined) { if (!int(c.pd, 1, 120)) return null; out.pd = c.pd as number; }
+  if (c.tr !== undefined) { if (c.tr !== "d" && c.tr !== "a") return null; out.tr = c.tr; }
+  if (c.ow !== undefined) { if (!int(c.ow, 1, 60)) return null; out.ow = c.ow as number; }
+  if (c.dd !== undefined) { if (!isDate(c.dd)) return null; out.dd = c.dd; }
+  if (c.ip !== undefined) { if (c.ip !== "licence" && c.ip !== "assign") return null; out.ip = c.ip; }
+  if (c.ud !== undefined) {
+    const u = c.ud as Record<string, unknown> | null;
+    if (!u || !isStr(u.n) || !/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/i.test(u.n.trim()) || (u.c !== "micro" && u.c !== "small")) return null;
+    out.ud = { n: u.n.trim().toUpperCase(), c: u.c };
+  }
+  if (c.x !== undefined) {
+    if (!Array.isArray(c.x) || !c.x.every((i) => CLAUSE_IDS.includes(i as string))) return null;
+    out.x = [...new Set(c.x as NonNullable<ContractOptions["x"]>)];
+  }
+  return out;
 }
 
 // ---------- link ----------
@@ -194,7 +223,13 @@ export function decodeDealLink(hashOrUrl: string): Deal | null {
     (x.adv === null || (typeof x.adv === "number" && x.adv > 0 && x.adv <= 100)) &&
     (x.gst === null || (typeof x.gst === "object" && isStr((x.gst as { id?: unknown }).id) && typeof (x.gst as { pct?: unknown }).pct === "number")) &&
     isStr(x.from) && (x.to === undefined || isStr(x.to)) && (x.pay === undefined || isStr(x.pay));
-  return ok ? (x as unknown as Deal) : null;
+  if (!ok) return null;
+  if (x.c !== undefined) {
+    const c = cleanContract(x.c);
+    if (!c) return null;
+    x.c = c;
+  }
+  return x as unknown as Deal;
 }
 
 // ---------- acceptance ----------
