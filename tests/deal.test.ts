@@ -98,3 +98,27 @@ describe("Q30 fixes", () => {
     expect(decodeDealLink(encodeDealLink(big, base))).not.toBeNull();
   });
 });
+
+describe("walkthrough 1 fixes", () => {
+  it("#9 warns when the quote is over the client's budget, with their words", async () => {
+    const { overBudget, parseRupees } = await import("@/lib/engine/deal");
+    expect(parseRupees("20k")).toBe(20000);
+    expect(parseRupees("₹1,50,000")).toBe(150000);
+    expect(parseRupees("1.5 lakh")).toBe(150000);
+    const r = (await import("@/lib/engine/review")).buildReview({ request: "website chahiye, budget 20k tak" });
+    const l = (await import("@/lib/engine/scope")).lockScope(r);
+    const over = buildDeal(l, { lines: [{ label: "Site", amount: 15000 }, { label: "Extra", amount: 6000 }], from: "A" });
+    expect(overBudget(l, over)).toEqual({ budget: 20000, over: 1000, quote: "budget 20k tak" });
+    expect(overBudget(l, buildDeal(l, { lines: [{ label: "Site", amount: 19000 }], from: "A" }))).toBeNull();
+  });
+  it("#13 the acceptance says the date in words", () => {
+    expect(buildAcceptance(deal, "Test Client", now)).toMatch(/Test Client, \d{1,2} Dec 2026/);
+  });
+  it("#7 messages to the client say you / I, never 'Client sends' or a double label", async () => {
+    const { voice } = await import("@/lib/engine/voice");
+    expect(voice("Client sends text + photos", "freelancer")).toBe("You send text + photos");
+    expect(voice("Live on the client's domain, tested on phone", "freelancer")).toBe("Live on your domain, tested on phone");
+    expect(voice("Client signs off alone", "client")).toBe("I sign off alone");
+    expect(voice("Freelancer writes the text (extra)", "client")).toBe("You write the text (extra)");
+  });
+});

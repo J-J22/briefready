@@ -5,6 +5,7 @@
 // dropped. Without the AI, code still catches changed numbers/dates and common add-ons
 // ("blog", "login", "payment", "ek aur page"…).
 
+import { voice } from "./voice";
 import type { ChangeCheck, ChangeItem, ChangeVerdict, Item, LockedScope, SlotId, Tone } from "@/lib/types";
 import { cleanChat, normalise } from "./normalise";
 import { findQuote } from "./match";
@@ -149,7 +150,7 @@ const T: Record<Tone, {
     agreedIs: (a) => `Our agreed scope covers ${a},`,
     extra: (c) => ` so this would be extra${c}.`,
     options: "Shall I go ahead now, swap it for something in the current scope, or keep it for phase 2?",
-    cost: (p, d) => (p || d ? `: ${[p, d ? `+${d} day${d === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")}` : " (I'll send you the price and time)"),
+    cost: (p, d) => (p || d ? `: ${[p, d ? `${d} more day${d === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")}` : " (I'll send you the price and time)"),
     inScope: (w) => `Yes, ${w} is already part of what we agreed. I'll include it.`,
     unclear: (w) => `Quick check: should ${w} be part of the current scope, or is it something new? It wasn't in what we agreed.`,
     nothing: "Thanks! Can you tell me exactly what you'd like to change, so I can check it against our agreed scope?",
@@ -161,7 +162,7 @@ const T: Record<Tone, {
     agreedIs: (a) => `Jo humne final kiya tha (${a}),`,
     extra: (c) => ` yeh uske bahar hai, toh extra hoga${c}.`,
     options: "Abhi kar doon, kisi current cheez ki jagah daal doon, ya phase 2 mein lein?",
-    cost: (p, d) => (p || d ? `: ${[p, d ? `+${d} din` : ""].filter(Boolean).join(" aur ")}` : " (price aur time main bata deta hoon)"),
+    cost: (p, d) => (p || d ? `: ${[p, d ? `${d} din aur` : ""].filter(Boolean).join(" aur ")}` : " (price aur time main bata deta hoon)"),
     inScope: (w) => `Haan, ${w} toh pehle se agreed scope mein hai, main kar dunga.`,
     unclear: (w) => `Ek baar confirm kar do: ${w} current scope mein hai, ya naya kaam hai? Yeh pehle tay nahi hua tha.`,
     nothing: "Thanks! Exactly kya change chahiye bata do, toh main agreed scope se match kar leta hoon.",
@@ -179,13 +180,13 @@ const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export function buildChangeMessage(check: ChangeCheck, locked: LockedScope, opts: { tone?: Tone; price?: string; days?: number } = {}): string {
   const t = T[opts.tone ?? "casual"];
   if (!check.items.length) return t.nothing;
-  const names = (xs: ChangeItem[]) => xs.map((i) => lowerFirst(nounPhrase(i.claim))).join(t.join);
+  const names = (xs: ChangeItem[]) => xs.map((i) => lowerFirst(voice(nounPhrase(i.claim), "freelancer"))).join(t.join);
   const additions = check.items.filter((i) => i.verdict === "new-work" && i.kind !== "change");
   const changes = check.items.filter((i) => i.verdict === "new-work" && i.kind === "change");
   const unclear = check.items.filter((i) => i.verdict === "unclear");
   const inScope = check.items.filter((i) => i.verdict === "in-scope");
   // What was agreed: the project itself, then the deliverables (never an exclusion like "No SEO").
-  const agreed = [locked.card.project, ...locked.card.deliverables.map((d) => d.claim)].map(lowerFirst).join("; ");
+  const agreed = [locked.card.project, ...locked.card.deliverables.map((d) => d.claim)].map((x) => lowerFirst(voice(x, "freelancer"))).join("; ");
   const parts: string[] = [];
   if (additions.length || changes.length) {
     const lines: string[] = [];

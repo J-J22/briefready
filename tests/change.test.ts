@@ -73,7 +73,7 @@ describe("change message", () => {
   it("new work: 3 options, price and days when given", () => {
     const m = buildChangeMessage(c, locked, { price: "₹4,000", days: 1 });
     expect(m).toContain("happy to add blog");
-    expect(m).toContain("₹4,000 and +1 day");
+    expect(m).toContain("₹4,000 and 1 more day");
     expect(m).toMatch(/go ahead now, swap it .* phase 2/);
   });
   it("a date change is worded as a change, not an addition", () => {
