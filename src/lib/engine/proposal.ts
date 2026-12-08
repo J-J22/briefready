@@ -182,7 +182,7 @@ export function buildProposalHtml(
     cards.push({ cls: "center", body: `<p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="lead">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>` });
   }
   const n = cards.length;
-  const slides = cards.map((c, i) => `<section${c.id ? ` id="${c.id}"` : ""}><div class="card ${c.cls}">${c.body}<footer class="sf"><span>${esc(deal.from)} · Proposal</span><span class="mk">${logoSvg(14, s.ink)} BriefReady</span><span>${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}</span></footer></div></section>`);
+  const slides = cards.map((c, i) => `<section${c.id ? ` id="${c.id}"` : ""}><div class="card ${c.cls}">${c.body}<footer class="sf"><span>${esc(deal.from)} · Proposal</span><span class="sfb">${logoSvg(14, s.ink)} BriefReady</span><span>${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}</span></footer></div></section>`);
   const anim = s.motion;
   const page = s.dark ? s.bg : s.soft;
   const card = s.dark ? s.soft : s.bg;
@@ -207,7 +207,7 @@ section{min-height:100%;scroll-snap-align:start;display:flex;align-items:center;
 .card{position:relative;width:100%;max-width:1040px;background:${card};border-radius:${r + 10}px;padding:clamp(26px,5vw,56px) clamp(22px,5vw,60px) 64px;box-shadow:0 1px 2px rgb(0 0 0 / .06),0 30px 70px -30px rgb(0 0 0 / ${s.dark ? ".7" : ".28"});border:1px solid ${s.ink}12;overflow:hidden}
 .card.wide{max-width:1120px}.card.center{max-width:760px;text-align:left}
 .split{display:grid;grid-template-columns:minmax(220px,.85fr) 1.15fr;gap:clamp(20px,4vw,48px);align-items:start}@media(max-width:820px){.split{grid-template-columns:1fr}}
-.sf .mk{display:inline-flex;align-items:center;gap:5px;font-weight:600}@media(max-width:600px){.sf .mk{display:none}}.made{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sf{position:absolute;left:clamp(22px,5vw,60px);right:clamp(22px,5vw,60px);bottom:20px;display:flex;justify-content:space-between;font-size:12px;opacity:.5;letter-spacing:.04em}
+.sf .sfb{display:inline-flex;align-items:center;gap:5px;font-weight:600}@media(max-width:600px){.sf .sfb{display:none}}.made{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sf{position:absolute;left:clamp(22px,5vw,60px);right:clamp(22px,5vw,60px);bottom:20px;display:flex;justify-content:space-between;font-size:12px;opacity:.5;letter-spacing:.04em}
 .k{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600;color:${accent};margin:0 0 12px}
 h1,h2{font-family:${s.head};letter-spacing:-.02em}h1{font-size:clamp(34px,6vw,68px);margin:0 0 14px;line-height:1.02}h2{font-size:clamp(26px,3.6vw,42px);margin:0 0 16px;line-height:1.1}
 .lead{font-size:clamp(16px,1.8vw,19px);opacity:.78;margin:0 0 18px;line-height:1.5}.m{opacity:.65;font-size:13.5px;margin:18px 0 0}.note{font-size:14px;opacity:.75;margin:14px 0 0;padding:10px 12px;border-radius:${r}px;background:${s.ink}0a}
