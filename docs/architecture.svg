@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 802.0" width="1120" height="802.0" font-family="Noto Sans, Inter, Arial, sans-serif" style="background:#fff"><defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 848.5" width="1120" height="848.5" font-family="Noto Sans, Inter, Arial, sans-serif" style="background:#fff"><defs>
 <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5b616b"/></marker>
 <marker id="ao" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c4561c"/></marker>
 <marker id="ap" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6b4fa0"/></marker>
 <marker id="at" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#0f5e63"/></marker>
-</defs><rect width="1120" height="802.0" fill="#fff"/><rect x="10" y="10" width="330" height="782.0" rx="14" fill="#eaf0fa" stroke="#2456a6"/>
+</defs><rect width="1120" height="848.5" fill="#fff"/><rect x="10" y="10" width="330" height="828.5" rx="14" fill="#eaf0fa" stroke="#2456a6"/>
 <text x="26" y="36" font-weight="700" fill="#2456a6" font-size="14.5">Freelancer&#x27;s browser · Next.js</text>
-<rect x="380" y="10" width="360" height="782.0" rx="14" fill="#e8f3f2" stroke="#0f5e63"/>
-<text x="396" y="36" font-weight="700" fill="#0f5e63" font-size="14.5">Server · Vercel (nothing stored)</text>
-<rect x="780" y="10" width="330" height="344.5" rx="14" fill="#f2eefa" stroke="#6b4fa0"/>
+<rect x="380" y="10" width="360" height="828.5" rx="14" fill="#e8f3f2" stroke="#0f5e63"/>
+<text x="396" y="36" font-weight="700" fill="#0f5e63" font-size="14.5">Server · Vercel</text>
+<rect x="780" y="10" width="330" height="416.5" rx="14" fill="#f2eefa" stroke="#6b4fa0"/>
 <text x="796" y="36" font-weight="700" fill="#6b4fa0" font-size="14.5">Outside services</text>
-<rect x="780" y="534.0" width="330" height="258.0" rx="14" fill="#fdf0e8" stroke="#c4561c"/>
+<rect x="780" y="534.0" width="330" height="304.5" rx="14" fill="#fdf0e8" stroke="#c4561c"/>
 <text x="796" y="560.0" font-weight="700" fill="#c4561c" font-size="14.5">Client&#x27;s phone · no login</text>
 <rect x="26" y="46" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="65" font-weight="700" fill="#1d2330" font-size="12.5">Paste box</text>
@@ -36,11 +36,11 @@
 <text x="37" y="441.0" fill="#5b616b" font-size="11">new ask vs locked scope, both quotes</text>
 <text x="37" y="455.0" fill="#5b616b" font-size="11">reply: add for ₹X / swap / phase 2</text>
 <rect x="26" y="478.0" width="298" height="92.0" rx="8" fill="#fff" stroke="#c4561c" stroke-width="1"/>
-<text x="37" y="497.0" font-weight="700" fill="#c4561c" font-size="12.5">D–G · Links, deal, contract (after #)</text>
+<text x="37" y="497.0" font-weight="700" fill="#c4561c" font-size="12.5">D–G · Links, deal, contract</text>
 <text x="37" y="513.0" fill="#5b616b" font-size="11">client questions link → answer code back</text>
 <text x="37" y="527.0" fill="#5b616b" font-size="11">deal page: quote + agreement + Accept</text>
 <text x="37" y="541.0" fill="#5b616b" font-size="11">Indian-law checks · PDF / .md / .txt</text>
-<text x="37" y="555.0" fill="#5b616b" font-size="11">proposal .html with mockup · fingerprint</text>
+<text x="37" y="555.0" fill="#5b616b" font-size="11">Share proposal → themed page, live status</text>
 <rect x="26" y="579.0" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="598.0" font-weight="700" fill="#1d2330" font-size="12.5">Local storage</text>
 <text x="37" y="614.0" fill="#5b616b" font-size="11">recent checks, locked scope, deals · this device only</text>
@@ -71,17 +71,23 @@
 <text x="407" y="368.0" fill="#5b616b" font-size="11">④ 11 decisions per project type → Missing</text>
 <text x="407" y="382.0" fill="#5b616b" font-size="11">⑤ impact × urgency → P1 / P2 / P3</text>
 <text x="407" y="396.0" fill="#5b616b" font-size="11">⑥ 3–5 questions + readback (Confirmed only)</text>
-<rect x="396" y="538.0" width="328" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="407" y="557.0" font-weight="700" fill="#1d2330" font-size="12.5">If the AI is slow, down or has no key</text>
-<text x="407" y="573.0" fill="#5b616b" font-size="11">full rules-only review, labelled honestly</text>
-<rect x="396" y="595.5" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
-<text x="407" y="614.5" font-weight="700" fill="#1d2330" font-size="12.5">Test harness (CI)</text>
-<text x="407" y="630.5" fill="#5b616b" font-size="11">290 tests · 32-case accuracy set with answer keys</text>
-<text x="407" y="644.5" fill="#5b616b" font-size="11">build fails on any invented fact or trap</text>
-<rect x="396" y="667.5" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
-<text x="407" y="686.5" font-weight="700" fill="#1d2330" font-size="12.5">Keys and privacy</text>
-<text x="407" y="702.5" fill="#5b616b" font-size="11">keys only in Vercel env vars</text>
-<text x="407" y="716.5" fill="#5b616b" font-size="11">no database · no accounts · text never logged</text>
+<rect x="396" y="538.0" width="328" height="77.5" rx="8" fill="#fff" stroke="#0f5e63" stroke-width="1"/>
+<text x="407" y="557.0" font-weight="700" fill="#0f5e63" font-size="12.5">/api/deals · /p · /p/edit · /v · /demo</text>
+<text x="407" y="573.0" fill="#5b616b" font-size="11">shared proposal: accept + UPI on the page</text>
+<text x="407" y="587.0" fill="#5b616b" font-size="11">customiser, live status, Verify record</text>
+<text x="407" y="601.0" fill="#5b616b" font-size="11">server-rendered, strict security policy</text>
+<rect x="396" y="624.5" width="328" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="407" y="643.5" font-weight="700" fill="#1d2330" font-size="12.5">If the AI is slow, down or has no key</text>
+<text x="407" y="659.5" fill="#5b616b" font-size="11">full rules-only review, labelled honestly</text>
+<rect x="396" y="682.0" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
+<text x="407" y="701.0" font-weight="700" fill="#1d2330" font-size="12.5">Test harness (CI)</text>
+<text x="407" y="717.0" fill="#5b616b" font-size="11">416 tests · 32-case accuracy set with answer keys</text>
+<text x="407" y="731.0" fill="#5b616b" font-size="11">build fails on any invented fact or trap</text>
+<rect x="396" y="754.0" width="328" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
+<text x="407" y="773.0" font-weight="700" fill="#1d2330" font-size="12.5">Keys and privacy</text>
+<text x="407" y="789.0" fill="#5b616b" font-size="11">keys only in Vercel env vars · no accounts</text>
+<text x="407" y="803.0" fill="#5b616b" font-size="11">only shared proposals stored (30 days)</text>
+<text x="407" y="817.0" fill="#5b616b" font-size="11">client text never logged · rate limits</text>
 <rect x="796" y="46" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="65" font-weight="700" fill="#1d2330" font-size="12.5">Groq · Whisper large-v3 turbo</text>
 <text x="807" y="81" fill="#5b616b" font-size="11">speech → text, Hinglish in Roman script</text>
@@ -94,6 +100,10 @@
 <rect x="796" y="291.0" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="310.0" font-weight="700" fill="#1d2330" font-size="12.5">Vercel</text>
 <text x="807" y="326.0" fill="#5b616b" font-size="11">hosting · env variables · logs without text</text>
+<rect x="796" y="348.5" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
+<text x="807" y="367.5" font-weight="700" fill="#1d2330" font-size="12.5">Upstash Redis (free tier)</text>
+<text x="807" y="383.5" fill="#5b616b" font-size="11">shared proposals + status, 30-day expiry</text>
+<text x="807" y="397.5" fill="#5b616b" font-size="11">rate-limit counters</text>
 <rect x="796" y="578.0" width="298" height="63.0" rx="8" fill="#fff" stroke="#c4561c" stroke-width="1"/>
 <text x="807" y="597.0" font-weight="700" fill="#c4561c" font-size="12.5">/c · tap-to-answer</text>
 <text x="807" y="613.0" fill="#5b616b" font-size="11">sees what you heard · taps chips</text>

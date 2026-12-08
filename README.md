@@ -19,7 +19,7 @@ The same rule then carries the job through to an agreed deal: a scope the client
 2. **Instant check:** the rules engine runs in the browser and marks vague words ("modern", "jaldi", "ASAP") and the decisions nobody made (pages, content, revisions, what "done" means…). It also confirms amounts, dates and counts it finds word for word ("budget 20k tak", "diwali se pehle", "5 pages").
 3. **AI upgrade:** Claude proposes the facts the client stated, each with an exact quote. Code checks every quote against the message; anything not found word for word is **dropped and shown as dropped**, never as a fact.
 4. **Fix and send:** tap an answer chip to settle a decision ("Confirmed by you"), pick a tone (formal English, casual English, polite Hinglish) and open or suggested-default questions, then copy it for any chat, email or Markdown, or share it straight from the phone.
-5. **Client replied?** Paste the reply: matching open points close, each quoting the reply, and a log records what was answered.
+5. **Their answer:** paste the client's reply (the tab is "Their answer" on `/check`; the live example on `/` calls it "Client replied?"): matching open points close, each quoting the reply, and a log records what was answered.
 
 If Claude is slow, down or has no key, the user still gets the full rules-only review. The screen never shows an error page.
 
@@ -46,8 +46,8 @@ Research and interviews showed that the costly part comes after the first brief:
 | Privacy | `src/lib/privacy/` | Masks phone numbers and emails in text before it is checked or sent. Audio goes to Groq as recorded; its transcript is masked before the check |
 | Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
-| Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
-| Scope, links, deals, contracts | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts`, `contract.ts`, `proposal.ts`; `src/lib/contract/` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint), agreement clauses and Indian-law checks, proposal presentation and mockup. All run in the browser |
+| Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. `/api/deals` (create, events, status, received, theme, verify): shared proposals, kept in Upstash Redis for 30 days after their last activity. Rate limits on the AI and audio routes. Client text is never logged, and nothing else is stored |
+| Scope, links, deals, contracts | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts`, `contract.ts`, `proposal.ts`; `src/lib/contract/` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint), agreement clauses and Indian-law checks, proposal and mockup. The engine runs in the browser; the shared proposal (`/p/<id>`), customiser (`/p/<id>/edit`), Verify (`/v/<id>`) and demo (`/demo`) pages are rendered on the server (`src/lib/server/`) |
 | Tests | `tests/`, `testset/` | 416 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
@@ -70,6 +70,8 @@ Research and interviews showed that the costly part comes after the first brief:
 | Validation | Zod | Shape of the AI output and of API requests |
 | Testing | Vitest | Unit tests, API tests, accuracy guard |
 | Hosting | Vercel | Live link, environment variables |
+| Storage | Upstash Redis (free tier, REST) | Shared proposals and their status (30-day expiry), rate-limit counters |
+| QR codes | qrcode.react | The UPI QR code for paying the advance on a computer |
 | Data | Our own test set (`testset/synthetic/cases.json`) | 32 synthetic cases with answer keys, modelled on public hiring-post patterns and our interviews |
 
 Vague-word list sources: ISO/IEC/IEEE 29148 and the INCOSE Guide to Writing Requirements (vague terms, escape clauses, open lists), plus freelance and Hinglish words we added.
@@ -115,11 +117,11 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Readback message | ✅ Shipped | Built only from confirmed facts; the user's own choices are listed as assumptions |
 | Edit and copy (chat, email, Markdown, plain text) | ✅ Shipped | Edits labelled "Confirmed by you" |
 | Rules-only mode | ✅ Shipped | Built first; also the fallback when Claude fails |
-| Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`. On screen: "Client replied?" on `/check` and in the live example; closed points quote the reply (marked "From reply"), and a reply log lists what each reply settled, in the client's words |
+| Improvement 1: client-reply loop + query log | ✅ Shipped (engine + API) | `applyReply` + reply mode in `/api/review`. On screen: the "Their answer" tab on `/check` ("Client replied?" in the live example on `/`); closed points quote the reply (marked "From reply"), and a reply log lists what each reply settled, in the client's words |
 | Improvement 2: questions that propose a default | ✅ Shipped | Every question has an open and a suggested-default wording, with a switch on screen, plus a short "why I'm asking" reason (English and Hinglish) |
 | Improvement 3: Hinglish | ✅ Shipped | Hinglish vague words, quotes kept in the client's spelling, 3 tones (formal, casual, Hinglish) |
 | Privacy: masking, length cap, nothing stored | ✅ Shipped, 🔄 one change | Masking of text before any check or API call (audio: the transcript is masked before the check); 4,000-character cap (20,000 for call transcripts); no request logging. **Change from Round 1:** a proposal the freelancer chooses to share is stored (the deal and its status only, never the chat), and deleted 30 days after its last activity; everything else is still kept only in the browser |
-| Per-visitor rate limit | 🔄 Changed | Serverless memory doesn't persist between calls; the Anthropic spending cap is the real cost guard instead |
+| Per-visitor rate limit | ✅ Shipped | `src/lib/server/limits.ts`: 20 checks and 6 transcriptions a minute per visitor, plus daily caps for the whole server, counted in Upstash; over the limit the check still runs, rules only |
 | Claude Sonnet 5.5 behind one interface | ✅ Shipped | `Extractor` interface; a fake is used in tests |
 | Accuracy test + trap request on every change | ✅ Shipped | 32 cases, CI guard |
 | Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; real messages go in `testset/real/` as they arrive |
@@ -146,7 +148,8 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 ## Run locally
 
 ```bash
-cp .env.example .env.local   # optional keys: ANTHROPIC_API_KEY (without it: rules-only), GROQ_API_KEY (audio)
+cp .env.example .env.local   # optional keys: ANTHROPIC_API_KEY (without it: rules-only), GROQ_API_KEY (audio),
+                             # KV_REST_API_URL + KV_REST_API_TOKEN (Upstash; without them, shared proposals stay in memory)
 npm install
 npm run dev                  # http://localhost:3000
 npm test                     # unit tests
@@ -161,7 +164,7 @@ npm run try:claude           # smoke test the real model on the demo samples
 | Member | Role | Contribution |
 | --- | --- | --- |
 | **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link, the deal page, the contract and law checks, the proposal presentation and audio transcription (`/api/transcribe`); the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
-| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for any chat, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device); the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI, privacy and screen tests (174 of the 416); Vercel deployment; user tests |
+| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for any chat, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device), then the four stages on `/check` (Reply, Their answer, Scope, Quote), scope lock and revision rounds, "Is this extra?", voice notes and call recordings, the client pages `/c` and `/d`, the quote and terms form with the law checks, the UPI button and QR, and "Share proposal"; the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI, privacy and screen tests (174 of the 416); Vercel deployment; user tests |
 
 Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
 
@@ -169,7 +172,7 @@ Each member commits their own work from their own GitHub account, so the history
 
 - **AI assistance:** most of the code was written with Claude Code (Anthropic) as a pair programmer, then reviewed, tested and committed by the member who owns that part. Claude Sonnet 5.5 is also the product's language model. Question wording comes from fixed templates, not AI. Gemini (Google) and Claude were used for desk research (the pattern analysis behind the synthetic test set, and the UX research); Gemini is not part of the product. Audio transcription uses Groq's hosted Whisper model; recordings are sent to Groq once for transcription and are not stored by us. The app asks users to upload only calls the other person knows were recorded.
 - **Prior work:** team members have worked on earlier projects involving AI text extraction.
-- **Open source:** Next.js, React, Tailwind CSS, shadcn/ui and Radix, lucide-react, motion, sonner, Zod and Vitest, used under their licences.
+- **Open source:** Next.js, React, Tailwind CSS, shadcn/ui and Radix, lucide-react, motion, sonner, qrcode.react, Zod and Vitest, used under their licences.
 - **Data:** no real client messages are in this repository. Interviewees are anonymous.
 
 _Not legal advice: briefs are drafts for discussion with the client._
