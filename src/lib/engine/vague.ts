@@ -65,6 +65,9 @@ export const VAGUE_WORDS: VagueWord[] = [
   { phrase: "negotiable", slot: "budget", why: "no amount", measurable: true },
   // Scope and revisions
   { phrase: "small tweaks", slot: "revisions", why: "no limit on changes" },
+  { phrase: "unlimited revisions", slot: "revisions", why: "no limit on changes" },
+  { phrase: "unlimited changes", slot: "revisions", why: "no limit on changes" },
+  { phrase: "unlimited rounds", slot: "revisions", why: "no limit on changes" },
   { phrase: "reasonable revisions", slot: "revisions", why: "no limit on changes" },
   { phrase: "thoda sa", slot: "scope", why: "no amount" },
   { phrase: "adjust kar lena", slot: "scope", why: "open-ended change" },

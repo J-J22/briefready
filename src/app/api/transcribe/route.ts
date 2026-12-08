@@ -3,10 +3,17 @@
 
 import { createGroqTranscriber } from "@/lib/ai/transcribe";
 import { handleTranscribe } from "@/lib/api/handleTranscribe";
+import { serverStore } from "@/lib/server/store";
+import { hit, LIMITS, minute, today, visitor } from "@/lib/server/limits";
 
 const transcriber = process.env.GROQ_API_KEY ? createGroqTranscriber(process.env.GROQ_API_KEY) : null;
 
 export async function POST(req: Request): Promise<Response> {
+  const store = serverStore();
+  if ((await hit(store, `rl:stt:${visitor(req)}:${minute()}`, LIMITS.transcribePerMinute, 120)) ||
+      (await hit(store, `rl:stt:${today()}`, LIMITS.transcribePerDay, 2 * 86400))) {
+    return Response.json({ ok: false, error: "Too many recordings right now. Wait a minute, or paste the text instead." }, { status: 429, headers: { "Cache-Control": "no-store" } });
+  }
   let file: unknown = null;
   try {
     file = (await req.formData()).get("file");

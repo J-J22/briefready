@@ -134,3 +134,11 @@ describe("two taps at once", () => {
     expect(ev.filter((e) => e.type === "accepted")).toHaveLength(1);
   });
 });
+
+describe("review fix: GST range", () => {
+  it("negative or silly GST can't lower the total", async () => {
+    const { validateDeal } = await import("@/lib/engine/deal");
+    expect(validateDeal({ ...deal, gst: { id: "X", pct: -50 } })).toBeNull();
+    expect(buildDeal(locked, { lines: [{ label: "x", amount: 1000 }], from: "A", gstin: "27ABCDE1234F1Z5", gstPct: -40 }).gst?.pct).toBe(0);
+  });
+});

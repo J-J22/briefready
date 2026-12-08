@@ -92,7 +92,7 @@ async function withLock(
 ): Promise<Res> {
   const lock = `lock:${id}`;
   for (let i = 0; i < 5; i++) {
-    if (await store.setNew(lock, "1", 5)) {
+    if (await store.setNew(lock, "1", 20)) { // longer than a slow update (store calls time out at 5 s)
       try {
         return await fn();
       } finally {
@@ -212,7 +212,7 @@ async function addEventLocked(
   const body = (raw ?? {}) as { type?: unknown; name?: unknown };
   const st = statusOf(s);
   if (body.type === "opened") {
-    s.opens += 1;
+    s.opens = Math.min(s.opens + 1, 9999);
     if (!st.opened) s.events = appendEvent(id, s.events, "opened", {}, now);
   } else if (body.type === "accepted") {
     const name =

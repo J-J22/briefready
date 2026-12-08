@@ -142,7 +142,7 @@ export function buildDeal(locked: LockedScope, terms: DealTerms, opts: { tone?: 
     open: c.open.map((o) => o.name),
     lines,
     adv,
-    gst: gstin ? { id: cut(gstin, 15), pct: terms.gstPct ?? 18 } : null,
+    gst: gstin ? { id: cut(gstin, 15), pct: Math.min(28, Math.max(0, terms.gstPct ?? 18)) } : null,
     from: cut(terms.from.trim() || "Your freelancer", 40),
     ...(terms.to?.trim() ? { to: cut(terms.to.trim(), 40) } : {}),
     ...(terms.payNote?.trim() ? { pay: cut(terms.payNote.trim(), 80) } : {}),
@@ -236,7 +236,7 @@ export function validateDeal(raw: unknown): Deal | null {
     Array.isArray(x.lines) && x.lines.length <= MAX_LINES &&
     x.lines.every((l) => l && isStr(l.label) && typeof l.amount === "number" && Number.isFinite(l.amount) && l.amount > 0) &&
     (x.adv === null || (typeof x.adv === "number" && x.adv > 0 && x.adv <= 100)) &&
-    (x.gst === null || (typeof x.gst === "object" && isStr((x.gst as { id?: unknown }).id) && typeof (x.gst as { pct?: unknown }).pct === "number")) &&
+    (x.gst === null || (typeof x.gst === "object" && isStr((x.gst as { id?: unknown }).id) && typeof (x.gst as { pct?: unknown }).pct === "number" && (x.gst as { pct: number }).pct >= 0 && (x.gst as { pct: number }).pct <= 28)) &&
     isStr(x.from) && (x.to === undefined || isStr(x.to)) && (x.pay === undefined || isStr(x.pay)) &&
     (x.upi === undefined || (isStr(x.upi) && UPI_RE.test(x.upi)));
   if (!ok) return null;

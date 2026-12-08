@@ -67,6 +67,15 @@ export function buildReview(input: ReviewInput): Review {
     if (slot) touched.add(slot);
   });
 
+  // A decision settled by a later AI item isn't also left open by an earlier unclear one: that one
+  // stays visible as a loose vague word (slot null), so nothing is hidden.
+  for (const it of items) {
+    if (it.label === "unclear" && it.slot && settled.has(it.slot)) {
+      it.slot = null;
+      if (!it.claim && it.quote) it.claim = `"${it.quote.text}"`;
+    }
+  }
+
   // 2. Facts the code finds word for word (amounts, dates, counts), for decisions still open.
   for (const f of findCodeFacts(request)) {
     const slot = usable(f.slot);
@@ -237,10 +246,11 @@ export function applyReply(review: Review, replyText: string, aiItems?: AiItem[]
   for (const a of aiItems ?? []) {
     if (!a.slot || !open.has(a.slot) || found.has(a.slot)) continue;
     const m = findQuote(reply, a.quote);
-    if (m && !m.ambiguous) found.set(a.slot, { claim: a.claim, by: "ai", m });
+    // A vague word always blocks Confirmed, in replies too ("deadline is asap" stays open).
+    if (m && !m.ambiguous && !findVague(m.text).length) found.set(a.slot, { claim: a.claim, by: "ai", m });
   }
   for (const f of findCodeFacts(reply)) {
-    if (open.has(f.slot) && !found.has(f.slot)) found.set(f.slot, { claim: f.claim, by: "code", m: f });
+    if (open.has(f.slot) && !found.has(f.slot) && !findVague(f.text).length) found.set(f.slot, { claim: f.claim, by: "code", m: f });
   }
 
   const at = now.toISOString();

@@ -35,11 +35,11 @@ const Body = z.discriminatedUnion("mode", [
     // the engine only reads it and builds a new one.
     review: z.object({
       request: z.string().max(MAX_CALL_CHARS),
-      replies: z.array(z.string()),
+      replies: z.array(z.string().max(MAX_CHARS)).max(30),
       projectType: z.enum(PROJECT_TYPES),
-      items: z.array(z.object({ id: z.string(), label: z.string() }).passthrough()),
-      questions: z.array(z.object({ slot: z.string(), included: z.boolean() }).passthrough()),
-      log: z.array(z.object({ at: z.string(), question: z.string() }).passthrough()),
+      items: z.array(z.object({ id: z.string(), label: z.string() }).passthrough()).max(200),
+      questions: z.array(z.object({ slot: z.string(), included: z.boolean() }).passthrough()).max(20),
+      log: z.array(z.object({ at: z.string(), question: z.string() }).passthrough()).max(200),
     }).passthrough(),
   }),
   z.object({
@@ -68,9 +68,12 @@ export type Deps = {
 
 export async function handleReview(raw: unknown, deps: Deps): Promise<ReviewResponse> {
   const tooLong = (raw as { request?: unknown; reply?: unknown; ask?: unknown; origin?: unknown } | null);
+  // The longer cap is only for a call transcript checked as a new request; replies and asks stay at 4,000.
   const cap = tooLong?.origin === "call" ? MAX_CALL_CHARS : MAX_CHARS;
-  if (tooLong && [tooLong.request, tooLong.reply, tooLong.ask].some((t) => typeof t === "string" && t.length > cap)) {
-    return { status: 413, body: { ok: false, error: `That message is too long. Please keep it under ${cap.toLocaleString("en")} characters.` } };
+  const tooBig = (t: unknown, max: number) => typeof t === "string" && t.length > max;
+  if (tooLong && (tooBig(tooLong.request, cap) || tooBig(tooLong.reply, MAX_CHARS) || tooBig(tooLong.ask, MAX_CHARS))) {
+    const max = tooBig(tooLong.request, cap) ? cap : MAX_CHARS;
+    return { status: 413, body: { ok: false, error: `That message is too long. Please keep it under ${max.toLocaleString("en")} characters.` } };
   }
   const parsed = Body.safeParse(raw);
   if (!parsed.success) {
