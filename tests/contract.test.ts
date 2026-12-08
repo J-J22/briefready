@@ -95,3 +95,36 @@ describe("contract (F): link, tamper check, export", () => {
     expect(txt).toContain("Accepted by: ____");
   });
 });
+
+describe("Q34 (N → J) fixes", () => {
+  it("(1) the fingerprint is the same for tone 'whatsapp' and 'casual' (old quotes keep matching)", async () => {
+    const { dealFingerprint } = await import("@/lib/engine/deal");
+    expect(dealFingerprint({ ...deal, tone: "casual" as never })).toBe(dealFingerprint({ ...deal, tone: "whatsapp" as never }));
+  });
+  it("(3) the advance is due before work starts; the balance within N days; 100% advance says so", () => {
+    const pay = buildContract(deal).clauses.find((c) => c.heading === "Payment")!.text;
+    expect(pay).toContain("The advance of ₹15,000 is due before work starts");
+    expect(pay).toContain("The balance of ₹15,000 is due within 15 days of delivery");
+    const full = buildDeal(locked, { ...terms, advancePct: 100 }, { now });
+    expect(buildContract(full).clauses.find((c) => c.heading === "Payment")!.text).toBe("The full fee of ₹30,000 is due before work starts.");
+  });
+  it("(4) assignment with years and territory raises no red flags; without them it does", () => {
+    const missing = buildDeal(locked, { ...terms, contract: { ip: "assign" } }, { now });
+    expect(buildContract(missing).findings.filter((f) => f.severity === "red").map((f) => f.ruleId)).toEqual(expect.arrayContaining(["ASG-01", "ASG-02"]));
+    const full = buildDeal(locked, { ...terms, contract: { ip: "assign", ay: 5, at: "India" } }, { now });
+    expect(buildContract(full).findings.filter((f) => f.severity === "red")).toEqual([]);
+    expect(buildContract(full).clauses.find((c) => c.heading === "Copyright")!.text).toContain("for 5 years from the date of assignment, in India");
+  });
+  it("(5) a bad Udyam number drops only that field, not the other choices", () => {
+    const d = buildDeal(locked, { ...terms, contract: { dd: "2027-01-20", pd: 10, ud: { n: "nope", c: "micro" } } }, { now });
+    expect(d.c).toEqual({ dd: "2027-01-20", pd: 10 });
+  });
+  it("(6) 'Where the scope comes from' is always there, so dropping quotes doesn't change the clauses", () => {
+    const noQuotes = { ...deal, d: deal.d.map(({ c }) => ({ c })) };
+    expect(buildContract(noQuotes).clauses).toEqual(buildContract(deal).clauses);
+  });
+  it("(7) written approval no longer points at contact details the agreement doesn't have", () => {
+    const t = buildContract(deal).clauses.find((c) => c.heading === "Written approval")!.text;
+    expect(t).not.toContain("contact details in this agreement");
+  });
+});

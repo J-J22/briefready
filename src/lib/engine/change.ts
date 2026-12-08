@@ -171,7 +171,7 @@ const T: Record<Tone, {
 
 /** "Add online ordering" / "Move the launch to 10 Jan" → "online ordering" / "the launch to 10 Jan" (a safety net for verb-style claims). */
 const nounPhrase = (t: string) => t.replace(/^(please\s+)?(also\s+)?(add|include|put|create|build|set up|make|move|change|shift)\s+(in\s+|an?\s+)?/i, "").trim() || t;
-const KEEP_CAPS = /^(Instagram|Razorpay|Google|Facebook|YouTube|LinkedIn|Shopify|Paytm|Zomato|Swiggy|Hindi|English)\b/;
+const KEEP_CAPS = /^(Instagram|WhatsApp|Razorpay|Google|Facebook|YouTube|LinkedIn|Shopify|Paytm|Zomato|Swiggy|Hindi|English)\b/;
 const lowerFirst = (t: string) => (/^[A-Z](?:[a-z]|\s)/.test(t) && !KEEP_CAPS.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
