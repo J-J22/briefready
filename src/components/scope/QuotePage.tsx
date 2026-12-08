@@ -11,6 +11,7 @@ import { CopyIcon, Segmented, useCopy } from "../parts";
 import { dealsStore, prefsStore, scopesStore, type SavedDeal } from "../storage";
 import { NO_TERMS, overBudget, quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
+import { ShareProposal } from "./ShareProposal";
 import { Downloads, TermsFields } from "./Terms";
 
 const MAX_LINES = 8;
@@ -80,6 +81,11 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
       {saved?.accepted && (
         <p className="m-0 rounded-xl bg-unb px-3.5 py-3 text-[14px] leading-5 text-un">
           {saved.accepted.name} accepted the current quote. If you change it, they need to accept again.
+        </p>
+      )}
+      {saved?.shared && (
+        <p className="m-0 rounded-xl bg-unb px-3.5 py-3 text-[14px] leading-5 text-un">
+          The proposal you shared won’t change, and the client can still accept it. After editing, share a new one and tell them to use that.
         </p>
       )}
       {open > 0 && (
@@ -247,9 +253,10 @@ function Sent({ id, saved, edit }: { id: string; saved: SavedDeal; edit: () => v
         <a href={url} target="_blank" rel="noreferrer" className={OUTLINE}><Eye className="size-4" aria-hidden="true" /> See client page</a>
         {deal.c && <Downloads deal={deal} accepted={saved.accepted} className={OUTLINE} />}
       </div>
+      <ShareProposal id={id} saved={saved} />
       {!saved.accepted && <Acceptance id={id} saved={saved} />}
       <p className="m-0 text-[14px] leading-5 text-body">
-        The quote travels inside the link, not through our servers. It’s a quote and a record of acceptance, not legal advice.
+        With the normal link, the quote travels inside the link, not through our servers. It’s a quote and a record of acceptance, not legal advice.
       </p>
     </div>
   );

@@ -8,6 +8,7 @@
 import type { AiItem } from "@/lib/engine/review";
 import { useSyncExternalStore } from "react";
 import type { LockedScope, ProjectType, QuestionStyle, Tone } from "@/lib/types";
+import type { DealStatus } from "@/lib/api/handleDeals";
 import type { Deal } from "@/lib/engine/deal";
 import type { QuoteForm } from "./scopeView";
 import type { Choices } from "./view";
@@ -102,12 +103,22 @@ export const scopesStore = localStore<LockedScope[]>("briefready.scopes.v1", [],
 export const scopeChecksStore = localStore<Record<string, string>>("briefready.scopeChecks.v1", {});
 
 /** The quote made from a locked scope, by scope id. `deal` is exactly what was sent (an acceptance
- *  must match it); `form` is what the freelancer typed, for editing. */
-export type SavedDeal = { deal: Deal; form: QuoteForm; accepted?: { name: string; at: string } };
+ *  must match it); `form` is what the freelancer typed, for editing; `shared` is the
+ *  proposal page made from it (the key opens the freelancer's side). Editing the quote drops it. */
+export type SavedDeal = { deal: Deal; form: QuoteForm; accepted?: { name: string; at: string }; shared?: { id: string; ownerKey: string } };
 export function upgradeDeals(saved: Record<string, SavedDeal>): Record<string, SavedDeal> {
   return Object.fromEntries(Object.entries(saved).map(([id, d]) => [id, { ...d, deal: upgradeTone(d.deal) }]));
 }
 export const dealsStore = localStore<Record<string, SavedDeal>>("briefready.deals.v1", {}, upgradeDeals);
+
+/** What the proposal page says, saved next to the quote: an acceptance made there counts here too.
+ *  null = the page has expired, so it can be shared again. Ignored if the quote was changed since. */
+export function withProposalStatus(all: Record<string, SavedDeal>, id: string, proposal: string, status: Pick<DealStatus, "accepted"> | null): Record<string, SavedDeal> {
+  const saved = all[id];
+  if (saved?.shared?.id !== proposal) return all;
+  if (!status) return { ...all, [id]: { ...saved, shared: undefined } };
+  return status.accepted && !saved.accepted ? { ...all, [id]: { ...saved, accepted: status.accepted } } : all;
+}
 
 /** Adds or updates a check, newest first, keeping the last few. */
 export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {

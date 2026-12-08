@@ -468,7 +468,7 @@ export function Board({ audio, openScope }: { audio: boolean; openScope: OpenSco
                 {locked && <div key={`${locked.id}:${locked.lockedAt}`} hidden={stage !== "quote"}><Sheet><QuotePage id={locked.id} /></Sheet></div>}
               </>
             )}
-            <p className="m-0 text-[13px] leading-5 text-body">Nothing you paste is stored on our servers. Briefs are drafts to agree with your client, not legal advice.</p>
+            <p className="m-0 text-[13px] leading-5 text-body">Messages you paste aren’t stored on our servers. A proposal is saved only if you share one. Briefs are drafts to agree with your client, not legal advice.</p>
           </div>
         </div>
       </div>

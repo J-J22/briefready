@@ -95,7 +95,7 @@ export function Nav() {
         <div className="hidden flex-none items-center gap-3 md:flex">
           <span className="hidden items-center gap-1.5 whitespace-nowrap text-[13.5px] text-haze xl:inline-flex">
             <Lock className="size-3.5 text-mint" aria-hidden="true" />
-            No sign-up · Nothing stored
+            No sign-up · Chats not stored
           </span>
           <RecentMenu
             dark
@@ -179,7 +179,7 @@ export function Nav() {
                 Check a message <ArrowRight className="size-[18px]" aria-hidden="true" />
               </CheckLink>
               <span className="inline-flex items-center justify-center gap-1.5 text-[13.5px] text-haze">
-                <Lock className="size-3.5 text-mint" aria-hidden="true" /> No sign-up · Nothing stored
+                <Lock className="size-3.5 text-mint" aria-hidden="true" /> No sign-up · Chats not stored
               </span>
             </div>
           </motion.nav>

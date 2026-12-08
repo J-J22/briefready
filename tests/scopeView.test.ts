@@ -7,11 +7,29 @@ import { buildAcceptance, buildDeal, checkAcceptance, dealTotals, decodeDealLink
 import { countRevision, lockScope } from "@/lib/engine/scope";
 import { SLOTS } from "@/lib/engine/slots";
 import { NO_TERMS, daysNumber, dealExpired, linkMessage, neutralOption, overBudget, priceText, quoteProblem, readClientReply, roundsText, saveScope, scopeChanged, scopeFor, toTerms, type QuoteForm } from "@/components/scopeView";
-import { upgradeScopes } from "@/components/storage";
+import { upgradeScopes, withProposalStatus, type SavedDeal } from "@/components/storage";
 
 const review = buildReview({ request: "website chahiye, budget 20k" });
 const payload = { ...buildConfirmPayload(review), q: ["deadline", "content", "approver"] as ("deadline" | "content" | "approver")[] };
 const slot = (r: typeof review, s: string) => r.items.find((i) => i.slot === s)!;
+
+describe("shared proposal", () => {
+  const saved = { deal: {}, form: {}, shared: { id: "abcd2345", ownerKey: "k" } } as unknown as SavedDeal;
+  const accepted = { name: "Rohit", at: "2026-12-09T04:00:00.000Z" };
+  it("an acceptance on the proposal page counts on the quote screen", () => {
+    expect(withProposalStatus({ s: saved }, "s", "abcd2345", { accepted }).s.accepted).toEqual(accepted);
+  });
+  it("is ignored once the quote was edited or removed", () => {
+    const edited = { s: { ...saved, shared: undefined } };
+    expect(withProposalStatus(edited, "s", "abcd2345", { accepted })).toBe(edited);
+    expect(withProposalStatus({}, "s", "abcd2345", { accepted })).toEqual({});
+  });
+  it("an expired page can be shared again; no news changes nothing", () => {
+    expect(withProposalStatus({ s: saved }, "s", "abcd2345", null).s.shared).toBeUndefined();
+    const all = { s: saved };
+    expect(withProposalStatus(all, "s", "abcd2345", { accepted: null })).toBe(all);
+  });
+});
 
 describe("client link", () => {
   it("no chip on the client page says I or you (they'd swap meaning)", () => {

@@ -102,7 +102,7 @@ function useIntro(): boolean {
   return intro;
 }
 
-const TRUST = ["No sign-up", "Nothing stored", "Hinglish ready"];
+const TRUST = ["No sign-up", "Chats not stored", "Hinglish ready"];
 
 export function Hero() {
   const handoff = useHandoff();

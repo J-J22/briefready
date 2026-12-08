@@ -13,7 +13,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const FAQ = [
   { q: "Does BriefReady make things up?", a: "No. A point is Confirmed only if the client’s exact words are in the message. Anything the AI suggests that isn’t there is dropped, and you’re told it was dropped." },
-  { q: "Is my client’s message stored?", a: "Not on our servers. Phones and emails are hidden on your device first. Your last five checks are kept in this browser only, and “Clear all” removes them." },
+  { q: "Is my client’s message stored?", a: "Not on our servers. Phones and emails are hidden on your device first. Your last five checks are kept in this browser only, and “Clear all” removes them. If you choose “Share proposal”, that quote, with the names and client words in it, is saved until 30 days after the last activity." },
   { q: "What if the AI is down?", a: "You still get a full check from the built-in rules, marked “Quick check”. Every line still quotes the message, so nothing is guessed." },
   { q: "Does it work for logos, apps and writing jobs?", a: "Yes. The project type is detected from the message and you can change it; the decisions and the “Not included” line change with it." },
 ];
