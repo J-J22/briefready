@@ -21,7 +21,7 @@ import {
 import type { AiState, ReplyResult } from "../check/CheckProvider";
 import { CopyButton, CopyIcon, EmailButton, Num, Provenance, Segmented, ShareButton, StatusChip, kindOf, useCopy, writeClipboard } from "../parts";
 import { notIncludedStore, prefsStore } from "../storage";
-import { agreedIn, changesIn, unreadIn, type Accepted, type Change } from "../replyRead";
+import { agreedIn, changesIn, pendingIn, unreadIn, type Accepted, type Change } from "../replyRead";
 import { briefGroups, briefLine, chatRuns, claimText, riskView, slotCells, tally, whyParts, type BriefLine } from "../view";
 import { around } from "./Message";
 
@@ -947,14 +947,15 @@ export function ReplyPage({ c, next, extra }: { c: Ctx; next?: { label: string; 
   const last = c.lastReply;
   const closed = last?.closed ?? [];
   const vague = last?.vague ?? [];
-  const changes = last ? changesIn(c.review, last.text) : [];
-  const agreed = last ? agreedIn(c.review, last.text, last.asked).filter((a) => !changes.some((x) => x.slot === a.slot)) : [];
+  const newest = last ? changesIn(c.review, last.text).map((x) => ({ ...x, source: last.text })) : [];
+  const changes = [...newest, ...pendingIn(c.review).filter((x) => !newest.some((n) => n.slot === x.slot))];
+  const agreed = last ? agreedIn(c.review, last.text, last.asked).filter((a) => !changes.some((x) => x.slot === a.slot)).map((x) => ({ ...x, source: last.text })) : [];
   const offers = [...changes, ...agreed];
-  const unread = last ? unreadIn(c.review, last.text, changes) : [];
+  const unread = last ? unreadIn(c.review, last.text, newest) : [];
   const at = last ? c.review.replies.indexOf(last.text.trim()) : -1;
   const applied = c.review.items.some((i) => i.slot && c.changed.includes(i.slot) && i.quote?.source === "reply" && (i.quote.reply === at || (!!last?.note && last.text.includes(i.quote.text))));
-  const accept = (list: Change[]) =>
-    c.correct(list.map((x) => ({ slot: x.slot, text: last!.text, claim: x.to, quote: x.quote.text })), list.length === 1 ? `${list[0].name}: ${claimText(list[0].to, list[0].name)}` : `${list.length} points ${list.some((x) => x.from) ? "updated" : "settled"}`);
+  const accept = (list: (Change & { source: string })[]) =>
+    c.correct(list.map((x) => ({ slot: x.slot, text: x.source, claim: x.to, quote: x.quote.text })), list.length === 1 ? `${list[0].name}: ${claimText(list[0].to, list[0].name)}` : `${list.length} points ${list.some((x) => x.from) ? "updated" : "settled"}`);
 
   return (
     <div className="flex flex-col gap-3 px-[18px] pb-5 pt-4">
@@ -997,9 +998,9 @@ export function ReplyPage({ c, next, extra }: { c: Ctx; next?: { label: string; 
         </div>
       </form>
 
-      {last && (
+      {(last || offers.length > 0) && (
         <div className="flex flex-col gap-3" aria-live="polite">
-          {(closed.length > 0 || vague.length > 0 || last.note || (!offers.length && !unread.length)) && (
+          {last && (closed.length > 0 || vague.length > 0 || last.note || (!offers.length && !unread.length)) && (
             <div className={`rounded-xl px-3.5 py-3 text-[14.5px] leading-[22px] ${closed.length || applied ? "bg-repb text-rep" : "bg-soft2 text-body"}`}>
               {closed.length
                 ? <><strong className="font-semibold">{closed.length} point{closed.length > 1 ? "s" : ""} settled:</strong> {closed.join(", ")}</>
@@ -1069,7 +1070,7 @@ export function ReplyPage({ c, next, extra }: { c: Ctx; next?: { label: string; 
                         {c.review.items.filter((i) => i.slot).map((i) => {
                           const name = slotFor(c.review.projectType, i.slot!).name;
                           return (
-                            <DropdownMenuItem key={i.id} onSelect={() => accept([{ itemId: i.id, slot: i.slot!, name, from: "", to: u.text.charAt(0).toUpperCase() + u.text.slice(1), quote: u }])}>{name}</DropdownMenuItem>
+                            <DropdownMenuItem key={i.id} onSelect={() => accept([{ itemId: i.id, slot: i.slot!, name, from: "", to: u.text.charAt(0).toUpperCase() + u.text.slice(1), quote: u, source: last!.text }])}>{name}</DropdownMenuItem>
                           );
                         })}
                       </DropdownMenuContent>

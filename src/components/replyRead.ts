@@ -158,6 +158,22 @@ export function changesIn(review: Review, raw: string): Change[] {
   return out;
 }
 
+/** Changes from every reply that nobody applied yet, newest first, one per point. Reading a second
+ *  reply (or reloading) must not lose "the budget can go to 45k" from the first. */
+export function pendingIn(review: Review): (Change & { source: string })[] {
+  const out: (Change & { source: string })[] = [];
+  for (let at = review.replies.length - 1; at >= 0; at--) {
+    const source = review.replies[at];
+    if (review.replies.indexOf(source) !== at || source.includes("BR1.")) continue; // client link answers carry their own code
+    for (const c of changesIn(review, source)) {
+      const q = review.items.find((i) => i.id === c.itemId)?.quote;
+      if (q?.source === "reply" && (q.reply ?? 0) > at) continue; // a newer reply already decided this
+      if (!out.some((x) => x.slot === c.slot)) out.push({ ...c, source });
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- "YES"
 
 /** What a "yes" agrees to: the suggestion inside each question, in a few words. The first chip says

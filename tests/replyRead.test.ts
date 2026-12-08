@@ -6,7 +6,7 @@ import { PROJECT_TYPES, slotFor } from "@/lib/engine/projectTypes";
 import { applyReply, buildReview } from "@/lib/engine/review";
 import { SLOTS } from "@/lib/engine/slots";
 import type { ProjectType, SlotId } from "@/lib/types";
-import { agreedIn, changesIn, unreadIn, type Change } from "@/components/replyRead";
+import { agreedIn, changesIn, pendingIn, unreadIn, type Change } from "@/components/replyRead";
 import { NO_CHOICES, applyChoices, askedQuestions } from "@/components/view";
 
 const cafe = buildReview({ request: SAVED_SAMPLES[1].request, aiItems: SAVED_SAMPLES[1].items }); // budget 20k tak, diwali se pehle
@@ -104,6 +104,18 @@ describe("a plain yes", () => {
         if (n) expect(slotFor(type, slot as SlotId).question.formal.withDefault + slotFor(type, slot as SlotId).question.casual.withDefault).toContain(n);
       }
     }
+  });
+});
+
+describe("changes nobody applied yet", () => {
+  const two = applyReply(applyReply(cafe, "budget can go to 45k"), "I will send the photos");
+  it("stay on offer after a second reply", () => expect(pendingIn(two).map((c) => c.to)).toContain("Budget: 45k"));
+  it("only the newest amount is offered, and applying it clears both", () => {
+    const r = applyReply(two, "make it 50k");
+    const budget = pendingIn(r).filter((c) => c.slot === "budget");
+    expect(budget.map((c) => c.to)).toEqual(["Budget: 50k"]);
+    const done = applyChoices(r, { ...NO_CHOICES, corrections: saved("make it 50k", budget) });
+    expect(pendingIn(done).filter((c) => c.slot === "budget")).toEqual([]);
   });
 });
 
