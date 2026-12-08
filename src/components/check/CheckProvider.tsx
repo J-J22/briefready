@@ -222,10 +222,10 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
   const review = useMemo(() => (withReplies ? applyChoices(withReplies, s.choices) : null), [withReplies, s.choices]);
 
   const [replying, setReplying] = useState(false);
-  const baseNow = useRef(base);
+  const keyNow = useRef(key);
   useEffect(() => {
-    baseNow.current = base;
-  }, [base]);
+    keyNow.current = key;
+  }, [key]);
   const [replyNote, setReplyNote] = useState<(ReplyResult & { key: string }) | null>(null);
   const lastReply = replyNote?.key === key && s.replies.length ? replyNote : null;
 
@@ -292,7 +292,7 @@ export function CheckProvider({ children, start = "example", handed = null }: { 
     setReplying(true);
     const res = await post({ mode: "reply", review: withReplies, reply });
     setReplying(false);
-    if (baseNow.current !== base) return; // another message was opened while this one was read
+    if (keyNow.current !== key) return; // another message was opened while this one was read
     const next = res?.review ?? applyReply(withReplies, reply);
     const closed = next.log.slice(withReplies.log.length).map((l) => l.question);
     setReplied({ base, count: s.replies.length + 1, review: next });

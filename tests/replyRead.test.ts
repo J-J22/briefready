@@ -44,9 +44,11 @@ describe("changes to settled points", () => {
   it.each(["diwali se pehle hi chahiye", "yes before Diwali", "I'll send the photos in 2 days", "not before christmas"])(
     "not a new deadline: %s", (text) => expect(read(text).deadline).toBeUndefined());
 
-  it("keeps '5 days' when the engine settled an open deadline as 'before diwali'", () => {
-    const open = buildReview({ request: "website chahiye" });
-    expect(read("i want it 5 days before diwali", open).deadline).toBe("Deadline: 5 days before diwali");
+  it("keeps '5 days' when the deadline was still open", () => {
+    const text = "i want it 5 days before diwali";
+    const r = applyReply(buildReview({ request: "website chahiye" }), text);
+    expect(r.items.find((i) => i.slot === "deadline")!.quote!.text).toBe("5 days before diwali");
+    expect(changesIn(r, text)).toEqual([]);
   });
 
   it("applied changes quote the reply, keep one copy of it, and can be undone", () => {
