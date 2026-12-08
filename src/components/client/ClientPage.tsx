@@ -9,6 +9,7 @@ import { Check } from "lucide-react";
 import type { SlotId } from "@/lib/types";
 import { buildClientReply, clientNotIncluded, clientQuestions, decodeConfirmLink, type ClientAnswers, type ClientQuestion, type ConfirmPayload } from "@/lib/engine/link";
 import { CopyButton, ShareButton } from "../parts";
+import { voice } from "@/lib/engine/voice";
 import { neutralOption, vagueIn } from "../scopeView";
 import { LinkShell } from "./Shell";
 
@@ -139,7 +140,7 @@ function QuestionCard({ q, n, value, set, t }: { q: ClientQuestion; n: number; v
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3.5 py-2 text-left text-[15px] font-medium leading-5 transition-colors ${on ? "border-ink bg-ink text-white" : "border-line2 bg-white text-ink hover:bg-soft"}`}
             >
               {on && <Check className="size-4 flex-none" strokeWidth={2.5} aria-hidden="true" />}
-              {o}
+              {voice(o, "client")}
             </button>
           );
         })}

@@ -7,7 +7,8 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Copy, Check, FileCheck2, FileText, Link2, ListChecks, Mail, MessageSquareReply, MoreHorizontal, Plus, ReceiptIndianRupee, Share2, X } from "lucide-react";
-import { buildReadback, type ReadbackFormat } from "@/lib/engine/readback";
+import { buildReadback, notIncludedFor, type ReadbackFormat } from "@/lib/engine/readback";
+import { voice } from "@/lib/engine/voice";
 import { slotFor } from "@/lib/engine/projectTypes";
 import type { Question, Review, SlotId } from "@/lib/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -59,7 +60,7 @@ function Facts({ review, active, setActive, pinned, pin, openLine, fallback }: {
             onBlur={() => setActive(null)}
             className={`hx ${i.quote?.source === "reply" ? "hx-r" : "hx-c"} ${active === i.id ? "hx-on" : ""} cursor-pointer text-ink`}
           >
-            {i.claim.replace(/^Deliverable:\s*/i, "")}
+            {voice(i.claim.replace(/^Deliverable:\s*/i, ""), "freelancer")}
           </span>
           {k < said.length - 1 ? "; " : ""}
         </span>
@@ -180,7 +181,7 @@ export function ReplyPane({ c, pinned, pin, a }: { c: PageCtx; pinned: string | 
             <ul className="m-0 mt-1.5 flex list-none flex-wrap gap-2 p-0">
               {mine.map((i) => (
                 <li key={i.id} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-lg bg-youb pl-3 text-[15px] leading-5 text-you">
-                  <span className="min-w-0 break-words py-1.5">{i.claim}</span>
+                  <span className="min-w-0 break-words py-1.5">{voice(i.claim, "freelancer")}</span>
                   {i.slot && (
                     <button type="button" aria-label={`Remove my answer: ${i.claim}`} onClick={() => c.unanswer(i.slot as SlotId)} className="grid size-9 flex-none place-items-center rounded-lg hover:bg-white/60">
                       <X className="size-4" aria-hidden="true" />
@@ -206,7 +207,7 @@ export function ReplyPane({ c, pinned, pin, a }: { c: PageCtx; pinned: string | 
             }}
             className="cursor-pointer rounded-sm underline decoration-miss decoration-dotted underline-offset-4 hover:decoration-ink"
           >
-            {full.notIncluded}
+            {notIncludedFor(full)}
           </span>
         </p>
 
@@ -227,7 +228,7 @@ export function ReplyPane({ c, pinned, pin, a }: { c: PageCtx; pinned: string | 
 
         {waiting.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-soft px-3 py-2.5">
-            <span className="text-[14px] leading-5 text-body">Not in this message:</span>
+            <span className="text-[14px] leading-5 text-body">Not asked in this reply:</span>
             {waiting.map(({ item, question }) => (
               <button
                 key={item.id}

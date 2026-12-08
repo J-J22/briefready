@@ -140,7 +140,7 @@ export function dealExpired(deal: Deal, now = new Date()): boolean {
 const NEUTRAL: Record<string, string> = {
   "You send text + photos": "Client sends text + photos",
   "I write the text (extra)": "Freelancer writes the text (extra)",
-  "Live on your domain, tested on phone": "Live on the client’s domain, tested on phone",
+  "Live on your domain, tested on phone": "Live on the client's domain, tested on phone",
   "You sign off alone": "Client signs off alone",
   "Will share 2 sites I like": "Client shares 2 sites they like",
   "You'll update it yourself": "Client updates it themselves",
@@ -148,7 +148,7 @@ const NEUTRAL: Record<string, string> = {
   "I set them up for you": "Freelancer sets them up",
   "You share notes + keywords": "Client shares notes + keywords",
   "I research from scratch": "Freelancer researches from scratch",
-  "Published on your site": "Published on the client’s site",
+  "Published on your site": "Published on the client's site",
   "You send all footage + music": "Client sends all footage + music",
   "I source stock footage (extra)": "Freelancer sources stock footage (extra)",
 };

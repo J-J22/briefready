@@ -7,6 +7,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, FileDown } from "lucide-react";
 import { DEAL_NOTES, buildAcceptance, dealTotals, decodeDealLink, formatDate, formatINR, type Deal } from "@/lib/engine/deal";
+import { voice } from "@/lib/engine/voice";
 import { CopyButton, ShareButton } from "../parts";
 import { dealExpired, scopeDate } from "../scopeView";
 import { OUTLINE } from "../scope/bits";
@@ -86,7 +87,7 @@ function Proofs({ list }: { list: Deal["d"] }) {
         <li key={i} className="flex gap-2.5">
           <Check className="mt-1 size-4 flex-none text-ok" strokeWidth={2.5} aria-hidden="true" />
           <span className="min-w-0 break-words">
-            {x.c}
+            {voice(x.c, "freelancer")}
             {x.q && <span className="block font-serif text-[16px] italic leading-[23px]"><span className="hx hx-c">“{x.q}”</span></span>}
           </span>
         </li>
@@ -128,7 +129,7 @@ function Quote({ deal }: { deal: Deal }) {
             {deal.a.length > 0 && <Row label={t.also}><Proofs list={deal.a} /></Row>}
             {deal.ni.length > 0 && <Row label={t.not}>{deal.ni.join(", ")}</Row>}
             <Row label={t.rev}>{deal.rev ?? tbc}</Row>
-            <Row label={t.ap}>{deal.ap ?? tbc}</Row>
+            <Row label={t.ap}>{deal.ap ? voice(deal.ap, "freelancer") : tbc}</Row>
             <Row label={t.dl}>{deal.dl ?? tbc}</Row>
             {deal.open.length > 0 && <Row label={t.open}>{deal.open.join(", ")}</Row>}
             <Row label={t.price}>
@@ -180,8 +181,8 @@ function Actions({ deal, t, done, setDone }: { deal: Deal; t: typeof EN; done: D
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState(deal.to ?? "");
   const pdf = (
-    <button type="button" onClick={() => window.print()} className={SECOND}>
-      <FileDown className="size-4" aria-hidden="true" /> {t.pdf}
+    <button type="button" onClick={() => window.print()} aria-label={t.pdf} className={SECOND}>
+      <FileDown className="size-4" aria-hidden="true" /> <span className="sm:hidden">PDF</span><span className="max-sm:hidden">{t.pdf}</span>
     </button>
   );
 
