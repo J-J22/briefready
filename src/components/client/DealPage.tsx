@@ -39,6 +39,7 @@ const EN = {
   payBy: (sum: string) => `Pay ${sum} by UPI`,
   scan: "Scan with any UPI app, or use the UPI ID.",
   payCheck: (from: string) => `The money goes straight to ${from}. Check the name in your UPI app before you pay.`,
+  scanShort: "Scan to pay the advance",
   copyId: "Copy UPI ID",
   accept: "Accept quote",
   acceptBoth: "Accept quote and terms",
@@ -67,6 +68,7 @@ const HI: typeof EN = {
   payBy: (sum) => `UPI se ${sum} bhejiye`,
   scan: "Kisi bhi UPI app se scan kijiye, ya UPI ID use kijiye.",
   payCheck: (from) => `Paise seedhe ${from} ko jaate hain. Pay karne se pehle UPI app mein naam check kar lijiye.`,
+  scanShort: "Advance ke liye scan kijiye",
   copyId: "UPI ID copy karo",
   name: "Aapka naam",
   expired: (d) => `Yeh quote ${d} tak valid tha. Naya quote maang lijiye.`,
@@ -140,7 +142,10 @@ function PayAdvance({ deal, t, done }: { deal: Deal; t: typeof EN; done: Done })
         </div>
         <p className="m-0 mt-3 text-[14px] leading-5 text-body">{t.payCheck(deal.from)}</p>
       </div>
-      <QRCodeSVG value={link} size={168} marginSize={2} title={t.payBy(formatINR(advance))} className="flex-none rounded-xl border border-line max-sm:hidden" />
+      <figure className="m-0 flex flex-none flex-col items-center gap-2 max-sm:hidden">
+        <QRCodeSVG value={link} size={168} marginSize={2} title={t.payBy(formatINR(advance))} className="rounded-xl border border-line" />
+        <figcaption className="text-[14px] font-semibold leading-5 text-ink">{t.scanShort}</figcaption>
+      </figure>
     </section>
   );
 }
@@ -230,7 +235,11 @@ function Actions({ deal, t, done, setDone }: { deal: Deal; t: typeof EN; done: D
   if (done) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="m-0 text-[14px] leading-5 text-ink" aria-live="polite">{t.then}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="m-0 text-[14px] leading-5 text-ink" aria-live="polite">{t.then}</p>
+          {/* no room for a third button on a phone */}
+          <button type="button" onClick={() => window.print()} className="-my-2 h-11 flex-none whitespace-nowrap text-[14px] font-semibold text-ink underline underline-offset-2 sm:hidden">{t.pdf}</button>
+        </div>
         <div className="flex flex-wrap gap-2">
           <CopyButton text={done.reply} label={t.copy} size="lg" className="flex-1" />
           <ShareButton text={done.reply} label={t.send} className="flex-1" />
