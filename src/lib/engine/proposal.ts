@@ -134,7 +134,7 @@ function acceptSlide(deal: Deal, hosted: Hosted, s: Palette): string {
   else if (st.paidByClient) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks! ${esc(deal.from)} will confirm your payment.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
   else if (st.accepted) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks, ${esc(st.accepted.name)}. One last step.</h2>${pay}`;
   else inner = `<form id="acc" autocomplete="name"><h2>Happy with this?</h2><label class="m" for="nm">Type your full name to accept the proposal and the agreement</label><div class="row"><input id="nm" name="nm" required minlength="2" maxlength="60" placeholder="Your full name"><button class="cta" type="submit">Accept</button></div><p class="err" id="err" role="alert"></p></form><div id="after" hidden><p class="stamp">Accepted ✓</p><h2>Thanks! One last step.</h2>${pay}</div>`;
-  return `<section id="accept"><p class="k">Next step</p>${inner}${verify}<p class="m">Made with BriefReady. A quote and agreement template, not legal advice.</p></section>`;
+  return `<p class="k">Next step</p>${inner}${verify}<p class="m">Made with BriefReady. A quote and agreement template, not legal advice.</p>`;
 }
 
 /**
@@ -155,20 +155,36 @@ export function buildProposalHtml(
   const r = s.radius;
   const hosted = opts.hosted && /^[a-z2-9]{8}$/.test(opts.hosted.id) ? opts.hosted : undefined;
   const keyTerms = clauses.filter((c) => ["Delivery date", "Fee", "Payment", "Revisions", "Copyright", "Cancellation"].includes(c.heading));
-  const coverBg = s.cover === "gradient" ? `background:linear-gradient(135deg,${accent}26,transparent 60%)` : s.cover === "pattern" ? `background-image:radial-gradient(${accent}33 1.2px,transparent 1.2px);background-size:18px 18px` : "";
-  const slides: string[] = [];
-  slides.push(`<section class="cover" style="${coverBg}"><p class="k">Proposal for ${esc(deal.to ?? "you")}</p><h1>${esc(deal.p)}</h1><p class="big">${esc(formatINR(t.total))}${deal.adv ? ` · ${deal.adv}% to start` : ""}</p><p class="m">From ${esc(deal.from)} · valid until ${esc(formatDate(deal.until))}</p></section>`);
-  slides.push(`<section><p class="k">What you asked for</p><h2>In your own words</h2><ul class="scope">${[{ c: deal.p, q: undefined as string | undefined }, ...deal.d.filter((x) => x.c !== deal.p)].map((x, i) => `<li style="animation-delay:${0.12 * i}s"><b>${esc(x.c)}</b>${x.q ? `<q>${esc(x.q)}</q>` : ""}</li>`).join("")}</ul>${deal.a.length ? `<p class="m">Also agreed: ${esc(deal.a.map((x) => x.c).join("; "))}</p>` : ""}${deal.open.length ? `<p class="m">Still to confirm: ${esc(deal.open.join(", "))}</p>` : ""}</section>`);
-  if (m.kind !== "none") slides.push(`<section class="wide"><p class="k">How it could look</p>${mockupHtml(m, theme, opts.brand)}</section>`);
-  slides.push(`<section><p class="k">Price</p><h2>${esc(formatINR(t.total))}</h2><table>${deal.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${esc(formatINR(l.amount))}</td></tr>`).join("")}${deal.gst ? `<tr><td>GST ${deal.gst.pct}%</td><td>${esc(formatINR(t.gst))}</td></tr>` : ""}<tr class="tot"><td>Total</td><td>${esc(formatINR(t.total))}</td></tr>${t.advance ? `<tr><td>To start (${deal.adv}%)</td><td>${esc(formatINR(t.advance))}</td></tr>` : ""}</table>${deal.ni.length ? `<p class="m">Not included: ${esc(deal.ni.join(", "))}</p>` : ""}</section>`);
-  if (keyTerms.length) slides.push(`<section><p class="k">Key terms</p><h2>The short version</h2><ul class="terms">${keyTerms.map((c, i) => `<li style="animation-delay:${0.12 * i}s"><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></li>`).join("")}</ul>${hosted ? `<p class="m">The full agreement is on the next page.</p>` : `<p class="m">The full agreement (${clauses.length} clauses) is on the deal page.</p>`}</section>`);
+  const coverBg = s.cover === "gradient" ? `background:radial-gradient(120% 90% at 100% 0%,${accent}2e,transparent 55%),radial-gradient(80% 70% at 0% 100%,${accent}1a,transparent 60%)` : s.cover === "pattern" ? `background-image:radial-gradient(${accent}38 1.2px,transparent 1.2px);background-size:18px 18px` : "";
+  const ICON: Record<string, string> = {
+    "Delivery date": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    Fee: '<path d="M6 4h12M6 9h12M6 4c6 0 6 9 0 9l8 7"/>',
+    Payment: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    Revisions: '<path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/>',
+    Copyright: '<circle cx="12" cy="12" r="9"/><path d="M15 9.6a4 4 0 1 0 0 4.8"/>',
+    Cancellation: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  };
+  const icon = (h: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[h] ?? '<circle cx="12" cy="12" r="9"/>'}</svg>`;
+  // The business, not the job: "A website for a bakery" → "B" (from the mockup's title, "Bakery").
+  const initials = m.title.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "P";
+  const cards: { cls: string; body: string; id?: string }[] = [];
+  cards.push({ cls: "cover", body: `<div class="cv" style="${coverBg}"><div class="cvt"><p class="k">Proposal for ${esc(deal.to ?? "you")}</p><h1>${esc(deal.p)}</h1><p class="lead">Prepared by ${esc(deal.from)}${deal.to ? ` for ${esc(deal.to)}` : ""}</p><div class="pills"><span class="pill strong">${esc(formatINR(t.total))}</span>${deal.adv ? `<span class="pill">${deal.adv}% to start</span>` : ""}<span class="pill">Valid until ${esc(formatDate(deal.until))}</span></div></div><div class="cva" aria-hidden="true"><i class="b1"></i><i class="b2"></i><span>${esc(initials)}</span></div></div>` });
+  const own = [{ c: deal.p, q: undefined as string | undefined }, ...deal.d.filter((x) => x.c !== deal.p)];
+  cards.push({ cls: "split", body: `<div><p class="k">What you asked for</p><h2>In your own words</h2><p class="lead">Everything here comes from your messages. Where we quote you, it's word for word.</p>${deal.open.length ? `<p class="note">Still to confirm: ${esc(deal.open.join(", "))}</p>` : ""}</div><ul class="qs">${own.map((x, i) => `<li style="--i:${i}"><b>${esc(x.c)}</b>${x.q ? `<q>${esc(x.q)}</q>` : ""}</li>`).join("")}${deal.a.length ? `<li class="also" style="--i:${own.length}"><b>Also agreed</b><span>${esc(deal.a.map((x) => x.c).join("; "))}</span></li>` : ""}</ul>` });
+  if (m.kind !== "none") cards.push({ cls: "wide", body: `<p class="k">How it could look</p><h2>A first look</h2>${mockupHtml(m, theme, opts.brand)}` });
+  cards.push({ cls: "split price", body: `<div class="num"><p class="k">Price</p><p class="hero">${esc(formatINR(t.total))}</p><p class="lead">${deal.gst ? `including GST ${deal.gst.pct}%` : "all in"}</p>${t.advance ? `<p class="call"><b>${esc(formatINR(t.advance))}</b> to start (${deal.adv}%), the rest on delivery</p>` : ""}</div><div><table>${deal.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${esc(formatINR(l.amount))}</td></tr>`).join("")}${deal.gst ? `<tr><td>GST ${deal.gst.pct}%</td><td>${esc(formatINR(t.gst))}</td></tr>` : ""}<tr class="tot"><td>Total</td><td>${esc(formatINR(t.total))}</td></tr></table>${deal.ni.length ? `<p class="note">Not included: ${esc(deal.ni.join(", "))}</p>` : ""}</div>` });
+  if (keyTerms.length) cards.push({ cls: "", body: `<p class="k">Key terms</p><h2>The short version</h2><ul class="tg">${keyTerms.map((c, i) => `<li style="--i:${i}"><span class="ic">${icon(c.heading)}</span><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></li>`).join("")}</ul><p class="m">${hosted ? "The full agreement is on the next page." : `The full agreement (${clauses.length} clauses) is on the deal page.`}</p>` });
   if (hosted) {
-    slides.push(`<section class="wide"><p class="k">The agreement</p><h2>All ${clauses.length} terms</h2><ol class="clauses">${clauses.map((c) => `<li><details><summary><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></summary><p>${esc(c.text)}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p></section>`);
-    slides.push(acceptSlide(deal, hosted, s));
+    cards.push({ cls: "wide", body: `<p class="k">The agreement</p><h2>All ${clauses.length} terms</h2><ol class="clauses">${clauses.map((c) => `<li><details><summary><em>${String(c.number).padStart(2, "0")}</em><div><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></div></summary><p>${esc(c.text)}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p>` });
+    cards.push({ cls: "center", id: "accept", body: acceptSlide(deal, hosted, s) });
   } else {
-    slides.push(`<section><p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="big">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m">Made with BriefReady. A quote and agreement template, not legal advice.</p></section>`);
+    cards.push({ cls: "center", body: `<p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="lead">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m">Made with BriefReady. A quote and agreement template, not legal advice.</p>` });
   }
+  const n = cards.length;
+  const slides = cards.map((c, i) => `<section${c.id ? ` id="${c.id}"` : ""}><div class="card ${c.cls}">${c.body}<footer class="sf"><span>${esc(deal.from)} · Proposal</span><span>${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}</span></footer></div></section>`);
   const anim = s.motion;
+  const page = s.dark ? s.bg : s.soft;
+  const card = s.dark ? s.soft : s.bg;
   const csp = hosted && !hosted.preview
     ? "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'"
     : "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'";
@@ -184,30 +200,47 @@ function wire(){const P=document.getElementById("paid");if(P&&!P.dataset.w){P.da
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="robots" content="noindex">
 <title>${esc(deal.p)}: proposal</title><style>
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:${s.bg};color:${s.ink};font-family:${s.body}}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:${page};color:${s.ink};font-family:${s.body}}
 main{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
-section{min-height:100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:8vh 8vw;max-width:980px;margin:auto}
-section.wide{max-width:1100px}section.cover{max-width:none;padding-left:max(8vw,calc((100vw - 980px)/2));padding-right:max(8vw,calc((100vw - 980px)/2))}
-.k{text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:${accent};margin:0 0 10px}
-h1,h2{font-family:${s.head}}h1{font-size:clamp(32px,6vw,64px);margin:0 0 18px;line-height:1.05}h2{font-size:clamp(26px,4vw,42px);margin:0 0 22px}
-.big{font-size:clamp(20px,3vw,30px);margin:0 0 8px}.m{opacity:.7;font-size:14px;margin-top:18px}
-ul,ol{list-style:none;padding:0;margin:0}.scope li,.terms li{padding:14px 18px;border-left:4px solid ${accent};background:${s.soft};border-radius:${r}px;margin-bottom:10px}
-${anim ? `.scope li,.terms li{opacity:0;animation:in .6s ease forwards}` : ""}
-.scope q{display:block;margin-top:6px;font-style:italic;opacity:.8}.scope q::before{content:"Client: \\201C"}.scope q::after{content:"\\201D"}
-.terms span{display:block;margin-top:4px;opacity:.8;font-size:15px}
-.clauses li{border-bottom:1px solid ${s.soft}}.clauses summary{cursor:pointer;padding:12px 4px;list-style:none}.clauses summary::-webkit-details-marker{display:none}
-.clauses summary span{display:block;opacity:.75;font-size:14px;margin-top:3px}.clauses p{margin:0 4px 14px;font-size:14px;line-height:1.6}
-table{border-collapse:collapse;font-size:18px;min-width:min(520px,100%)}td{padding:10px 4px;border-bottom:1px solid ${s.soft}}td:last-child{text-align:right}.tot td{font-weight:700;border-top:2px solid ${s.ink}}
-.cta{display:inline-block;padding:16px 26px;border-radius:${r}px;border:0;background:${accent};color:${s.onAccent};text-decoration:none;font-weight:700;font-size:18px;width:max-content;cursor:pointer;font-family:inherit}
-.ghost{margin-top:12px;padding:12px 20px;border-radius:${r}px;border:1px solid ${s.ink}44;background:transparent;color:${s.ink};font:inherit;cursor:pointer;width:max-content}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}input{flex:1;min-width:220px;padding:14px 16px;border-radius:${r}px;border:1px solid ${s.ink}55;background:${s.bg};color:${s.ink};font:inherit;font-size:17px}
+section{min-height:100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:5vh 4vw}
+.card{position:relative;width:100%;max-width:1040px;background:${card};border-radius:${r + 10}px;padding:clamp(26px,5vw,56px) clamp(22px,5vw,60px) 64px;box-shadow:0 1px 2px rgb(0 0 0 / .06),0 30px 70px -30px rgb(0 0 0 / ${s.dark ? ".7" : ".28"});border:1px solid ${s.ink}12;overflow:hidden}
+.card.wide{max-width:1120px}.card.center{max-width:760px;text-align:left}
+.split{display:grid;grid-template-columns:minmax(220px,.85fr) 1.15fr;gap:clamp(20px,4vw,48px);align-items:start}@media(max-width:820px){.split{grid-template-columns:1fr}}
+.sf{position:absolute;left:clamp(22px,5vw,60px);right:clamp(22px,5vw,60px);bottom:20px;display:flex;justify-content:space-between;font-size:12px;opacity:.5;letter-spacing:.04em}
+.k{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600;color:${accent};margin:0 0 12px}
+h1,h2{font-family:${s.head};letter-spacing:-.02em}h1{font-size:clamp(34px,6vw,68px);margin:0 0 14px;line-height:1.02}h2{font-size:clamp(26px,3.6vw,42px);margin:0 0 16px;line-height:1.1}
+.lead{font-size:clamp(16px,1.8vw,19px);opacity:.78;margin:0 0 18px;line-height:1.5}.m{opacity:.65;font-size:13.5px;margin:18px 0 0}.note{font-size:14px;opacity:.75;margin:14px 0 0;padding:10px 12px;border-radius:${r}px;background:${s.ink}0a}
+.cover{padding:0}.cv{display:grid;grid-template-columns:1.4fr .8fr;min-height:min(70vh,560px)}
+.cvt{padding:clamp(30px,6vw,70px) clamp(24px,5vw,60px) 76px;display:flex;flex-direction:column;justify-content:center}
+.cva{position:relative;display:grid;place-items:center;overflow:hidden}.cva i{position:absolute;border-radius:50%;filter:blur(2px)}.cva .b1{width:70%;aspect-ratio:1;background:${accent};opacity:.9;top:14%;right:-12%}.cva .b2{width:46%;aspect-ratio:1;background:${accent};opacity:.35;bottom:8%;left:6%}
+@media(max-width:820px){.cv{grid-template-columns:1fr}.cva{display:none}}
+.cva span{position:relative;font-family:${s.head};font-size:clamp(60px,9vw,120px);font-weight:800;color:${s.onAccent};mix-blend-mode:normal;text-shadow:0 2px 20px rgb(0 0 0 / .15)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pill{padding:8px 14px;border-radius:999px;background:${s.ink}0d;font-size:14px;font-weight:600}.pill.strong{background:${accent};color:${s.onAccent};font-size:16px}
+ul,ol{list-style:none;padding:0;margin:0}
+.qs li{padding:16px 18px;background:${s.ink}08;border:1px solid ${s.ink}12;border-radius:${r + 2}px;margin-bottom:10px}.qs b{display:block;font-size:16.5px}
+.qs q{display:block;margin-top:8px;font-family:Georgia,'Iowan Old Style',serif;font-style:italic;font-size:16px;opacity:.85;padding-left:12px;border-left:3px solid ${accent}}.qs q::before{content:"\\201C"}.qs q::after{content:"\\201D"}
+.qs .also span{display:block;margin-top:6px;opacity:.8;font-size:14.5px}
+.num .hero{font-family:${s.head};font-size:clamp(46px,7vw,84px);font-weight:800;margin:0 0 4px;letter-spacing:-.03em;color:${accent}}
+.call{display:inline-block;margin:6px 0 0;padding:10px 14px;border-radius:${r}px;background:${accent}1f;font-size:15px}.call b{color:${accent}}
+table{border-collapse:collapse;font-size:17px;width:100%}td{padding:13px 4px;border-bottom:1px solid ${s.ink}14}td:last-child{text-align:right;font-variant-numeric:tabular-nums}.tot td{font-weight:800;border-top:2px solid ${s.ink};border-bottom:0}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:6px}.tg li{padding:18px;border-radius:${r + 2}px;background:${s.ink}07;border:1px solid ${s.ink}12}
+.tg b{display:block;font-size:16px;margin:10px 0 4px}.tg li>span:last-child{display:block;font-size:14.5px;opacity:.8;line-height:1.5}
+.ic{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:${Math.max(8, r)}px;background:${accent}1f}.ic svg{width:20px;height:20px;fill:none;stroke:${accent};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.clauses li{border-bottom:1px solid ${s.ink}12}.clauses summary{cursor:pointer;padding:14px 4px;list-style:none;display:flex;gap:14px;align-items:baseline}.clauses summary::-webkit-details-marker{display:none}
+.clauses em{font-style:normal;font-variant-numeric:tabular-nums;font-size:13px;color:${accent};font-weight:700;min-width:22px}.clauses summary b{display:block}.clauses summary span{display:block;opacity:.72;font-size:14px;margin-top:3px}
+.clauses p{margin:0 4px 16px 40px;font-size:14px;line-height:1.65;opacity:.9}
+.cta{display:inline-block;padding:16px 26px;border-radius:${r}px;border:0;background:${accent};color:${s.onAccent};text-decoration:none;font-weight:700;font-size:18px;width:max-content;cursor:pointer;font-family:inherit;box-shadow:0 12px 26px -12px ${accent}}
+.ghost{display:block;margin-top:12px;padding:12px 20px;border-radius:${r}px;border:1px solid ${s.ink}44;background:transparent;color:${s.ink};font:inherit;cursor:pointer;width:max-content}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}input{flex:1;min-width:220px;padding:14px 16px;border-radius:${r}px;border:1px solid ${s.ink}55;background:${card};color:${s.ink};font:inherit;font-size:17px}
 input:focus,.cta:focus,.ghost:focus,summary:focus{outline:2px solid ${accent};outline-offset:2px}
-.err{color:#d93a2b;min-height:1.2em;margin:8px 0 0}.stamp{display:inline-block;padding:6px 12px;border:2px solid ${accent};color:${accent};border-radius:${r}px;font-weight:700;letter-spacing:.05em;width:max-content;margin:0 0 12px}
-.dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}.dots a{width:8px;height:8px;border-radius:50%;background:${s.ink}33}.dots a.on{background:${accent}}
-${anim ? `section>*{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}section.seen>*{opacity:1;transform:none}` : ""}
-@keyframes in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){section>*,.scope li,.terms li{transition:none;animation:none;opacity:1;transform:none}}
-@media print{main{overflow:visible;height:auto}section{min-height:auto;page-break-after:always}section>*{opacity:1;transform:none}.dots,#acc,.ghost{display:none}details>p{display:block}}
+.err{color:#d93a2b;min-height:1.2em;margin:8px 0 0}.stamp{display:inline-block;padding:6px 12px;border:2px solid ${accent};color:${accent};border-radius:${r}px;font-weight:800;letter-spacing:.05em;width:max-content;margin:0 0 12px;transform:rotate(-2deg)}
+.big{font-size:clamp(18px,2.4vw,24px);margin:0 0 8px}
+.dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}.dots a{width:8px;height:8px;border-radius:50%;background:${s.ink}33}.dots a.on{background:${accent};height:20px;border-radius:4px}
+${anim ? `.card{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}section.seen .card{opacity:1;transform:none}
+section.seen .qs li,section.seen .tg li{animation:in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 90ms + 200ms)}` : ""}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card,.qs li,.tg li{transition:none!important;animation:none!important;opacity:1!important;transform:none!important}}
+@media print{body,main{background:#fff}main{overflow:visible;height:auto}section{min-height:auto;page-break-after:always;padding:0}.card{box-shadow:none;opacity:1;transform:none}.dots,#acc,.ghost{display:none}details>p{display:block}}
 </style></head><body><main>${slides.join("\n")}</main><nav class="dots" aria-label="Slides">${slides.map((_, i) => `<a href="#" data-i="${i}" aria-label="Slide ${i + 1}"></a>`).join("")}</nav>
 <script>
 const S=[...document.querySelectorAll("section")],D=[...document.querySelectorAll(".dots a")];
