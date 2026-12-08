@@ -39,7 +39,7 @@ The whole judge path works end to end now, including the parts that were missing
 - **Saw:** after the quote: Copy message, Share, Email, Copy link only, See client page, Download .txt, Download .md. No "Download presentation", no style chips, no mockup on /d.
   No "Watch the whole journey" on / or /check. A script search for presentation, mockup, proposal and journey finds nothing.
 - **Expected:** the README's "Proposal presentation with a website mockup" (Q34) and the journey demo (Q37 part 4), or the README saying "coming".
-- Status: open
+- Status: presentation: replaced by the hosted proposal `/p/<id>` (live; N is adding the "Share proposal" button on branch share-proposal). Journey: `/demo` is live; N adds the landing link (Q48). README updated earlier
 
 ### 2. The contract's "The work" clause leaves out a priced item
 - **Page:** /check terms preview, /d terms, agreement.md
@@ -47,13 +47,13 @@ The whole judge path works end to end now, including the parts that were missing
   Clause 3 charges ₹24,000, which includes the "Online ordering with Razorpay ₹6,000" price line, but online ordering isn't in "The work" at all.
   "Live on the client's domain, tested on phone" is a definition of done, not a deliverable.
 - **Expected:** every price line the freelancer adds that isn't already in scope appears in "The work" (or a line such as "plus the items in the price table"). "Done means…" goes under "Accepting the work".
-- Status: open
+- Status: fixed (J, f7d3e79): every priced item not already in the scope is listed in "The work"; "done" moved out of the deliverables (now under "Also agreed" on the card)
 
 ### 3. The law note says "pending legal review"
 - **Page:** /check, Add terms → "Udyam registration and late-payment protection"
 - **Saw:** with payment due at 60 days: "…If you were registered, this payment term of over 45 days would be flagged as too long. … Whether it covers your situation is pending legal review."
 - **Expected:** a judge will read "pending legal review" as unfinished. Something like "This is general information, not legal advice." The check itself works well.
-- Status: open
+- Status: fixed (J, f7d3e79): law notes now say "general information, not legal advice" instead of "pending legal review"
 
 ### 4. Smaller things
 - **The .txt download** is created and then the blob is revoked almost at once. It worked for .md, but a slow browser or a script reading it (as here) gets "Failed to fetch". Keep the object URL for a second or two before revoking.
@@ -62,4 +62,4 @@ The whole judge path works end to end now, including the parts that were missing
 - **After applying the budget change**, "Budget up to ₹20,000" became "Budget ₹25,000" (the "up to" is lost). Fine either way, but say it the same everywhere.
 - **Sample call** still replaces the open brief with no warning (it's kept under Recent).
 - **Not rechecked:** walkthrough 2's duplicate locked scope. The store was empty this time, so there was nothing to duplicate.
-- Status: open
+- Status: N (screens); budget wording after a change is the client's own ("budget badha ke 25k" has no "up to")

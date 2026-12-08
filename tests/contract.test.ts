@@ -143,3 +143,16 @@ describe("Q42 (N) engine notes", () => {
     expect(clauses.find((c) => c.heading === "Also agreed")!.text).toBe("The Client sends text + photos.");
   });
 });
+
+describe("walkthrough 3 fixes", () => {
+  it("#2 every priced item is in 'The work'; 'done' isn't a deliverable", () => {
+    const d = buildDeal(locked, { ...terms, lines: [{ label: "Website (5 pages)", amount: 24000 }, { label: "Online ordering with Razorpay", amount: 6000 }] }, { now });
+    const work = buildContract(d).clauses.find((c) => c.heading === "The work")!.text;
+    expect(work).toContain("Online ordering with Razorpay");
+    expect(work).not.toContain("Website (5 pages)"); // already covered by the scope
+  });
+  it("#3 law notes never say 'pending legal review'", () => {
+    const d = buildDeal(locked, { ...terms, contract: { pd: 60 } }, { now });
+    for (const f of buildContract(d).findings) expect(`${f.message} ${f.fix ?? ""}`).not.toContain("pending legal review");
+  });
+});

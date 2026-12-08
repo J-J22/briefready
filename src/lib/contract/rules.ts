@@ -136,7 +136,7 @@ export const RULES: readonly Rule[] = [
         message:
           "The late-payment protections (45-day limit, 3 × bank-rate interest, MSME council complaints) only cover micro and small enterprises that are registered." +
           (longTerm ? " If you were registered, this payment term of over 45 days would be flagged as too long." : ""),
-        fix: "Udyam registration is free and online at udyamregistration.gov.in, using your Aadhaar. Whether it covers your situation is pending legal review.",
+        fix: "Udyam registration is free and online at udyamregistration.gov.in, using your Aadhaar. Whether it applies to you depends on your situation: this is general information, not legal advice.",
       };
     },
   },
@@ -237,8 +237,8 @@ export const RULES: readonly Rule[] = [
       return {
         severity: "amber",
         message: MSE(a)
-          ? "The contract lets the client hold back your payment whenever it decides to. For a registered micro or small enterprise, the MSMED Act says the client must pay by the agreed date, which can't be more than 45 days from acceptance (s.15), and owes interest if it pays late, \"notwithstanding anything contained in any agreement\" (s.16). Our reading is that this clause can't take that away (pending legal review), but it invites delay."
-          : "The contract lets the client hold back your payment whenever it decides to, so the payment date may mean little. If you're a registered micro or small enterprise, the MSMED Act caps the payment term at 45 days (s.15), and late-payment interest applies \"notwithstanding anything contained in any agreement\" (s.16), in our reading (pending legal review).",
+          ? "The contract lets the client hold back your payment whenever it decides to. For a registered micro or small enterprise, the MSMED Act says the client must pay by the agreed date, which can't be more than 45 days from acceptance (s.15), and owes interest if it pays late, \"notwithstanding anything contained in any agreement\" (s.16). Our reading is that this clause can't take that away (general information, not legal advice), but it invites delay."
+          : "The contract lets the client hold back your payment whenever it decides to, so the payment date may mean little. If you're a registered micro or small enterprise, the MSMED Act caps the payment term at 45 days (s.15), and late-payment interest applies \"notwithstanding anything contained in any agreement\" (s.16), in our reading (general information, not legal advice).",
         fix: "The client may withhold only the part of a payment for work it objected to in writing within 15 days of delivery, and only until that objection is resolved.",
       };
     },
@@ -258,7 +258,7 @@ export const RULES: readonly Rule[] = [
         severity: "amber",
         message:
           (categoryUnknown ? "If you're a micro or small enterprise: the" : "The") +
-          " contract says no interest is payable on late payment. The MSMED Act says a client that pays late owes interest \"notwithstanding anything contained in any agreement\" (s.16). Our reading is that this clause doesn't take your interest away (pending legal review), but it's better removed so there's nothing to argue about.",
+          " contract says no interest is payable on late payment. The MSMED Act says a client that pays late owes interest \"notwithstanding anything contained in any agreement\" (s.16). Our reading is that this clause doesn't take your interest away (general information, not legal advice), but it's better removed so there's nothing to argue about.",
         fix: "Remove the no-interest clause.",
       };
     },
