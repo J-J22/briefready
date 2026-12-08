@@ -132,14 +132,30 @@ export function buildContract(deal: Deal): { clauses: Clause[]; findings: Findin
   }
   const ctx = { creator: deal.from, client: deal.to ?? "the client", milestoneCount: milestones(deal).length };
   const extra: { heading: string; text: string }[] = [];
-  if (deal.a.length) extra.push({ heading: "Also agreed", text: `Also agreed: ${deal.a.map((x) => x.c).join("; ")}.` });
-  if (deal.ni.length) extra.push({ heading: "Not included", text: `Not included unless agreed in writing: ${deal.ni.join(", ")}.` });
+  // Brief lines say "Client sends…"; in the agreement the parties are "the Client" and "the Creator".
+  const legal = (t: string) => t.replace(/\b(?:the )?[Cc]lient's\b/g, "the Client's").replace(/(^|[^\w])(?:the )?Client\b/g, "$1the Client").replace(/(^|[^\w])(?:the )?Freelancer\b/g, "$1the Creator").replace(/^the /, "The ");
+  const sentence = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
+  if (deal.a.length) extra.push({ heading: "Also agreed", text: deal.a.map((x) => sentence(legal(x.c))).join(" ") });
+  if (deal.ni.length) extra.push({ heading: "Not included", text: `These are not part of the work unless agreed in writing: ${deal.ni.join(", ")}.` });
   if (deal.gst) {
     const { subtotal, gst, total } = dealTotals(deal);
     extra.push({ heading: "GST", text: `The fee of ${formatINR(total)} is ${formatINR(subtotal)} plus GST at ${deal.gst.pct}% (${formatINR(gst)}). Creator's GSTIN: ${deal.gst.id}.` });
   }
   // Always present (a long link may drop the quotes, and the clauses must not change with it).
   extra.push({ heading: "Where the scope comes from", text: "Where an item of the work above comes from the Client's own messages, the deal page shows the Client's exact words next to it." });
+  if (advance && pay >= 0) {
+    const o = opt(deal);
+    base[pay] = {
+      ...base[pay],
+      plain: advance >= total
+        ? `${ctx.client} pays the full ${formatINR(total)} before work starts.`
+        : `${ctx.client} pays ${formatINR(advance)} before work starts, and the other ${formatINR(total - advance)} within ${o.pd} ${o.pd === 1 ? "day" : "days"} of ${o.tr === "a" ? "accepting" : "receiving"} the work.`,
+    };
+  }
+  const cr = base.findIndex((c) => c.heading === "Copyright");
+  if (cr >= 0 && opt(deal).ip === "licence") {
+    base[cr] = { ...base[cr], plain: `${ctx.creator} keeps the copyright. Once paid in full, ${ctx.client} can use the work for this project, and ${ctx.creator} can show it in a portfolio.` };
+  }
   const all = [...base, ...extra.map((c) => ({ number: 0, ...c, ...plainFor(c.heading, c.text, ctx) })), closing];
   const findings = checkDeal(contractAnswers(deal)).filter((f) => f.ruleId !== "IP-01");
   return { clauses: all.map((c, i) => ({ ...c, number: i + 1 })), findings };

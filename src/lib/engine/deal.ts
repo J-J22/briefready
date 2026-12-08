@@ -265,6 +265,16 @@ export function parseRupees(text: string): number | null {
 export function overBudget(locked: LockedScope, deal: Deal): { budget: number; over: number; quote: string } | null {
   const item = locked.items.find((i) => i.slot === "budget");
   const words = item?.quote?.text ?? locked.card.budget ?? "";
+  // "60k+" / "at least 60k" is a floor, not a limit; "$50" isn't rupees: no comparison then.
+  if (/\d\s*(?:k|lakh|lac)?\s*\+|at least|minimum|min\.|se (?:upar|zyada)|or more|plus/i.test(words)) return null;
+  if (/[$€£]|\busd\b|\beur\b|\bgbp\b|dollar/i.test(words)) return null;
+  // The quote stops before a trailing "+" ("budget 60k+"): look at the client's words just around it.
+  const q = item?.quote;
+  if (q && q.source === "client" && q.end >= 0) {
+    const after = locked.request.slice(q.end, q.end + 16);
+    const before = locked.request.slice(Math.max(0, q.start - 3), q.start);
+    if (/^\s*(?:\+|or more|plus|se upar|se zyada|minimum)/i.test(after) || /[$€£]\s*$/.test(before)) return null;
+  }
   const nums = words.replace(/,/g, "").match(/\d+(?:\.\d+)?\s*(?:k|lakh|lac|hazar|thousand)?/gi) ?? [];
   const budget = Math.max(0, ...nums.map((x) => parseRupees(x) ?? 0));
   const { total } = dealTotals(deal);

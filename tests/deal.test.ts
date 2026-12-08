@@ -122,3 +122,15 @@ describe("walkthrough 1 fixes", () => {
     expect(voice("Freelancer writes the text (extra)", "client")).toBe("You write the text (extra)");
   });
 });
+
+describe("Q42 (N) budget note", () => {
+  it("(4) '60k+' is a floor, and dollar budgets aren't compared with rupees", async () => {
+    const { overBudget } = await import("@/lib/engine/deal");
+    const { buildReview } = await import("@/lib/engine/review");
+    const { lockScope } = await import("@/lib/engine/scope");
+    for (const req of ["website, budget 60k+", "logo please, Budget: $50"]) {
+      const l = lockScope(buildReview({ request: req }));
+      expect(overBudget(l, buildDeal(l, { lines: [{ label: "Work", amount: 90000 }], from: "A" }))).toBeNull();
+    }
+  });
+});

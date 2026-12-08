@@ -128,3 +128,18 @@ describe("Q34 (N → J) fixes", () => {
     expect(t).not.toContain("contact details in this agreement");
   });
 });
+
+describe("Q42 (N) engine notes", () => {
+  it("(1) plain lines match the clauses: advance in Payment, licence in Copyright", () => {
+    const { clauses } = buildContract(deal);
+    const pay = clauses.find((c) => c.heading === "Payment")!;
+    expect(pay.plain).toContain("₹15,000 before work starts");
+    expect(clauses.find((c) => c.heading === "Copyright")!.plain).toContain("can use the work");
+  });
+  it("(2)+(3) no repeated headings, and the agreement says 'the Client', not 'Client sends'", () => {
+    const d = { ...deal, a: [{ c: "Client sends text + photos" }] };
+    const { clauses } = buildContract(d);
+    for (const c of clauses) expect(c.text.startsWith(`${c.heading}:`)).toBe(false);
+    expect(clauses.find((c) => c.heading === "Also agreed")!.text).toBe("The Client sends text + photos.");
+  });
+});
