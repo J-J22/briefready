@@ -35,6 +35,7 @@ export type DealTerms = {
   from: string; // freelancer's name
   to?: string; // client's name
   payNote?: string; // e.g. "UPI or bank transfer"
+  upi?: string; // UPI ID (name@bank) for paying the advance by UPI
   contract?: ContractOptions; // F: contract choices (payment days, delivery date, copyright, clauses)
 };
 
@@ -59,6 +60,7 @@ export type Deal = {
   from: string;
   to?: string;
   pay?: string;
+  upi?: string; // freelancer's UPI ID, for the "Pay the advance" button
   c?: ContractOptions; // contract choices; the clauses are rebuilt from the deal on both sides
 };
 
@@ -144,6 +146,7 @@ export function buildDeal(locked: LockedScope, terms: DealTerms, opts: { tone?: 
     from: cut(terms.from.trim() || "Your freelancer", 40),
     ...(terms.to?.trim() ? { to: cut(terms.to.trim(), 40) } : {}),
     ...(terms.payNote?.trim() ? { pay: cut(terms.payNote.trim(), 80) } : {}),
+    ...(terms.upi?.trim() && UPI_RE.test(terms.upi.trim()) ? { upi: terms.upi.trim().toLowerCase() } : {}),
     ...(terms.contract ? { c: cleanContract(terms.contract, false)! } : {}),
   };
 }
@@ -210,13 +213,18 @@ export function decodeDealLink(hashOrUrl: string): Deal | null {
   if (!code || code.length > MAX_DEAL_LINK * 2 || !/^[A-Za-z0-9_-]+$/.test(code)) return null;
   const json = fromB64url(code);
   if (!json) return null;
-  let x: Record<string, unknown>;
   try {
-    x = JSON.parse(json);
+    return validateDeal(JSON.parse(json));
   } catch {
     return null;
   }
-  if (!x || typeof x !== "object" || x.v !== 1) return null;
+}
+
+/** Checks a deal from outside (a link, or a short link's stored copy). Null when anything is off. */
+export function validateDeal(raw: unknown): Deal | null {
+  if (!raw || typeof raw !== "object") return null;
+  const x = raw as Record<string, unknown>;
+  if (x.v !== 1) return null;
   const ok =
     isStr(x.t) && x.t in PROJECT_TYPES &&
     ["formal", "casual", "hinglish"].includes((x.tone = x.tone === "whatsapp" ? "casual" : x.tone) as string) &&
@@ -229,7 +237,8 @@ export function decodeDealLink(hashOrUrl: string): Deal | null {
     x.lines.every((l) => l && isStr(l.label) && typeof l.amount === "number" && Number.isFinite(l.amount) && l.amount > 0) &&
     (x.adv === null || (typeof x.adv === "number" && x.adv > 0 && x.adv <= 100)) &&
     (x.gst === null || (typeof x.gst === "object" && isStr((x.gst as { id?: unknown }).id) && typeof (x.gst as { pct?: unknown }).pct === "number")) &&
-    isStr(x.from) && (x.to === undefined || isStr(x.to)) && (x.pay === undefined || isStr(x.pay));
+    isStr(x.from) && (x.to === undefined || isStr(x.to)) && (x.pay === undefined || isStr(x.pay)) &&
+    (x.upi === undefined || (isStr(x.upi) && UPI_RE.test(x.upi)));
   if (!ok) return null;
   if (x.c !== undefined) {
     const c = cleanContract(x.c);
@@ -237,6 +246,24 @@ export function decodeDealLink(hashOrUrl: string): Deal | null {
     x.c = c;
   }
   return x as unknown as Deal;
+}
+
+// ---------- paying the advance by UPI ----------
+
+/** A UPI ID: "name@bank" (letters, digits, dot, dash, underscore). */
+export const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9.-]{1,32}$/;
+
+/**
+ * A UPI payment link for the advance (or the total when there's no advance). Opens any UPI app on a
+ * phone, and the same text makes the QR code. No payment keys, no fees; the freelancer marks it paid.
+ */
+export function upiLink(deal: Deal): string | null {
+  if (!deal.upi || !UPI_RE.test(deal.upi)) return null;
+  const { total, advance } = dealTotals(deal);
+  const amount = advance ?? total;
+  if (!amount) return null;
+  const q = new URLSearchParams({ pa: deal.upi, pn: deal.from.slice(0, 40), am: amount.toFixed(2), cu: "INR", tn: `${advance ? "Advance" : "Payment"}: ${deal.p}`.slice(0, 60) });
+  return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
 }
 
 // ---------- acceptance ----------
@@ -257,7 +284,7 @@ export function buildAcceptance(deal: Deal, name: string, now = new Date()): str
   return `${t.accept(lowerFirst(deal.p), formatINR(dealTotals(deal).total), deal.from)}\n${who}, ${day(now)}\n\n${t.code}: ${code}`;
 }
 
-const lowerFirst = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+const lowerFirst = (t: string) => (/^[A-Z](?:[a-z]|\s)/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 export type AcceptanceCheck =
   | { ok: true; name: string; at: string }

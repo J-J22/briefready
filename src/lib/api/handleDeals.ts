@@ -1,0 +1,166 @@
+// Short deal links, live status and the "Verify this agreement" record.
+// Logic behind /api/deals routes, kept here so tests can call it with a memory store.
+//
+//   POST /api/deals                    { deal }                 → { id, ownerKey }     (freelancer)
+//   GET  /api/deals/:id                                         → { deal, status }     (client page /d/<id>)
+//   POST /api/deals/:id/events         { type: "opened" | "accepted" | "paid", name? }   (client)
+//   GET  /api/deals/:id/status?key=…                            → full status + events  (freelancer, live)
+//   POST /api/deals/:id/received       { key }                  → advance marked received (freelancer)
+//   GET  /api/deals/:id/verify                                  → hash-chained record   (anyone with the link)
+//
+// Stored: the deal (already masked, no chat text) and its events, for 30 days. The owner key is
+// only stored as a hash. Never logs deal contents.
+
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { dealFingerprint, validateDeal, type Deal } from "@/lib/engine/deal";
+import { appendEvent, verifyChain, type ChainEvent } from "@/lib/server/chain";
+import type { Store } from "@/lib/server/store";
+
+export const TTL_SECONDS = 30 * 24 * 3600;
+export const MAX_DEAL_BYTES = 12_000;
+export const MAX_NEW_DEALS_PER_DAY = 2_000; // whole server: keeps the free tier safe
+const ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // no look-alikes (l, o, 0, 1)
+
+type Stored = { deal: Deal; fp: string; owner: string; events: ChainEvent[]; opens: number };
+export type DealStatus = {
+  opened: string | null; // first time the client opened it
+  opens: number;
+  accepted: { name: string; at: string } | null;
+  paidByClient: string | null; // the client tapped "I've paid"
+  received: string | null; // the freelancer confirmed the advance arrived
+};
+type Res = { status: number; body: Record<string, unknown> };
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const err = (status: number, error: string): Res => ({ status, body: { ok: false, error } });
+const key = (id: string) => `deal:${id}`;
+const validId = (id: string) => /^[a-z2-9]{8}$/.test(id);
+
+function newId(): string {
+  const b = randomBytes(8);
+  return [...b].map((x) => ID_ALPHABET[x % ID_ALPHABET.length]).join("");
+}
+
+function statusOf(s: Stored): DealStatus {
+  const first = (t: string) => s.events.find((e) => e.type === t);
+  const acc = first("accepted");
+  return {
+    opened: first("opened")?.at ?? null,
+    opens: s.opens,
+    accepted: acc ? { name: String((acc.payload as { name?: unknown }).name ?? ""), at: acc.at } : null,
+    paidByClient: first("paid")?.at ?? null,
+    received: first("received")?.at ?? null,
+  };
+}
+
+async function load(store: Store, id: string): Promise<Stored | null> {
+  if (!validId(id)) return null;
+  const raw = await store.get(key(id));
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Stored;
+  } catch {
+    return null;
+  }
+}
+
+const save = (store: Store, id: string, s: Stored) => store.set(key(id), JSON.stringify(s), TTL_SECONDS);
+
+function ownerOk(s: Stored, ownerKey: unknown): boolean {
+  if (typeof ownerKey !== "string" || ownerKey.length < 16 || ownerKey.length > 64) return false;
+  const a = Buffer.from(sha(ownerKey));
+  const b = Buffer.from(s.owner);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** POST /api/deals */
+export async function createDeal(raw: unknown, store: Store, now = new Date()): Promise<Res> {
+  const text = JSON.stringify((raw as { deal?: unknown } | null)?.deal ?? null);
+  if (text.length > MAX_DEAL_BYTES) return err(413, "This deal is too long to save. Shorten the scope lines and try again.");
+  const deal = validateDeal((raw as { deal?: unknown } | null)?.deal);
+  if (!deal) return err(400, "This deal couldn't be read. Make the quote again.");
+  const day = now.toISOString().slice(0, 10);
+  if ((await store.incr(`deals:day:${day}`, 2 * 24 * 3600)) > MAX_NEW_DEALS_PER_DAY) {
+    return err(503, "Short links are busy today. Use the long link instead; it works the same.");
+  }
+  const ownerKey = randomBytes(18).toString("base64url");
+  for (let tries = 0; tries < 5; tries++) {
+    const id = newId();
+    const s: Stored = { deal, fp: dealFingerprint(deal), owner: sha(ownerKey), events: appendEvent(id, [], "sent", { fingerprint: dealFingerprint(deal) }, now), opens: 0 };
+    if (await store.setNew(key(id), JSON.stringify(s), TTL_SECONDS)) {
+      return { status: 201, body: { ok: true, id, ownerKey, expires: new Date(now.getTime() + TTL_SECONDS * 1000).toISOString() } };
+    }
+  }
+  return err(503, "Couldn't make a short link. Use the long link instead.");
+}
+
+/** GET /api/deals/:id (the client's page). */
+export async function getDeal(id: string, store: Store): Promise<Res> {
+  const s = await load(store, id);
+  if (!s) return err(404, "This deal link has expired or doesn't exist. Ask for a new one.");
+  return { status: 200, body: { ok: true, deal: s.deal, status: statusOf(s), fingerprint: s.fp } };
+}
+
+/** POST /api/deals/:id/events (client: opened, accepted, paid). */
+export async function addEvent(id: string, raw: unknown, store: Store, now = new Date()): Promise<Res> {
+  const s = await load(store, id);
+  if (!s) return err(404, "This deal link has expired or doesn't exist.");
+  const body = (raw ?? {}) as { type?: unknown; name?: unknown };
+  const st = statusOf(s);
+  if (body.type === "opened") {
+    s.opens += 1;
+    if (!st.opened) s.events = appendEvent(id, s.events, "opened", {}, now);
+  } else if (body.type === "accepted") {
+    const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : "";
+    if (name.length < 2 || name.length > 60 || /[<>{}]/.test(name)) return err(400, "Please type your full name to accept.");
+    if (st.accepted) return { status: 200, body: { ok: true, status: st, already: true } };
+    s.events = appendEvent(id, s.events, "accepted", { name, fingerprint: s.fp }, now);
+  } else if (body.type === "paid") {
+    if (!st.accepted) return err(409, "Please accept the deal before paying.");
+    if (!st.paidByClient) s.events = appendEvent(id, s.events, "paid", {}, now);
+  } else {
+    return err(400, "Unknown action.");
+  }
+  await save(store, id, s);
+  return { status: 200, body: { ok: true, status: statusOf(s) } };
+}
+
+/** GET /api/deals/:id/status?key=… (freelancer's live view: poll every few seconds). */
+export async function getStatus(id: string, ownerKey: unknown, store: Store): Promise<Res> {
+  const s = await load(store, id);
+  if (!s) return err(404, "This deal link has expired.");
+  if (!ownerOk(s, ownerKey)) return err(403, "Only the person who made this deal can see its status.");
+  return { status: 200, body: { ok: true, status: statusOf(s), events: s.events.map(({ seq, type, at }) => ({ seq, type, at })) } };
+}
+
+/** POST /api/deals/:id/received { key } (freelancer: the advance arrived). */
+export async function markReceived(id: string, raw: unknown, store: Store, now = new Date()): Promise<Res> {
+  const s = await load(store, id);
+  if (!s) return err(404, "This deal link has expired.");
+  if (!ownerOk(s, (raw as { key?: unknown } | null)?.key)) return err(403, "Only the person who made this deal can do this.");
+  if (!statusOf(s).accepted) return err(409, "The client hasn't accepted yet.");
+  if (!statusOf(s).received) s.events = appendEvent(id, s.events, "received", {}, now);
+  await save(store, id, s);
+  return { status: 200, body: { ok: true, status: statusOf(s) } };
+}
+
+/** GET /api/deals/:id/verify (anyone with the link): the record and whether it is intact. */
+export async function verifyDeal(id: string, store: Store): Promise<Res> {
+  const s = await load(store, id);
+  if (!s) return err(404, "This record has expired or doesn't exist.");
+  const chain = verifyChain(id, s.events);
+  const termsMatch = dealFingerprint(s.deal) === s.fp;
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      intact: chain.valid && termsMatch,
+      chain,
+      termsMatch,
+      fingerprint: s.fp,
+      project: s.deal.p,
+      parties: { from: s.deal.from, to: s.deal.to ?? null },
+      events: s.events.map((e) => ({ seq: e.seq, type: e.type, at: e.at, hash: e.hash, prevHash: e.prevHash, ...(e.type === "accepted" ? { name: (e.payload as { name?: string }).name } : {}) })),
+    },
+  };
+}

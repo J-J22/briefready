@@ -31,6 +31,8 @@ Research and interviews showed that the costly part comes after the first brief:
 - **Voice notes and calls.** Upload or record audio (up to 4 MB, about 5 minutes). It is transcribed, the person reads and edits the text, and it is checked like any message. The recap starts "Here's what we agreed on the call".
 - **Client tap-to-answer link.** Instead of a list of questions, send a link. The client sees what you heard and taps answers on chips, with no login. The whole brief travels after the `#` in the link, so it never reaches a server. Their reply ends with a short code; paste it back and the brief fills in, quoting their answers.
 - **Deal page (quote + agreement).** From the locked scope, the freelancer adds prices and payment terms (never filled in by the AI) and sends one link. The client sees everything agreed, with their own words as proof, plus the price, advance, GST (only for registered freelancers), what's not included and the rule for extra asks. They tap Accept, and the reply's code carries a fingerprint of the exact deal they saw, so an edited link shows up as "different version". "Save as PDF" makes a printable copy. It's a quote and a record of acceptance, not legal advice.
+- **Contract and law checks.** The deal page carries a numbered agreement built from the locked scope and the freelancer's terms: parties, the work, delivery date, advance and balance, payment days, a window to object, revision rounds, extra work quoted separately, copyright (the freelancer keeps it and licenses it once paid, or agrees to assign it once paid), cancellation and more, each with a plain-English line. Before sending, the freelancer sees checks against Indian law, such as the Contract Act on non-competes and fixed penalties, the Copyright Act's defaults, and the MSMED Act's 45-day payment limit for registered small businesses. The client accepts the whole agreement; it exports as PDF, Markdown or plain text. The wording is fixed code, never written by the AI, and it is a template, not legal advice.
+- **Proposal presentation with a website mockup.** One animated HTML file to send with the deal: the project, the scope in the client's own words, a sample mockup (built only from the agreed pages and sections, labelled as a sample look), the price, the key terms and an Accept button that opens the deal page. It loads nothing from the internet and works offline.
 
 ## Architecture
 
@@ -43,8 +45,8 @@ Research and interviews showed that the costly part comes after the first brief:
 | Rules engine | `src/lib/engine/` | Same code in the browser and on the server: normalise text → quote check → vague words → code facts → 11-decision checklist → P1–P3 priority → questions → readback |
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. Nothing is stored or logged |
-| Scope, links and deals | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint). All run in the browser |
-| Tests | `tests/`, `testset/` | 263 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Scope, links, deals, contracts | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts`, `contract.ts`, `proposal.ts`; `src/lib/contract/` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint), agreement clauses and Indian-law checks, proposal presentation and mockup. All run in the browser |
+| Tests | `tests/`, `testset/` | 290 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -121,7 +123,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; real messages go in `testset/real/` as they arrive |
 | Interviews (8–12) and survey (30–50) | ⚠️ Thin | 5 interviews and a short survey, with consistent findings |
 | User tests on the live link | _To do_ | Planned once the live link is up |
-| Full deal platform: BriefReady in the middle of every job (accounts, deal history, milestone payments held until approval, help with disputes) | ➡️ Round 3 | The deal page is the first step; storing deals needs accounts and a new privacy design |
+| Full deal platform: BriefReady in the middle of every job (accounts, deal history, milestone payments held until approval, help with disputes) | ➡️ Round 3 | The deal page, contract and proposal are the first steps; storing deals needs accounts and a new privacy design |
 | Blind test vs Briefance and a chatbot | ➡️ Round 3 | Needs the finished product; a hands-on Briefance check was done (above) |
 | Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Round 3 | |
 | New: project types, including video editing | ➕ Added | From the research and interviews |
@@ -129,6 +131,8 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | New: "Is this extra?" change check with a 3-option reply | ➕ Added | Shipped: engine, Claude mode and API (`change.ts`, `/api/review` change mode) and the "Is this extra?" screen |
 | New: voice notes and call recordings | ➕ Added | Shipped: `/api/transcribe` (Groq Whisper), upload and record in the paste box, editable transcript, call recaps. Voice input was a Round 3 idea in the Round 1 plan, brought forward |
 | New: deal page (quote, Accept, Save as PDF) | ➕ Added | Shipped: engine (`deal.ts`) and the deal page `/d` with Accept and Save as PDF |
+| New: contract clauses + Indian-law checks, .md / .txt export | ➕ Added | Engine done (`contract.ts`, `src/lib/contract/`); deal-page screens in progress |
+| New: proposal presentation with website mockup | ➕ Added | Engine done (`proposal.ts`); download button and deal-page mockup in progress |
 | New: client tap-to-answer link | ➕ Added | Shipped: engine (`link.ts`: link in the `#`, answer code back) and the client page `/c` |
 
 ## Run locally
@@ -148,7 +152,7 @@ npm run try:claude           # smoke test the real model on the demo samples
 
 | Member | Role | Contribution |
 | --- | --- | --- |
-| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link, the deal page and audio transcription (`/api/transcribe`); the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
+| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link, the deal page, the contract and law checks, the proposal presentation and audio transcription (`/api/transcribe`); the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
 | **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for any chat, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device); the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI and privacy tests (40 of the 162); Vercel deployment; user tests |
 
 Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
