@@ -14,7 +14,7 @@ describe("11-decision checklist", () => {
   it("gives every slot chips, 3 tones and both question styles", () => {
     for (const s of SLOTS) {
       expect(s.options.length).toBeGreaterThan(0);
-      for (const tone of ["formal", "whatsapp", "hinglish"] as const) {
+      for (const tone of ["formal", "casual", "hinglish"] as const) {
         expect(s.question[tone].open).not.toBe("");
         expect(s.question[tone].withDefault).not.toBe("");
         expect(s.question[tone].withDefault).not.toBe(s.question[tone].open);

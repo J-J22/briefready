@@ -9,7 +9,7 @@ export type Source = "client" | "reply" | "user";
 export type By = "ai" | "code" | "user";
 
 /** Question wording styles (Improvement 3). */
-export type Tone = "formal" | "whatsapp" | "hinglish";
+export type Tone = "formal" | "casual" | "hinglish";
 /** Open question, or one that proposes a sensible default (Improvement 2). */
 export type QuestionStyle = "open" | "withDefault";
 

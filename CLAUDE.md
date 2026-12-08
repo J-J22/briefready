@@ -49,8 +49,8 @@ Proposals table; once approved, move them to `DECISIONS.md` with the date and wh
 - `applyReply(review, replyText, aiItems?)` → new `Review` (Pass 2: closes decisions, quotes point into
   `review.replies[quote.reply]`, adds log entries)
 - `changeProjectType(review, type, aiItems?)` → re-checked `Review` (the project-type chip)
-- `buildReadback(review, { tone, style, format })` → copy text. tone: formal | whatsapp | hinglish;
-  style: open | withDefault; format: whatsapp | email | markdown | plain
+- `buildReadback(review, { tone, style, format })` → copy text. tone: formal | casual | hinglish;
+  style: open | withDefault; format: chat | email | markdown | plain
 - `SLOTS`, `PLAIN_PRIORITY` (slots.ts) · `PROJECT_TYPES`, `slotFor(type, slot)` (projectTypes.ts)
 - `item.by` (ai | code | user) drives the small provenance tag; never show a confidence %.
 - Server: `POST /api/review` (logic in `src/lib/api/handleReview.ts`) returns `{ ok, review, ai }`;

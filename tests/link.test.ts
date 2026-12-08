@@ -63,7 +63,7 @@ describe("client link (D): client → freelancer", () => {
     expect(text).toContain(`${q1.name}: ${q1.options[0]}`);
     expect(text).toMatch(/Code: BR1\.[A-Za-z0-9_-]+$/);
   });
-  it("the code survives being pasted inside a WhatsApp export line", () => {
+  it("the code survives being pasted inside a chat export line", () => {
     const code = encodeClientAnswers(p, answers, "make it pink not brown");
     const d = decodeClientAnswers(`[07/12, 10:31] Client: ok here ${code} thanks`)!;
     expect(d.answers[q1.slot]).toBe(q1.options[0]);
