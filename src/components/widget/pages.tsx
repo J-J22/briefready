@@ -795,18 +795,14 @@ export function PreviewPage({ c }: { c: Ctx }) {
 
   return (
     <div className="flex flex-col gap-3 pb-4">
-      <div className="dot-grid bg-msgbg px-4 py-4">
-        <motion.div
-          initial={{ opacity: 0, y: 14, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.4, delay: 0.15, ease: EASE }}
-          className="rounded-xl border border-line bg-white px-3.5 py-3"
-        >
-          <div className="whitespace-pre-line text-[15px] leading-[23px] text-ink">
-            {chatRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
-          </div>
-        </motion.div>
+      <div className="flex flex-col gap-2 px-[18px] pt-4 text-[16px] leading-[25px] text-ink">
+        {text.split("\n").map((line, n) => line.trim() ? (
+          <p key={n} className="m-0 break-words">
+            {chatRuns(line.trim()).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
+          </p>
+        ) : <span key={n} className="h-1" aria-hidden="true" />)}
       </div>
+      <div className="flex px-[18px]"><ReasonsSwitch /></div>
 
       <div className="mx-[18px] rounded-xl border border-line px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">

@@ -218,6 +218,14 @@ export function applyChoices(base: Review, choices: Choices): Review {
   return { ...review, questions };
 }
 
+/** One line about the reply, shown instead of the whole message. Counts the questions it really asks. */
+export function replySummary(review: Review): string {
+  const open = new Set(openDecisions(review.items).map((i) => i.slot));
+  const n = review.questions.filter((q) => q.included && open.has(q.slot)).length;
+  if (n) return `${n} question${n === 1 ? "" : "s"} to ask, plus what you understood and what’s not included.`;
+  return open.size ? "No questions ticked. Confirms what you understood and what’s not included." : "No questions left. Confirms what you agreed and what’s not included.";
+}
+
 /** Splits a chat message into plain, *bold* and _italic_ runs, for a faithful preview (the
  *  "why I'm asking" reasons are sent in italics). Underscores inside words are left alone. */
 export function chatRuns(text: string): { text: string; bold: boolean; italic?: boolean }[] {

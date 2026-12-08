@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
-import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, mailtoLink, tally, verdict, whyParts, withoutBold } from "@/components/view";
+import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, correctionsIn, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, mailtoLink, replySummary, tally, verdict, whyParts, withoutBold } from "@/components/view";
 import { saveRecent, upgradeDeals, upgradeTone, type SavedDeal } from "@/components/storage";
 
 const web = SAVED_SAMPLES[0];
@@ -317,5 +317,17 @@ describe("sending without a chat app (Q31)", () => {
     expect(upgradeTone({ tone: "hinglish" as const })).toEqual({ tone: "hinglish" });
     const saved = { s1: { deal: { tone: "whatsapp", p: "Site" }, form: {} } } as unknown as Record<string, SavedDeal>;
     expect(upgradeDeals(saved).s1.deal).toEqual({ tone: "casual", p: "Site" });
+  });
+});
+
+describe("replySummary (the line on the reply card)", () => {
+  it("counts only the questions the message asks", () => {
+    const r = buildReview({ request: "need a website" });
+    const asked = r.questions.filter((q) => q.included).length;
+    expect(replySummary(r)).toContain(`${asked} questions to ask`);
+    const one = { ...r, questions: r.questions.map((q, i) => ({ ...q, included: i === 0 })) };
+    expect(replySummary(one)).toContain("1 question to ask");
+    expect(replySummary({ ...r, questions: r.questions.map((q) => ({ ...q, included: false })) })).toContain("No questions ticked");
+    expect(replySummary({ ...r, items: r.items.map((i) => ({ ...i, label: "confirmed" as const })) })).toContain("No questions left");
   });
 });

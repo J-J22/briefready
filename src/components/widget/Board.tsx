@@ -21,9 +21,9 @@ import { AcceptedBadge, QuotePage } from "../scope/QuotePage";
 import { LockedPage, ScopePage } from "../scope/ScopePages";
 import { roundsText, scopeDate, scopeFor } from "../scopeView";
 import { dealsStore, notIncludedStore, prefsStore, scopesStore } from "../storage";
-import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, chatRuns, hasAnswers, lockedVerdict, markNumbers, tally, verdict, whyParts } from "../view";
+import { SAMPLE_LABELS, SAMPLE_ORDER, SAMPLE_SHORT, briefLine, hasAnswers, lockedVerdict, markNumbers, replySummary, tally, verdict, whyParts } from "../view";
 import { Message } from "./Message";
-import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReasonsSwitch, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
+import { AiPill, Checked, LinePage, PreviewPage, QuestionsPage, QuickBanner, ReplyLog, ReplyPage, TypeMenu, lineName, type PageCtx, type WPage } from "./pages";
 import { PageBar, StackView } from "./Stack";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -291,23 +291,15 @@ function ReplyCard({ review, open }: { review: Review; open: (p: BPage) => void 
           onChange={(v) => prefsStore.set((p) => ({ ...p, tone: v === "hinglish" ? "hinglish" : p.tone === "formal" ? "formal" : "casual" }))}
         />
       </div>
-      <div className="dot-grid rounded-xl bg-msgbg p-3">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={text}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: EASE }}
-            className="max-h-[210px] overflow-y-auto rounded-xl border border-line bg-white px-3.5 py-3 text-[15px] leading-[23px] text-ink [scrollbar-width:thin]"
-          >
-            <div className="whitespace-pre-line">
-              {chatRuns(text).map((r, i) => (r.bold ? <strong key={i} className="font-semibold">{r.text}</strong> : r.italic ? <em key={i} className="text-body">{r.text}</em> : <span key={i}>{r.text}</span>))}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      <ReasonsSwitch />
+      <p className="m-0 text-[15px] leading-[23px] text-body">{replySummary(review)}</p>
+      <button
+        type="button"
+        onClick={() => open({ name: "preview" })}
+        className="group flex min-h-11 items-center justify-between gap-2 border-y border-line py-2.5 text-left text-[15px] font-semibold text-ink"
+      >
+        <span className="group-hover:underline">Read the full message</span>
+        <ChevronRight className="size-[18px] flex-none text-body transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
       <div className="flex gap-2">
         <CopyButton text={text} size="lg" className="flex-1" />
         <ShareButton text={text} icon />
