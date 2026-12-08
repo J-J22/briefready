@@ -17,11 +17,10 @@ export function ScopesMenu({ onOpen }: { onOpen: (id: string) => void }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-haze2 transition-colors hover:bg-white/10 hover:text-white max-sm:gap-1 max-sm:px-2"
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-haze2 transition-colors hover:bg-white/10 hover:text-white max-sm:h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:px-1.5 max-sm:text-[12px] max-sm:leading-4"
         >
           <LockKeyhole className="size-4" aria-hidden="true" />
-          <span className="max-sm:sr-only">Locked scopes</span>
-          <span className="font-mono text-[12px] text-haze">{list.length}</span>
+          <span>Locked<span className="max-sm:sr-only"> scopes</span> <span className="font-mono text-[12px] text-haze max-sm:sr-only sm:ml-1">{list.length}</span></span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-2">

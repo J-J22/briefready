@@ -19,7 +19,7 @@ function Word({ children, i, intro, className = "" }: { children: React.ReactNod
   return (
     <motion.span
       className={`inline-block ${className}`}
-      initial={intro && { opacity: 0, y: "0.32em", filter: "blur(14px)" }}
+      initial={intro && { opacity: 0, y: "0.32em", filter: "blur(4px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.9, delay: 0.15 + i * 0.1, ease: EASE }}
     >

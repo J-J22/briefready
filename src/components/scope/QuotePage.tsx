@@ -9,8 +9,9 @@ import { buildDeal, buildDealMessage, checkAcceptance, dealTotals, decodeDealLin
 import type { LockedScope } from "@/lib/types";
 import { CopyIcon, Segmented, useCopy } from "../parts";
 import { dealsStore, prefsStore, scopesStore, type SavedDeal } from "../storage";
-import { quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
+import { overBudget, quoteProblem, scopeDate, toTerms, type QuoteForm } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
+import { Downloads } from "./Terms";
 
 const MAX_LINES = 8;
 const ADVANCE = [{ value: "0", label: "None" }, { value: "30", label: "30%" }, { value: "50", label: "50%" }, { value: "100", label: "100%" }];
@@ -55,6 +56,8 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
   const deal = buildDeal(locked, toTerms(f, from), { tone: prefs.tone });
   const sum = dealTotals(deal);
   const open = locked.card.open.length;
+  const over = overBudget(sum.total, locked.card.budget);
+  const [added, setAdded] = useState(false); // a line just added takes the cursor
 
   return (
     <form
@@ -93,6 +96,7 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
           <div key={i} className="flex items-center gap-2">
             <input
               aria-label={`Line ${i + 1}: what it’s for`}
+              autoFocus={added && i === f.lines.length - 1}
               value={l.label}
               onChange={(e) => line(i, { label: e.target.value })}
               maxLength={60}
@@ -126,7 +130,10 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
         {f.lines.length < MAX_LINES && (
           <button
             type="button"
-            onClick={() => set({ lines: [...f.lines, { label: "", amount: "" }] })}
+            onClick={() => {
+              setAdded(true);
+              set({ lines: [...f.lines, { label: "", amount: "" }] });
+            }}
             className="inline-flex h-10 items-center gap-1.5 self-start rounded-lg px-1 text-[14px] font-semibold text-ink hover:underline"
           >
             <Plus className="size-4" aria-hidden="true" /> Add a line
@@ -175,6 +182,7 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
         </span>
         {sum.advance !== null && sum.total > 0 && <span>{formatINR(sum.advance)} to start</span>}
       </p>
+      {over > 0 && <p className="m-0 rounded-xl bg-unb px-3.5 py-3 text-[14px] leading-5 text-un">{formatINR(over)} over the client’s budget ({locked.card.budget}).</p>}
       {(problem || tooLong) && (
         <p role={tooLong ? "alert" : undefined} className={`m-0 text-[14px] leading-5 ${tooLong ? "text-un" : "text-body"}`}>
           {tooLong ? "This quote is too long for a link. Use fewer or shorter price lines." : problem}
@@ -194,11 +202,23 @@ function Form({ locked, saved, done }: { locked: LockedScope; saved?: SavedDeal;
 
 // ---------------------------------------------------------------- send it, then check the acceptance
 
+/** After they accept: thanks, and what's due before work starts. */
+function startText({ deal, accepted }: SavedDeal): string {
+  const { advance } = dealTotals(deal);
+  const name = accepted?.name ?? "";
+  const sum = advance ? formatINR(advance) : "";
+  const how = deal.pay ? ` (${deal.pay})` : "";
+  if (deal.tone === "formal") return `Thank you, ${name}. Your acceptance is recorded.${sum ? ` The first payment of ${sum}${how} is due before I start.` : " I will start on the work."}`;
+  if (deal.tone === "hinglish") return `Thank you ${name}! Aapka acceptance mil gaya.${sum ? ` Shuru karne se pehle ${sum} bhej dijiye${how}.` : " Ab kaam shuru."}`;
+  return `Thanks ${name}! Got your acceptance.${sum ? ` Please send ${sum}${how} and I'll get started.` : " I'll get started."}`;
+}
+
 function Sent({ id, saved, edit }: { id: string; saved: SavedDeal; edit: () => void }) {
   const { deal } = saved;
   const { copied, copy } = useCopy();
   const url = linkFor(deal);
   const text = buildDealMessage(deal, url);
+  const thanks = startText(saved);
   // The link is long: show the message without it, send it with it.
   const preview = text.replace(url, `${window.location.host}/d#…`);
   return (
@@ -211,14 +231,15 @@ function Sent({ id, saved, edit }: { id: string; saved: SavedDeal; edit: () => v
         </div>
         <button type="button" onClick={edit} className={OUTLINE}><Pencil className="size-4" aria-hidden="true" /> Edit</button>
       </div>
-      <Bubble text={preview} />
-      <SendRow text={text} />
+      <Bubble text={saved.accepted ? thanks : preview} />
+      <SendRow text={saved.accepted ? thanks : text} />
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => copy(url)} className={OUTLINE}>
           {copied ? <CopyIcon copied /> : <Link2 className="size-4" aria-hidden="true" />}
           <span aria-live="polite">{copied ? "Copied" : "Copy link only"}</span>
         </button>
         <a href={url} target="_blank" rel="noreferrer" className={OUTLINE}><Eye className="size-4" aria-hidden="true" /> See client page</a>
+        {deal.c && <Downloads deal={deal} accepted={saved.accepted} className={OUTLINE} />}
       </div>
       {!saved.accepted && <Acceptance id={id} saved={saved} />}
       <p className="m-0 text-[14px] leading-5 text-body">

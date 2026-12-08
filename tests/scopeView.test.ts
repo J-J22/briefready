@@ -6,7 +6,7 @@ import { applyAnswer, buildReview } from "@/lib/engine/review";
 import { buildAcceptance, buildDeal, checkAcceptance, dealTotals, decodeDealLink, encodeDealLink } from "@/lib/engine/deal";
 import { countRevision, lockScope } from "@/lib/engine/scope";
 import { SLOTS } from "@/lib/engine/slots";
-import { daysNumber, dealExpired, linkMessage, neutralOption, priceText, quoteProblem, readClientReply, roundsText, saveScope, scopeChanged, scopeFor, toTerms, type QuoteForm } from "@/components/scopeView";
+import { NO_TERMS, daysNumber, dealExpired, linkMessage, neutralOption, overBudget, priceText, quoteProblem, readClientReply, roundsText, saveScope, scopeChanged, scopeFor, toTerms, type QuoteForm } from "@/components/scopeView";
 import { upgradeScopes } from "@/components/storage";
 
 const review = buildReview({ request: "website chahiye, budget 20k" });
@@ -140,5 +140,29 @@ describe("scopes saved before 'Also agreed' existed", () => {
     const [fixed] = upgradeScopes([old]);
     expect(fixed.card.alsoAgreed).toEqual([]);
     expect(scopeChanged(fixed, review)).toBe(false);
+  });
+});
+
+describe("terms in the quote form (Q32)", () => {
+  const form = { lines: [{ label: "Site", amount: "20000" }], advance: "50", days: "7", to: "", pay: "", gstin: "" };
+  const on = { ...NO_TERMS, on: true };
+
+  it("no terms unless switched on, so earlier quotes keep their fingerprint", () => {
+    expect(toTerms(form, "Asha").contract).toBeUndefined();
+    expect(toTerms({ ...form, terms: NO_TERMS }, "Asha").contract).toBeUndefined();
+    expect(toTerms({ ...form, terms: on }, "Asha").contract).toMatchObject({ pd: 15, ip: "licence" });
+  });
+  it("stops what the law checks would mark red", () => {
+    expect(quoteProblem({ ...form, terms: on }, "Asha")).toBe("");
+    expect(quoteProblem({ ...form, terms: { ...on, ip: "assign" } }, "Asha")).toMatch(/years/);
+    expect(quoteProblem({ ...form, terms: { ...on, udyam: "123" } }, "Asha")).toMatch(/Udyam/);
+    expect(quoteProblem({ ...form, terms: { ...on, due: "60", udyam: "UDYAM-MH-01-1234567" } }, "Asha")).toMatch(/45 days/);
+    expect(quoteProblem({ ...form, terms: { ...on, due: "" } }, "Asha")).toMatch(/1 to 120/);
+  });
+  it("knows when a price is over the client's budget", () => {
+    expect(overBudget(21000, "Up to ₹20,000")).toBe(1000);
+    expect(overBudget(26000, "25k")).toBe(1000);
+    expect(overBudget(20000, "Up to ₹20,000")).toBe(0);
+    for (const b of [null, "$50", "₹60k+", "flexible"]) expect(overBudget(90000, b)).toBe(0);
   });
 });

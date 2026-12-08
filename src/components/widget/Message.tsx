@@ -27,8 +27,15 @@ export function Message({
         const on = active === s.itemId;
         return (
           <span key={`${s.itemId}:${s.text}`} className="whitespace-nowrap">
-            <button
-              type="button"
+            {/* Not a <button>: those don't wrap inside a sentence. */}
+            <span
+              role="button"
+              tabIndex={onPick ? 0 : -1}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                onPick?.(s.itemId);
+              }}
               data-item={s.itemId}
               onMouseEnter={() => onActive?.(s.itemId)}
               onMouseLeave={() => onActive?.(null)}
@@ -40,7 +47,7 @@ export function Message({
             >
               {s.text}
               <span className="sr-only"> ({kind === "confirmed" ? "said clearly" : "vague"}; open this point)</span>
-            </button>
+            </span>
             {nums.has(s.itemId) && <Num n={nums.get(s.itemId)!} kind={kind} />}
           </span>
         );

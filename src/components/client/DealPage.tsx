@@ -7,12 +7,18 @@
 import { useState, type ReactNode } from "react";
 import { Check, FileDown } from "lucide-react";
 import { DEAL_NOTES, buildAcceptance, dealTotals, decodeDealLink, formatDate, formatINR, type Deal } from "@/lib/engine/deal";
+import { voice } from "@/lib/engine/voice";
 import { CopyButton, ShareButton } from "../parts";
 import { dealExpired, scopeDate } from "../scopeView";
+import { OUTLINE } from "../scope/bits";
+import { Clauses, Downloads } from "../scope/Terms";
 import { LinkShell } from "./Shell";
 
 const EN = {
   quote: "Quote",
+  both: "Quote and terms",
+  terms: "Terms",
+  termsNote: "Accepting the quote accepts these terms too.",
   by: (from: string, to?: string) => (to ? `From ${from} to ${to}` : `From ${from}`),
   get: "What you get",
   also: "Also agreed",
@@ -29,6 +35,7 @@ const EN = {
   until: "Valid until",
   pay: "Payment",
   accept: "Accept quote",
+  acceptBoth: "Accept quote and terms",
   name: "Your name",
   confirm: "Accept",
   cancel: "Cancel",
@@ -45,6 +52,7 @@ const HI: typeof EN = {
   get: "Aapko kya milega",
   also: "Yeh bhi tay hua",
   not: "Isme shamil nahi",
+  termsNote: "Quote accept karne par yeh terms bhi accept hote hain. Terms English mein hain.",
   open: "Abhi confirm karna hai",
   tbc: "Abhi confirm karna hai",
   adv: (pct) => (pct === 100 ? "Pehle dena hai (100%)" : `Shuru karne ke liye (${pct}%)`),
@@ -79,7 +87,7 @@ function Proofs({ list }: { list: Deal["d"] }) {
         <li key={i} className="flex gap-2.5">
           <Check className="mt-1 size-4 flex-none text-ok" strokeWidth={2.5} aria-hidden="true" />
           <span className="min-w-0 break-words">
-            {x.c}
+            {voice(x.c, "freelancer")}
             {x.q && <span className="block font-serif text-[16px] italic leading-[23px]"><span className="hx hx-c">“{x.q}”</span></span>}
           </span>
         </li>
@@ -110,7 +118,7 @@ function Quote({ deal }: { deal: Deal }) {
         <article className="overflow-hidden rounded-2xl border border-line bg-white shadow-xs print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
           <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pb-4 pt-5 sm:px-6 print:px-0 print:pt-0">
             <div className="min-w-0">
-              <p className="m-0 text-[14.5px] leading-5 text-body">{t.quote} · {formatDate(deal.at)}</p>
+              <p className="m-0 text-[14.5px] leading-5 text-body">{deal.c ? t.both : t.quote} · {formatDate(deal.at)}</p>
               <h1 className="m-0 mt-1 break-words text-[26px] font-semibold leading-8 tracking-[-0.02em] text-ink">{deal.p}</h1>
               <p className="m-0 mt-1 break-words text-[16px] leading-6 text-body">{t.by(deal.from, deal.to)}</p>
             </div>
@@ -121,7 +129,7 @@ function Quote({ deal }: { deal: Deal }) {
             {deal.a.length > 0 && <Row label={t.also}><Proofs list={deal.a} /></Row>}
             {deal.ni.length > 0 && <Row label={t.not}>{deal.ni.join(", ")}</Row>}
             <Row label={t.rev}>{deal.rev ?? tbc}</Row>
-            <Row label={t.ap}>{deal.ap ?? tbc}</Row>
+            <Row label={t.ap}>{deal.ap ? voice(deal.ap, "freelancer") : tbc}</Row>
             <Row label={t.dl}>{deal.dl ?? tbc}</Row>
             {deal.open.length > 0 && <Row label={t.open}>{deal.open.join(", ")}</Row>}
             <Row label={t.price}>
@@ -138,6 +146,14 @@ function Quote({ deal }: { deal: Deal }) {
             {deal.pay && <Row label={t.pay}>{deal.pay}</Row>}
             <Row label={t.until}>{formatDate(deal.until)}</Row>
           </dl>
+          {deal.c && (
+            <section aria-labelledby="terms" className="border-t border-line px-4 py-5 sm:px-6 print:px-0">
+              <h2 id="terms" className="m-0 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink">{t.terms}</h2>
+              <p className="m-0 mb-4 mt-0.5 text-[14.5px] leading-[22px] text-body">{t.termsNote}</p>
+              <Clauses deal={deal} />
+              <div className="mt-5 flex flex-wrap gap-2 print:hidden"><Downloads deal={deal} accepted={done ?? undefined} className={OUTLINE} /></div>
+            </section>
+          )}
           <footer className="border-t border-line px-4 py-4 sm:px-6 print:px-0">
             <p className="m-0 text-[15px] leading-[22px] text-ink">{notes.change}</p>
             <p className="m-0 mt-2 text-[13.5px] leading-5 text-body">{notes.disclaimer}</p>
@@ -165,8 +181,8 @@ function Actions({ deal, t, done, setDone }: { deal: Deal; t: typeof EN; done: D
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState(deal.to ?? "");
   const pdf = (
-    <button type="button" onClick={() => window.print()} className={SECOND}>
-      <FileDown className="size-4" aria-hidden="true" /> {t.pdf}
+    <button type="button" onClick={() => window.print()} aria-label={t.pdf} className={SECOND}>
+      <FileDown className="size-4" aria-hidden="true" /> <span className="sm:hidden">PDF</span><span className="max-sm:hidden">{t.pdf}</span>
     </button>
   );
 
@@ -221,7 +237,7 @@ function Actions({ deal, t, done, setDone }: { deal: Deal; t: typeof EN; done: D
   return (
     <div className="flex gap-2">
       <button type="button" onClick={() => setNaming(true)} className={`${PRIMARY} flex-1`}>
-        <Check className="size-[18px]" aria-hidden="true" /> {t.accept}
+        <Check className="size-[18px]" aria-hidden="true" /> {deal.c ? t.acceptBoth : t.accept}
       </button>
       {pdf}
     </div>

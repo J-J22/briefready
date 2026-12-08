@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReview, applyAnswer, applyReply } from "@/lib/engine/review";
-import { buildReadback } from "@/lib/engine/readback";
+import { buildReadback, notIncludedFor } from "@/lib/engine/readback";
+import { voice } from "@/lib/engine/voice";
 import { SAVED_SAMPLES } from "@/lib/ai/samples";
 import { MAX_CHARS as SERVER_MAX } from "@/lib/api/handleReview";
 import { MAX_CHARS, NO_CHOICES, SAMPLE_LABELS, SAMPLE_ORDER, applyChoices, briefGroups, lockedVerdict, markNumbers, riskView, segments, slotCells, chatRuns, askedQuestions, mailtoLink, nextStep, replyFrame, saidItems, tally, waitingItems, verdict, whyParts, withoutBold } from "@/components/view";
@@ -245,7 +246,7 @@ describe("tally and verdict (the full window's board)", () => {
   it("says what to do next in one plain sentence, matching the risk level", () => {
     const high = withAi(web);
     expect(high.risk.level).toBe("high");
-    expect(verdict(high)).toBe(`Ask ${high.risk.p1Open} thing${high.risk.p1Open === 1 ? "" : "s"} before you quote`);
+    expect(verdict(high)).toBe(`Ask ${askedQuestions(high).length} things before you quote`);
     let r = high;
     for (const i of r.items.filter((x) => x.slot && x.label !== "confirmed")) r = applyAnswer(r, i.id, "Yes");
     expect(r.risk.level).toBe("ready");
@@ -300,8 +301,9 @@ describe("headlines after answers and after locking", () => {
     const r = buildReview({ request: "website chahiye" });
     expect(verdict(r)).toMatch(/^Ask \d+ things before you quote$/);
     const next = applyAnswer(r, r.items.find((i) => i.slot === "revisions")!.id, "2 rounds");
-    expect(verdict(next)).toBe(`${next.risk.p1Open} left to ask before you quote`);
-    expect(lockedVerdict(next)).toMatch(/^\d+ points still to confirm$/);
+    expect(verdict(next)).toBe(`${askedQuestions(next).length} left to ask before you quote`);
+    expect(lockedVerdict()).toBe("Now make the quote");
+    expect(lockedVerdict({ accepted: { name: "Rohit" } })).toBe("Accepted by Rohit");
   });
 });
 
@@ -332,10 +334,10 @@ describe("the living reply", () => {
       for (const tone of ["formal", "casual", "hinglish"] as const) {
         const text = buildReadback(review, { tone });
         const f = replyFrame(review, text);
-        const said = saidItems(review).map((i) => i.claim.replace(/^Deliverable:\s*/i, "")).join("; ") || f.fallback;
-        const mine = review.items.filter((i) => i.by === "user").map((i) => i.claim).join("; ");
+        const said = saidItems(review).map((i) => voice(i.claim.replace(/^Deliverable:\s*/i, ""), "freelancer")).join("; ") || f.fallback;
+        const mine = review.items.filter((i) => i.by === "user").map((i) => voice(i.claim, "freelancer")).join("; ");
         const asked = askedQuestions(review).map((q, i) => `${i + 1}. ${q.text[tone].withDefault}\n`).join("");
-        expect(`*${f.heard}* ${said}\n${mine ? `*${f.assumed}* ${mine}\n` : ""}*${f.notIncluded}* ${review.notIncluded}\n\n*${f.confirm}*\n${asked}\n${f.close}`).toBe(text);
+        expect(`*${f.heard}* ${said}\n${mine ? `*${f.assumed}* ${mine}\n` : ""}*${f.notIncluded}* ${notIncludedFor(review)}\n\n*${f.confirm}*\n${asked}\n${f.close}`).toBe(text);
       }
     }
   });

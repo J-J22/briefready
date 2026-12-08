@@ -33,10 +33,10 @@ function NewCheck() {
         c.clear();
         setTimeout(() => document.getElementById("full-msg")?.focus(), 50);
       }}
-      className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-haze2 transition-colors hover:bg-white/10 hover:text-white"
+      className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-haze2 transition-colors hover:bg-white/10 hover:text-white max-sm:h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:px-1.5 max-sm:text-[12px] max-sm:leading-4"
     >
       <SquarePen className="size-4" aria-hidden="true" />
-      <span className="max-sm:sr-only">New check</span>
+      <span>New<span className="max-sm:sr-only"> check</span></span>
     </button>
   );
 }
@@ -57,7 +57,7 @@ export function CheckPage({ audio }: { audio: boolean }) {
                 <span className="max-[420px]:hidden"><Wordmark size={19} /></span>
               </Link>
               <span aria-hidden="true" className="h-6 w-px bg-white/15 max-[420px]:hidden" />
-              <h1 className="m-0 whitespace-nowrap text-[16px] font-medium text-haze2">Check a message</h1>
+              <h1 className="m-0 whitespace-nowrap text-[16px] font-medium text-haze2">Check<span className="max-[420px]:sr-only"> a message</span></h1>
               <span className="flex-1" />
               {mounted && <NewCheck />}
               {mounted && <ScopesMenu onOpen={(id) => setScope((s) => ({ id, n: (s?.n ?? 0) + 1 }))} />}

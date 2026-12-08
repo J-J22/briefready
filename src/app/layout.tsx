@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${inter.variable} ${manrope.variable} ${geistMono.variable} ${newsreader.variable} antialiased`}>
       <body className="min-h-dvh">
         <HandoffProvider>{children}</HandoffProvider>
-        <Toaster position="bottom-center" theme="light" />
+        <Toaster position="top-center" theme="light" offset={72} mobileOffset={{ top: 72 }} />
       </body>
     </html>
   );

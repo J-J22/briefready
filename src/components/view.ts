@@ -304,13 +304,16 @@ export function tally(review: Review): { said: number; unclear: number; missing:
   };
 }
 
-/** The headline of the full window: what to do next, in one plain sentence. */
+/** The headline of the full window: what to do next. Its number is the number of questions in the reply. */
 export function verdict(review: Review): string {
-  const { level, p1Open } = review.risk;
-  if (level === "high" && hasAnswers(review)) return `${p1Open} left to ask before you quote`;
-  if (level === "high") return `Ask ${p1Open} thing${p1Open === 1 ? "" : "s"} before you quote`;
-  const p2 = openDecisions(review.items).filter((i) => i.priority === "P2").length;
-  if (level === "medium") return `Safe to quote. Ask ${p2} thing${p2 === 1 ? "" : "s"} before you start`;
+  const { level } = review.risk;
+  const n = askedQuestions(review).length;
+  const things = `${n} thing${n === 1 ? "" : "s"}`;
+  if (level === "high") {
+    if (!n) return "Ask the skipped questions before you quote";
+    return hasAnswers(review) ? `${n} left to ask before you quote` : `Ask ${things} before you quote`;
+  }
+  if (level === "medium") return n ? `Safe to quote. Ask ${things} before you start` : "Safe to quote. The rest can wait";
   return "Ready to quote. Every key decision is settled";
 }
 
@@ -318,8 +321,7 @@ export function verdict(review: Review): string {
 export const hasAnswers = (review: Review): boolean =>
   review.items.some((i) => i.label === "confirmed" && (i.by === "user" || i.quote?.source === "reply"));
 
-/** The headline once the scope is locked: no risk talk, only what is still open. */
-export function lockedVerdict(review: Review): string {
-  const n = openDecisions(review.items).length;
-  return n ? `${n} point${n === 1 ? "" : "s"} still to confirm` : "Every point is settled";
+/** The headline once the scope is locked: where the quote stands. */
+export function lockedVerdict(quote?: { accepted?: { name: string } }): string {
+  return quote?.accepted ? `Accepted by ${quote.accepted.name}` : quote ? "Quote ready. Waiting for their OK" : "Now make the quote";
 }
