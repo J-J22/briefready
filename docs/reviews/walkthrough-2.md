@@ -42,49 +42,49 @@ Enter submits the name on the Accept bar. The client's budget change was caught 
 - **Expected:** a quote is the client's exact words from the reply (the product's core rule: if they didn't say it, it isn't quoted). Show
   "I send text + photos" as the quote, or show the settled value without quote marks. Right now the reply code maps the chip back to the neutral
   option label and shows it as a quote. Engine (`applyReply` / answer-code path) or screen: J to check first.
-- Status: open
+- Status: fixed (J, 022e5a3): the stored reply line and the quote are now the client's own words ("I send text + photos"); the brief line stays neutral
 
 ### 2. Contract, Pay advance / QR and presentation are still not on the live site
 - Same as walkthrough 1 item 1. With about 5 hours to the 07:00 freeze, this is still the biggest gap between the README and the site. If
   "Add terms" can't go live, the README should say "coming" for these, not describe them as working.
-- Status: open (N, Q44)
+- Status: N (Q44) (N, Q44)
 
 ### 3. After the client's answers, "What I heard" is a list of labels
 - **Page:** /check, Reply tab, after "Read reply"
 - **Saw:** `What I heard: A website for a cafe, showing the menu and photos; Budget: 25k; Before Diwali; What's included: No SEO or blog in phase 1; Text and photos: You send text + photos; What "done" means: Live on your domain, tested on phone; Revision rounds: 2 rounds of changes; Final approval: You sign off alone`
 - **Expected:** the same plain style as before the answers ("Budget up to ₹25,000; You send the text and photos; Done means live on your domain and tested on phones; 2 rounds of changes; you sign off"). The labels that were fixed in the scope card came back here.
-- Status: open
+- Status: engine fixed (J, 022e5a3): `plainLine(review, item)` in readback.ts gives "You send…", "Done means live on your domain…", "Budget ₹25,000". N: the living reply must use it (its test is red until then)
 
 ### 4. The client page lists logo and hosting as not included; the freelancer's reply doesn't
 - **Page:** /c
 - **Saw:** "Not included unless you ask: writing the page text, taking photos, logo design, SEO, hosting". On /check the reply the freelancer copied says "writing the page text, taking photos, SEO" (logo and hosting left out because they're still open questions).
 - **Expected:** /c uses the same `notIncludedFor(review)` list as the reply.
-- Status: open
+- Status: fixed (J, 022e5a3): the link now carries `notIncludedFor(review)`, so /c matches the reply
 
 ### 5. An applied budget change shows as "25k", not ₹25,000
 - **Page:** /check (reply, scope card, quote form), /d
 - **Did:** the client wrote "budget badha ke 25k kar do"; tapped Apply.
 - **Saw:** "Budget: 25k" in the reply, "Budget 25k" on the scope card, "Client's budget: 25k" on the quote form, and "₹3,000 over the client's budget (25k)". Before the change it said "Budget up to ₹20,000".
 - **Expected:** "Budget up to ₹25,000" everywhere, the same formatting as the original budget.
-- Status: open
+- Status: engine part fixed (J, 022e5a3): `formatBudget()` (codeFacts.ts) on the reply and the scope card. N: use it on the quote form and the over-budget note
 
 ### 6. Toasts at the top cover the headline and content
 - **Page:** /check
 - **Saw:** after Lock scope the "Scope locked… Undo" toast covers the "Scope locked" badge and the headline. After a chip it covers the "Not included" line. Better than covering the main button, but it sits on the most important text for about 4 s.
 - **Expected:** top right corner, or a slimmer toast, clear of the headline.
-- Status: open
+- Status: N
 
 ### 7. React hydration error on the landing page
 - **Page:** / (first load, with 2 recent checks in local storage)
 - **Saw:** console `Minified React error #418` (text content didn't match the server HTML). Probably the "Recent 2" count or another value read from local storage during the first render.
 - **Expected:** no console errors. Read local storage in an effect, after the first render.
-- Status: open
+- Status: N
 
 ### 8. Sample call is tagged "High risk" with nothing vague
 - **Page:** /check, sample call
 - **Saw:** "High risk · Ask 4 things before you quote" with 7 said clearly, 0 vague, 5 not mentioned, and "Before I quote, could you confirm:", even though the call already agreed a ₹30,000 budget.
 - **Expected:** a lower risk level once budget, pages, deadline and approver are all agreed. And after a call, "Before we start, could you confirm:" fits better than "Before I quote".
-- Status: open
+- Status: "Before we start" after a call fixed (J, 022e5a3). Risk stays high while "what's included" and "done" are open: that is the rule (P1 = ask before quoting)
 
 ### 9. Smaller things
 - **First paint on /check after Enter:** for about 1 s the reply shows the rules-only version ("Budget: 20k tak; Deadline: diwali se pehle", highlights 1–4), then it switches to the saved example (1–5). The numbers move under the user. It's fine as the "instant, then upgrade" design, but the rules-only wording "Budget: 20k tak" is raw.
@@ -93,4 +93,4 @@ Enter submits the name on the Accept bar. The client's budget change was caught 
 - **Phone header:** the labels are good now, but the counts ("1", "2") were dropped, so "Locked" and "Recent" don't say how many there are.
 - **/d after acceptance in another browser:** opening the same deal link fresh shows "Accept quote" again (acceptance isn't stored until the Upstash switch is on). Expected for now, but worth knowing for the demo.
 - Still open from walkthrough 1: two `<main>` elements on /check; sample call replaces a locked brief with no warning; on phones the result headline is below the fold.
-- Status: open
+- Status: N
