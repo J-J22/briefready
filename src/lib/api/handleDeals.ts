@@ -15,6 +15,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { dealFingerprint, validateDeal, type Deal } from "@/lib/engine/deal";
 import { appendEvent, verifyChain, type ChainEvent } from "@/lib/server/chain";
 import type { Store } from "@/lib/server/store";
+import { validateTheme, type Theme } from "@/lib/engine/theme";
 
 export const TTL_SECONDS = 30 * 24 * 3600;
 export const MAX_DEAL_BYTES = 12_000;
@@ -27,6 +28,7 @@ type Stored = {
   owner: string;
   events: ChainEvent[];
   opens: number;
+  theme?: Theme; // the proposal's look (not part of the agreement)
 };
 export type DealStatus = {
   opened: string | null; // first time the client opened it
@@ -159,6 +161,7 @@ export async function createDeal(
         now,
       ),
       opens: 0,
+      theme: validateTheme((raw as { theme?: unknown } | null)?.theme),
     };
     if (await store.setNew(key(id), JSON.stringify(s), TTL_SECONDS)) {
       return {
@@ -185,7 +188,7 @@ export async function getDeal(id: string, store: Store): Promise<Res> {
     );
   return {
     status: 200,
-    body: { ok: true, deal: s.deal, status: statusOf(s), fingerprint: s.fp },
+    body: { ok: true, deal: s.deal, status: statusOf(s), fingerprint: s.fp, theme: validateTheme(s.theme) },
   };
 }
 
@@ -310,4 +313,29 @@ export async function verifyDeal(id: string, store: Store): Promise<Res> {
       })),
     },
   };
+}
+
+/** POST /api/deals/:id/theme { theme }, owner key in x-owner-key: the freelancer restyles a shared proposal. */
+export async function setTheme(id: string, raw: unknown, ownerKey: unknown, store: Store): Promise<Res> {
+  if (!validId(id)) return err(404, "This deal link has expired.");
+  return withLock(store, id, async () => {
+    const s = await load(store, id);
+    if (!s) return err(404, "This deal link has expired.");
+    if (!ownerOk(s, ownerKey)) return err(403, "Only the person who made this deal can change its look.");
+    s.theme = validateTheme((raw as { theme?: unknown } | null)?.theme);
+    await save(store, id, s);
+    return { status: 200, body: { ok: true, theme: s.theme } };
+  });
+}
+
+/** What the proposal page needs: the deal, its look and its status. Null when expired or unknown. */
+export async function loadProposal(id: string, store: Store): Promise<{ deal: Deal; theme: Theme; status: DealStatus } | null> {
+  const s = await load(store, id);
+  return s ? { deal: s.deal, theme: validateTheme(s.theme), status: statusOf(s) } : null;
+}
+
+/** Checks an owner key without changing anything (the customiser checks it before showing controls). */
+export async function ownerCheck(id: string, ownerKey: unknown, store: Store): Promise<boolean> {
+  const s = await load(store, id);
+  return Boolean(s && ownerOk(s, ownerKey));
 }
