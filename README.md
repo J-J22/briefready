@@ -156,7 +156,7 @@ Each member commits their own work from their own GitHub account, so the history
 ## Disclosures
 
 - **AI assistance:** most of the code was written with Claude Code (Anthropic) as a pair programmer, then reviewed, tested and committed by the member who owns that part. Claude Sonnet 5.5 is also the product's language model. Question wording comes from fixed templates, not AI. Gemini (Google) and Claude were used for desk research (the pattern analysis behind the synthetic test set, and the UX research); Gemini is not part of the product. Audio transcription uses Groq's hosted Whisper model; recordings are sent to Groq once for transcription and are not stored by us. The app asks users to upload only calls the other person knows were recorded.
-- **Prior work:** team members have worked on earlier projects involving AI text extraction. BriefReady reuses ideas only; all code in this repository was written during the build window.
+- **Prior work:** team members have worked on earlier projects involving AI text extraction.
 - **Open source:** Next.js, React, Tailwind CSS, shadcn/ui and Radix, lucide-react, motion, sonner, Zod and Vitest, used under their licences.
 - **Data:** no real client messages are in this repository. Interviewees are anonymous.
 
