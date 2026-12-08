@@ -137,6 +137,12 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | New: shared proposal with themes, live status, Verify; demo journey | ➕ Added | Shipped: "Share proposal" on the quote screen → `/p/<id>` (accept and UPI on the page), the customiser `/p/<id>/edit` (8 looks, finishing touches, live status), `/v/<id>` Verify, and `/demo` |
 | New: client tap-to-answer link | ➕ Added | Shipped: engine (`link.ts`: link in the `#`, answer code back) and the client page `/c` |
 
+## Round 3 commitments
+
+1. **Freelancer workspace with accounts and deal history:** sign in with an email link; every brief, scope, quote and proposal saved across devices; one dashboard of all deals with live status and reminders when a client hasn't opened or accepted. Replaces long links and pasted codes.
+2. **Real milestone payments and invoices:** Razorpay payment links per milestone with automatic "paid" through webhooks, a GST invoice from the agreed deal, and overdue reminders with the late-payment interest owed under the MSMED Act.
+3. **Long calls and Indian languages, with measured accuracy:** hour-long call recordings with freelancer / client speaker labels; Hindi and other Indian languages in and out, including the agreement explained in the client's language (the AI explains, never changes a clause); an accuracy study on 30+ real, consented messages and a blind test against a general chatbot.
+
 ## Run locally
 
 ```bash
