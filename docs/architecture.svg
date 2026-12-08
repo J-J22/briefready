@@ -26,7 +26,7 @@
 <text x="37" y="266.5" font-weight="700" fill="#1d2330" font-size="12.5">Brief board · /check</text>
 <text x="37" y="282.5" fill="#5b616b" font-size="11">Said clearly / Unclear / Not mentioned</text>
 <text x="37" y="296.5" fill="#5b616b" font-size="11">proof on tap · answer chips · 3 tones</text>
-<text x="37" y="310.5" fill="#5b616b" font-size="11">copy for WhatsApp, email, Markdown · reply box</text>
+<text x="37" y="310.5" fill="#5b616b" font-size="11">copy for any chat, email, Markdown · reply box</text>
 <rect x="26" y="334.0" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="353.0" font-weight="700" fill="#1d2330" font-size="12.5">A · Scope card + “Reply OK” lock</text>
 <text x="37" y="369.0" fill="#5b616b" font-size="11">deliverables · not included · revisions</text>
@@ -35,19 +35,20 @@
 <text x="37" y="425.0" font-weight="700" fill="#1d2330" font-size="12.5">B · “Is this extra?”</text>
 <text x="37" y="441.0" fill="#5b616b" font-size="11">new ask vs locked scope, both quotes</text>
 <text x="37" y="455.0" fill="#5b616b" font-size="11">reply: add for ₹X / swap / phase 2</text>
-<rect x="26" y="478.0" width="298" height="77.5" rx="8" fill="#fff" stroke="#c4561c" stroke-width="1"/>
-<text x="37" y="497.0" font-weight="700" fill="#c4561c" font-size="12.5">D + E · Links (state after #)</text>
+<rect x="26" y="478.0" width="298" height="92.0" rx="8" fill="#fff" stroke="#c4561c" stroke-width="1"/>
+<text x="37" y="497.0" font-weight="700" fill="#c4561c" font-size="12.5">D–G · Links, deal, contract (after #)</text>
 <text x="37" y="513.0" fill="#5b616b" font-size="11">client questions link → answer code back</text>
-<text x="37" y="527.0" fill="#5b616b" font-size="11">deal page: quote + Accept + Save as PDF</text>
-<text x="37" y="541.0" fill="#5b616b" font-size="11">fingerprint flags an edited deal</text>
-<rect x="26" y="564.5" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
-<text x="37" y="583.5" font-weight="700" fill="#1d2330" font-size="12.5">Local storage</text>
-<text x="37" y="599.5" fill="#5b616b" font-size="11">recent checks, locked scope, deals · this device only</text>
-<rect x="26" y="622.0" width="298" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
-<text x="37" y="641.0" font-weight="700" fill="#1d2330" font-size="12.5">Plain-language UI</text>
-<text x="37" y="657.0" fill="#5b616b" font-size="11">status = icon + word + colour</text>
-<text x="37" y="671.0" fill="#5b616b" font-size="11">“Ask before quoting” instead of P1</text>
-<text x="37" y="685.0" fill="#5b616b" font-size="11">respects reduced motion · phones from 360 px</text>
+<text x="37" y="527.0" fill="#5b616b" font-size="11">deal page: quote + agreement + Accept</text>
+<text x="37" y="541.0" fill="#5b616b" font-size="11">Indian-law checks · PDF / .md / .txt</text>
+<text x="37" y="555.0" fill="#5b616b" font-size="11">proposal .html with mockup · fingerprint</text>
+<rect x="26" y="579.0" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
+<text x="37" y="598.0" font-weight="700" fill="#1d2330" font-size="12.5">Local storage</text>
+<text x="37" y="614.0" fill="#5b616b" font-size="11">recent checks, locked scope, deals · this device only</text>
+<rect x="26" y="636.5" width="298" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
+<text x="37" y="655.5" font-weight="700" fill="#1d2330" font-size="12.5">Plain-language UI</text>
+<text x="37" y="671.5" fill="#5b616b" font-size="11">status = icon + word + colour</text>
+<text x="37" y="685.5" fill="#5b616b" font-size="11">“Ask before quoting” instead of P1</text>
+<text x="37" y="699.5" fill="#5b616b" font-size="11">respects reduced motion · phones from 360 px</text>
 <rect x="396" y="46" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="65" font-weight="700" fill="#1d2330" font-size="12.5">POST /api/transcribe</text>
 <text x="407" y="81" fill="#5b616b" font-size="11">audio ≤ 4 MB, about 5 min</text>
@@ -75,7 +76,7 @@
 <text x="407" y="573.0" fill="#5b616b" font-size="11">full rules-only review, labelled honestly</text>
 <rect x="396" y="595.5" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="614.5" font-weight="700" fill="#1d2330" font-size="12.5">Test harness (CI)</text>
-<text x="407" y="630.5" fill="#5b616b" font-size="11">245 tests · 32-case accuracy set with answer keys</text>
+<text x="407" y="630.5" fill="#5b616b" font-size="11">290 tests · 32-case accuracy set with answer keys</text>
 <text x="407" y="644.5" fill="#5b616b" font-size="11">build fails on any invented fact or trap</text>
 <rect x="396" y="667.5" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="686.5" font-weight="700" fill="#1d2330" font-size="12.5">Keys and privacy</text>
@@ -99,7 +100,7 @@
 <text x="807" y="627.0" fill="#5b616b" font-size="11">sends back a reply with a code</text>
 <rect x="796" y="650.0" width="298" height="63.0" rx="8" fill="#fff" stroke="#c4561c" stroke-width="1"/>
 <text x="807" y="669.0" font-weight="700" fill="#c4561c" font-size="12.5">/d · deal page</text>
-<text x="807" y="685.0" fill="#5b616b" font-size="11">scope with proof · price · terms</text>
+<text x="807" y="685.0" fill="#5b616b" font-size="11">scope with proof · price · agreement</text>
 <text x="807" y="699.0" fill="#5b616b" font-size="11">Accept → name, date, code · Save as PDF</text>
 <rect x="796" y="722.0" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="741.0" font-weight="700" fill="#1d2330" font-size="12.5">Why #?</text>
@@ -119,8 +120,8 @@
 <path d="M396 351.5 L362 351.5 L362 286.25 L326 286.25" stroke="#0f5e63" stroke-width="1.6" fill="none" marker-end="url(#at)"/>
 <text x="361" y="264.25" fill="#0f5e63" font-size="10.5" text-anchor="middle">checked</text>
 <text x="361" y="277.25" fill="#0f5e63" font-size="10.5" text-anchor="middle">Review</text>
-<path d="M324 508.75 L352 508.75 L352 492.0 L770 492.0 L770 609.5 L794 609.5" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="5 3"/>
+<path d="M324 516.0 L352 516.0 L352 492.0 L770 492.0 L770 609.5 L794 609.5" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="5 3"/>
 <path d="M770 492.0 L770 681.5 L794 681.5" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="5 3"/>
-<text x="560" y="487.0" fill="#c4561c" font-size="10.5" text-anchor="middle">links sent in any chat (WhatsApp, email…)</text>
-<path d="M794 623.5 L756 623.5 L756 518.0 L344 518.0 L344 528.75 L326 528.75" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="2 3"/>
+<text x="560" y="487.0" fill="#c4561c" font-size="10.5" text-anchor="middle">links sent by any chat app or email</text>
+<path d="M794 623.5 L756 623.5 L756 518.0 L344 518.0 L344 536.0 L326 536.0" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="2 3"/>
 <text x="560" y="513.0" fill="#c4561c" font-size="10.5" text-anchor="middle">client’s reply with an answer / accept code, pasted back</text></svg>
