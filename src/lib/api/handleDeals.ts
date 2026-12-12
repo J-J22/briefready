@@ -29,6 +29,7 @@ type Stored = {
   events: ChainEvent[];
   opens: number;
   theme?: Theme; // the proposal's look (not part of the agreement)
+  acct?: string; // the signed-in freelancer's account id, when made from an account
 };
 export type DealStatus = {
   opened: string | null; // first time the client opened it
@@ -126,6 +127,7 @@ export async function createDeal(
   raw: unknown,
   store: Store,
   now = new Date(),
+  acct?: string,
 ): Promise<Res> {
   const text = JSON.stringify((raw as { deal?: unknown } | null)?.deal ?? null);
   if (text.length > MAX_DEAL_BYTES)
@@ -162,6 +164,7 @@ export async function createDeal(
       ),
       opens: 0,
       theme: validateTheme((raw as { theme?: unknown } | null)?.theme),
+      ...(acct ? { acct } : {}),
     };
     if (await store.setNew(key(id), JSON.stringify(s), TTL_SECONDS)) {
       return {
@@ -338,4 +341,25 @@ export async function loadProposal(id: string, store: Store): Promise<{ deal: De
 export async function ownerCheck(id: string, ownerKey: unknown, store: Store): Promise<boolean> {
   const s = await load(store, id);
   return Boolean(s && ownerOk(s, ownerKey));
+}
+
+/** For the account dashboard: the deal, its status and when it was sent. Null when expired or unknown. */
+export async function dealSummary(id: string, store: Store): Promise<{ deal: Deal; status: DealStatus; sentAt: string; acct?: string } | null> {
+  const s = await load(store, id);
+  return s ? { deal: s.deal, status: statusOf(s), sentAt: s.events[0]?.at ?? s.deal.at, acct: s.acct } : null;
+}
+
+/** Attaches an existing deal to an account, if the owner key is right (deals made before signing in). */
+export async function attachAccount(id: string, ownerKey: unknown, acct: string, store: Store): Promise<boolean> {
+  if (!validId(id)) return false;
+  const r = await withLock(store, id, async () => {
+    const s = await load(store, id);
+    if (!s || !ownerOk(s, ownerKey)) return err(403, "no");
+    if (s.acct !== acct) {
+      s.acct = acct;
+      await save(store, id, s);
+    }
+    return { status: 200, body: { ok: true } };
+  });
+  return r.status === 200;
 }
