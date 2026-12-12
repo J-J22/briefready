@@ -2,7 +2,8 @@
 //
 // Uses Upstash Redis over its REST API when its keys are set (free tier; Vercel's Upstash
 // integration names them KV_REST_API_URL / KV_REST_API_TOKEN), otherwise memory (dev, tests).
-// Only deals and their events are stored, never the client's chat text, and every key expires.
+// Deals and their events, accounts, and (only for people who turned it on) their saved briefs and
+// scopes. Every key expires.
 
 export interface Store {
   get(key: string): Promise<string | null>;

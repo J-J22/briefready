@@ -9,6 +9,8 @@
 //   POST /api/me/deals     { id, ownerKey }  → adds a deal made on this device to the account
 //   GET  /api/cron/reminders                 → daily reminder emails (Vercel cron)
 //
+//   /api/me/work                             → saved briefs and scopes (handleWork.ts, only if turned on)
+//
 // Stored (Upstash): the account (email + its deals and their owner keys), one-time login tokens and
 // sessions, each only as a hash of the token. Never logs email addresses or deal contents.
 
@@ -47,10 +49,10 @@ export type DealRow = {
   key: string; // the deal's owner key, for the buttons on the dashboard
   payments: (Owed & { amount: string; interest: string | null; doc: string; invoice: string | null })[];
 };
-type Res = { status: number; body: Record<string, unknown>; cookie?: string; redirect?: string };
+export type Res = { status: number; body: Record<string, unknown>; cookie?: string; redirect?: string };
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const err = (status: number, error: string): Res => ({ status, body: { ok: false, error } });
+export const err = (status: number, error: string): Res => ({ status, body: { ok: false, error } });
 export const accountId = (email: string) => sha(`acct:${email}`).slice(0, 20);
 const acctKey = (uid: string) => `acct:${uid}`;
 const ACCOUNTS_INDEX = "accts"; // every account id, for the daily reminders
@@ -62,7 +64,7 @@ export function normalizeEmail(raw: unknown): string | null {
   return e.length <= 120 && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/.test(e) ? e : null;
 }
 
-async function locked<T>(store: Store, name: string, fn: () => Promise<T>): Promise<T> {
+export async function locked<T>(store: Store, name: string, fn: () => Promise<T>): Promise<T> {
   for (let i = 0; i < 6; i++) {
     if (await store.setNew(`lock:${name}`, "1", 20)) {
       try {

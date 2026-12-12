@@ -7,7 +7,7 @@ import { FileQuestion, LockKeyhole, Plus, ReceiptIndianRupee, RefreshCw, Trash2 
 import { toast } from "sonner";
 import type { LockedScope, Review, ScopeCard } from "@/lib/types";
 import { buildRevisionMessage, buildScopeCard, buildScopeMessage, countRevision, lockScope } from "@/lib/engine/scope";
-import { dealsStore, notIncludedStore, prefsStore, scopeChecksStore, scopesStore } from "../storage";
+import { dealsStore, notIncludedStore, prefsStore, scopeChecksStore, scopesStore, syncStore } from "../storage";
 import { priceText, roundsText, saveScope, scopeChanged, scopeDate } from "../scopeView";
 import { Bubble, Field, INPUT, OUTLINE, SendRow, ToneSwitch } from "./bits";
 import { AcceptedBadge } from "./QuotePage";
@@ -123,6 +123,7 @@ const MAIN = "inline-flex h-[52px] items-center justify-center gap-2 rounded-[10
 export function LockedPage({ id, openChange, openQuote, back }: { id: string; openChange?: () => void; openQuote: () => void; back: () => void }) {
   const saved = dealsStore.use()[id];
   const locked = scopesStore.use().find((l) => l.id === id);
+  const saving = syncStore.use().on;
   if (!locked) return <p className="m-0 px-[18px] py-6 text-[15px] text-body">This scope was removed.</p>;
   const remove = () => {
     const before = scopesStore.get();
@@ -134,7 +135,7 @@ export function LockedPage({ id, openChange, openQuote, back }: { id: string; op
     <div className="flex flex-col gap-4 px-[18px] pb-5 pt-4">
       <p className="m-0 flex items-center gap-2 text-[15px] leading-[22px] text-body">
         <LockKeyhole className="size-4 flex-none text-ok" aria-hidden="true" />
-        <span><strong className="font-semibold text-ok">Scope locked</strong> on {scopeDate(locked.lockedAt)}. Saved on this device only.</span>
+        <span><strong className="font-semibold text-ok">Scope locked</strong> on {scopeDate(locked.lockedAt)}. {saving ? "Saved here and in your account." : "Saved on this device only."}</span>
       </p>
       {openChange && (
         <button type="button" onClick={openChange} className={MAIN}>

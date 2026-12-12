@@ -6,11 +6,12 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
-import { SquarePen } from "lucide-react";
+import { Briefcase, SquarePen } from "lucide-react";
 import { Logo, Wordmark } from "../parts";
 import { ScopesMenu } from "../scope/ScopesMenu";
 import { Board, type OpenScope } from "../widget/Board";
 import { RecentMenu } from "../widget/RecentMenu";
+import { AccountSync } from "./AccountSync";
 import { CheckProvider, useCheck } from "./CheckProvider";
 import { FadePage } from "./Transitions";
 import { useHandoff, useOnCheck } from "./HandoffProvider";
@@ -62,6 +63,12 @@ export function CheckPage({ audio }: { audio: boolean }) {
               {mounted && <NewCheck />}
               {mounted && <ScopesMenu onOpen={(id) => setScope((s) => ({ id, n: (s?.n ?? 0) + 1 }))} />}
               {mounted && <RecentMenu dark />}
+              {/* a server page, not a Next page: a plain link. Signed out, it leads to sign-in. */}
+              <a href="/dashboard" className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-haze2 no-underline transition-colors hover:bg-white/10 hover:text-white max-sm:h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:px-1.5 max-sm:text-[12px] max-sm:leading-4">
+                <Briefcase className="size-4" aria-hidden="true" />
+                <span><span className="max-sm:sr-only">Your </span><span className="max-sm:capitalize">deals</span></span>
+              </a>
+              {mounted && <AccountSync onScope={(id) => setScope((s) => ({ id, n: (s?.n ?? 0) + 1 }))} />}
             </header>
             {mounted ? <main className="flex min-h-0 flex-1 flex-col"><Board audio={audio} openScope={scope} /></main> : <div className="flex-1" />}
           </div>

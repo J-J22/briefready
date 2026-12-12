@@ -1,6 +1,7 @@
 "use client";
 
-// Things remembered on this device only (localStorage), never on our server:
+// Things remembered on this device (localStorage). Nothing here goes to our server unless the person
+// turns on "Save my briefs and scopes" in their account (see check/AccountSync.tsx):
 // the preferred question wording, the user's own "Not included" lines, the last few checks and the
 // scopes agreed with clients.
 // Only masked text is ever saved (phones/emails are already replaced), and "Clear all" removes it.
@@ -11,6 +12,7 @@ import type { LockedScope, ProjectType, QuestionStyle, Tone } from "@/lib/types"
 import type { DealStatus } from "@/lib/api/handleDeals";
 import type { Deal } from "@/lib/engine/deal";
 import type { QuoteForm } from "./scopeView";
+import type { SyncState } from "@/lib/engine/work";
 import type { Choices } from "./view";
 
 type Store<T> = { get: () => T; set: (next: T | ((prev: T) => T)) => void; use: () => T };
@@ -119,6 +121,9 @@ export function withProposalStatus(all: Record<string, SavedDeal>, id: string, p
   if (!status) return { ...all, [id]: { ...saved, shared: undefined } };
   return status.accepted && !saved.accepted ? { ...all, [id]: { ...saved, accepted: status.accepted } } : all;
 }
+
+/** Saving checks and scopes to an account, off until turned on for this device. The dashboard writes it too. */
+export const syncStore = localStore<SyncState>("briefready.sync.v1", { on: false, who: "", marks: {} });
 
 /** Adds or updates a check, newest first, keeping the last few. */
 export function saveRecent(list: RecentCheck[], check: RecentCheck): RecentCheck[] {

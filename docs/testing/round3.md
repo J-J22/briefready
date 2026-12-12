@@ -4,11 +4,12 @@ Last updated 12 Dec 2026. We say what was tested, how, and what wasn't.
 
 ## Automatic tests
 
-`npm test` runs 497 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
+`npm test` runs 507 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
 
 | Area | Tests | What they protect |
 | --- | --- | --- |
 | Accounts and reminders | 14 | One-time links that expire after 15 minutes, one account can't see another's deals, proposals claimed only with their private key, each reminder sent once |
+| Saved briefs and scopes | 10 | One account never sees another's, phones and emails hidden again on the server, newer copy wins, what is deleted stays deleted, the demo keeps nothing of a visitor's |
 | Payments, interest, invoices | 18 | Only a correctly signed Razorpay message marks money as received; forged, altered and wrong-amount messages record nothing; interest, GST split and invoice numbering |
 | Long calls | 19 | Cutting at quiet moments, retries, missing minutes reported, the freelancer's own words count only once the client agrees, invented lines on silence dropped |
 | Indian languages | 19 | Budget, pages and dates in Indian scripts, number check, and eight good and bad translations of one clause |
@@ -42,6 +43,7 @@ Method: a person writes the answer key before the message is checked; BriefReady
 | Long call | 9-minute call with two computer voices, through the real app with Groq and Claude | 7 of 7 facts right, including a budget that changed from ₹20,000 to ₹30,000; an extra the client turned down was left out; 99% of words given to the right speaker in two runs; about 18 seconds |
 | Messages in other languages | One message each in Hindi, Tamil, Bengali, Marathi and Tamil in English letters | The main facts right in all five |
 | Agreement in the client's language | One agreement in ten languages | 15 to 17 of 17 lines passed our checks; the rest stay in English; about 10 seconds the first time |
+| Saved briefs and scopes | Two separate browser profiles signed in to one account, local copy | Nothing sent before saving is turned on; a brief and a locked scope opened on the second one; an answer added there reached the first; deleted items did not come back; another account saw nothing |
 | Accounts, dashboard, invoice | Local copy in a desktop browser, some pages at phone size | Sign-in link works once and is refused the second time; preview and issue work |
 
 ## Problems testing found, now fixed
@@ -53,6 +55,7 @@ Method: a person writes the answer key before the message is checked; BriefReady
 5. During silence the transcriber invented lines, including **our own example text** ("budget 30k tak"), which would have looked like a fact.
 6. A quote could join words from two sides of a gap where the freelancer had spoken.
 7. Hindi translations guessed a person's gender from their name.
+8. With one brief open on two devices, the older copy on screen could **replace the newer one**, and a brief deleted from the account could **come back** from the second device.
 
 ## Not tested yet
 
@@ -64,7 +67,7 @@ Method: a person writes the answer key before the message is checked; BriefReady
 
 ## Try it yourself
 
-1. Open `/login` and choose **Try the demo account**: five sample deals, one of them late with interest.
+1. On the home page choose **Your deals**, then **Try the demo account**: five sample deals, one of them late with interest.
 2. On that late deal choose **Make invoice**, then **Preview**.
 3. Choose **Open proposal**, scroll to the terms and pick a language under **Explain it in**.
 4. On `/check` open **Voice note or call** and upload any recording up to an hour, or paste a message in any Indian language.

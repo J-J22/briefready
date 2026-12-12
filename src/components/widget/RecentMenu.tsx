@@ -1,16 +1,17 @@
 "use client";
 
-// Recent: the last few checks, kept on this device only. On /check a pick loads it in place; on
+// Recent: the last few checks, kept on this device (and in the account if saving is on). On /check a pick loads it in place; on
 // the landing page `onOpen` carries it over to /check.
 
 import { History, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCheck } from "../check/CheckProvider";
-import { recentStore, type RecentCheck } from "../storage";
+import { recentStore, syncStore, type RecentCheck } from "../storage";
 
 export function RecentMenu({ dark = false, onOpen }: { dark?: boolean; onOpen?: (r: RecentCheck) => void }) {
   const c = useCheck();
   const list = recentStore.use();
+  const saving = syncStore.use().on;
   if (list.length === 0) return null;
   return (
     <Popover>
@@ -26,7 +27,7 @@ export function RecentMenu({ dark = false, onOpen }: { dark?: boolean; onOpen?: 
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-2">
-        <p className="px-2 pb-1.5 pt-1 text-[12.5px] text-mute">Saved on this device only, with phones and emails hidden.</p>
+        <p className="px-2 pb-1.5 pt-1 text-[12.5px] text-mute">{saving ? "Also saved to your account, with phones and emails hidden. “Clear all” clears this device only." : "Saved on this device only, with phones and emails hidden."}</p>
         <ul className="m-0 flex list-none flex-col p-0">
           {list.map((r) => (
             <li key={r.id}>

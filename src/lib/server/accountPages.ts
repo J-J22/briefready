@@ -56,11 +56,13 @@ export function dashboardPage(): Response {
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.acts .btn{padding:7px 12px;font-size:13px}
 .empty{text-align:center;background:#fff;border:1px dashed #d0d5dd;border-radius:14px;padding:44px 20px}
 .demo{background:#ebe9fe;color:#5925dc;border-radius:10px;padding:10px 14px;font-size:14px;margin-top:14px}
+.h{font-family:Manrope,Inter,sans-serif;font-size:20px;margin:30px 0 0}#worklist{max-height:420px;overflow-y:auto}#worklist .g{overflow-wrap:anywhere}
 .skel{height:120px;border-radius:14px;background:linear-gradient(90deg,#eef2f6,#f9fafb,#eef2f6);background-size:200% 100%;margin-bottom:12px}
 @media (prefers-reduced-motion:no-preference){.skel{animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}}`;
   const body = `<header><div class="bar"><a href="/" aria-label="BriefReady home">${brandHtml(20, "#101828")}</a><span class="sp"></span><span class="m" id="who"></span><a class="btn dark" href="/check">New check</a><button class="btn" id="out" type="button">Sign out</button></div></header>
 <main class="wrap"><h1>Your deals</h1><p class="m" style="margin:4px 0 0">Live status of every proposal you've shared. Updates on its own.</p><div id="demo"></div>
-<div class="stats" id="stats" aria-live="polite"></div><div id="list"><div class="skel"></div><div class="skel"></div></div><p class="m" id="note" role="status"></p></main>
+<div class="stats" id="stats" aria-live="polite"></div><div id="list"><div class="skel"></div><div class="skel"></div></div><p class="m" id="note" role="status"></p>
+<section id="work" hidden><h2 class="h">Briefs and scopes</h2><div class="deal" style="margin-top:10px"><div class="top"><p class="t" id="worksay" style="margin:0"></p><button class="btn" id="workbtn" type="button"></button></div><ul class="pay" id="worklist" hidden></ul><div class="acts"><button class="btn" id="workall" type="button" hidden>Delete all from my account</button></div></div><p class="m" id="worknote" role="status"></p></section></main>
 <script>
 const STEPS=[["sent","Sent","○"],["opened","Opened","◐"],["accepted","Accepted","✓"],["received","Started","₹"],["delivered","Delivered","➜"],["complete","Paid in full","✓✓"]];
 const IDX=Object.fromEntries(STEPS.map((s,i)=>[s[0],i]));IDX.paid=2;
@@ -94,6 +96,25 @@ const r=await fetch("/api/deals/"+d.id+"/"+a,{method:"POST",headers:{"Content-Ty
 if(r.ok)load();else{b.disabled=false;document.getElementById("note").textContent=r.error||"Couldn't save. Try again."}});
 document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-copy]");if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);const t=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=t,1500)}catch(_){prompt("Copy this:",b.dataset.copy)}});
 document.getElementById("out").addEventListener("click",async()=>{await fetch("/api/auth/logout",{method:"POST"}).catch(()=>{});location.href="/login"});
+// Briefs and scopes: saved only if turned on for this device (key and shape shared with components/storage.ts).
+const W=x=>document.getElementById(x),SK="briefready.sync.v1",ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}};let WHO="",WDEMO=false;
+const work=(m,b)=>fetch("/api/me/work",b?{method:m,headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{}).then(x=>x.json()).catch(()=>({ok:false,error:"You seem to be offline. Try again."}));
+const isOn=()=>{const s=ls(SK,{});return !!s.on&&s.who===WHO};
+async function loadWork(){const r=await work();if(!r.ok)return;WHO=r.who;WDEMO=r.demo;const on=isOn();W("work").hidden=false;
+W("worksay").textContent=WDEMO?"Samples. With your own account you can save every brief and scope, and open them on any device.":on?"New checks and locked scopes on this device are saved to your account, with phones and emails hidden. Kept for a year after the last change.":"Your briefs and scopes are only in this browser. Save them to your account to open them on any device. We then store your clients' messages (phones and emails hidden), your scopes and your quotes until you delete them or a year after the last change.";
+W("workbtn").hidden=WDEMO;W("workbtn").textContent=on?"Stop saving from this device":"Save my briefs and scopes";W("workbtn").className=on?"btn":"btn dark";
+W("worklist").hidden=!r.items.length;W("workall").hidden=WDEMO||!r.items.length;
+W("worklist").innerHTML=r.items.map(x=>'<li><span class="g"><b>'+(x.kind==="brief"?"Brief":"Locked scope")+'</b> · '+when(x.at)+'<br>'+e(x.title)+'</span><a class="btn" href="/check#open='+e(x.kind)+':'+e(x.id)+'">Open</a>'+(WDEMO?"":'<button class="btn" type="button" data-del="'+e(x.id)+'" data-kind="'+e(x.kind)+'">Delete</button>')+'</li>').join("")}
+W("workbtn").addEventListener("click",async()=>{const b=W("workbtn"),say=W("worknote");say.textContent="";
+if(isOn()){localStorage.setItem(SK,JSON.stringify({...ls(SK,{}),on:false}));say.textContent="Stopped. What's already in your account stays until you delete it.";return loadWork()}
+const scopes=ls("briefready.scopes.v1",[]),deals=ls("briefready.deals.v1",{}),checks=ls("briefready.scopeChecks.v1",{});
+const items=ls("briefready.recent.v1",[]).map(({at,...data})=>({kind:"brief",id:data.id,at,data})).concat(scopes.map(s=>({kind:"scope",id:s.id,at:s.lockedAt,data:{scope:s,...(deals[s.id]?{deal:deals[s.id]}:{}),...(checks[s.id]?{check:checks[s.id]}:{})}}))).filter(x=>!String(x.id).startsWith("demo-"));
+b.disabled=true;b.textContent="Saving…";let bad="";for(let i=0;i<items.length&&!bad;i+=5){const r=await work("POST",{who:WHO,again:true,items:items.slice(i,i+5)});if(!r.ok)bad=r.error||"Couldn't save. Try again."}
+b.disabled=false;if(!bad){try{localStorage.setItem(SK,JSON.stringify({on:true,who:WHO,marks:{}}))}catch(_){bad="This browser blocks storage, so saving can't stay on."}}
+say.textContent=bad||(items.length?"Saved "+items.length+" from this device. New ones are saved as you work.":"On. New checks are saved as you work.");loadWork()});
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-del]");if(!b||!confirm("Delete this from your account? A copy may stay in the browser you made it in."))return;b.disabled=true;const r=await work("DELETE",{kind:b.dataset.kind,id:b.dataset.del});W("worknote").textContent=r.ok?"Deleted.":r.error;loadWork()});
+W("workall").addEventListener("click",async()=>{if(!confirm("Delete all saved briefs and scopes from your account, and stop saving from this device? Your shared deals stay."))return;const r=await work("DELETE",{all:true});if(r.ok)localStorage.setItem(SK,JSON.stringify({...ls(SK,{}),on:false}));W("worknote").textContent=r.ok?"Deleted. Saving is off on this device.":r.error;loadWork()});
+loadWork();
 (async()=>{await load();const n=document.querySelector(".demo")?0:await claimLocal();if(n){document.getElementById("note").textContent="Added "+n+" proposal"+(n>1?"s":"")+" made on this device.";load()}})();
 setInterval(load,10000);document.addEventListener("visibilitychange",load);
 </script>`;

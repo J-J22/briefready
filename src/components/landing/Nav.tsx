@@ -75,7 +75,7 @@ export function Nav() {
                     key={l.href}
                     href={l.href}
                     aria-current={on ? "location" : undefined}
-                    className={`relative rounded-full px-4 py-2 text-[15px] font-medium no-underline transition-colors duration-300 ${on ? "text-white" : "text-haze2 hover:text-white"}`}
+                    className={`relative whitespace-nowrap rounded-full px-4 py-2 text-[15px] max-lg:px-2.5 max-lg:text-[14px] font-medium no-underline transition-colors duration-300 ${on ? "text-white" : "text-haze2 hover:text-white"}`}
                   >
                     {on && (
                       <motion.span
@@ -95,8 +95,9 @@ export function Nav() {
         <div className="hidden flex-none items-center gap-3 md:flex">
           <span className="hidden items-center gap-1.5 whitespace-nowrap text-[13.5px] text-haze xl:inline-flex">
             <Lock className="size-3.5 text-mint" aria-hidden="true" />
-            No sign-up · Chats not stored
+            No sign-up needed · Chats not stored by default
           </span>
+          <a href="/dashboard" className="whitespace-nowrap rounded-[10px] px-3 py-2.5 max-lg:hidden text-[14px] font-medium leading-5 text-haze2 no-underline transition-colors hover:bg-white/10 hover:text-white">Your deals</a>
           <RecentMenu
             dark
             onOpen={(r) => handoff.go({ id: r.id, text: r.request, sample: null, projectType: r.projectType, choices: r.choices, origin: r.origin, replies: r.replies, replyItems: r.replyItems })}
@@ -178,8 +179,9 @@ export function Nav() {
               >
                 Check a message <ArrowRight className="size-[18px]" aria-hidden="true" />
               </CheckLink>
+              <a href="/dashboard" className="inline-flex h-12 items-center justify-center rounded-xl border border-white/15 text-[16px] font-medium text-snow no-underline hover:bg-white/5">Your deals</a>
               <span className="inline-flex items-center justify-center gap-1.5 text-[13.5px] text-haze">
-                <Lock className="size-3.5 text-mint" aria-hidden="true" /> No sign-up · Chats not stored
+                <Lock className="size-3.5 text-mint" aria-hidden="true" /> No sign-up needed · Chats not stored by default
               </span>
             </div>
           </motion.nav>

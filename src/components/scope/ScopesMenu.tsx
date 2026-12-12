@@ -5,11 +5,12 @@
 import { useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { scopesStore } from "../storage";
+import { scopesStore, syncStore } from "../storage";
 import { roundsText, scopeDate } from "../scopeView";
 
 export function ScopesMenu({ onOpen }: { onOpen: (id: string) => void }) {
   const list = scopesStore.use();
+  const saving = syncStore.use().on;
   const [open, setOpen] = useState(false);
   if (list.length === 0) return null;
   return (
@@ -24,7 +25,7 @@ export function ScopesMenu({ onOpen }: { onOpen: (id: string) => void }) {
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-2">
-        <p className="px-2 pb-1.5 pt-1 text-[12.5px] text-mute">Agreed with clients. Saved on this device only.</p>
+        <p className="px-2 pb-1.5 pt-1 text-[12.5px] text-mute">Agreed with clients. {saving ? "Also saved to your account." : "Saved on this device only."}</p>
         <ul className="m-0 flex max-h-[320px] list-none flex-col overflow-y-auto p-0">
           {list.map((l) => (
             <li key={l.id}>

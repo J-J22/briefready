@@ -101,7 +101,7 @@ export function ShareProposal({ id, saved }: { id: string; saved: SavedDeal }) {
           <ExternalLink className="size-4" aria-hidden="true" /> Open your proposal
         </a>
         <p className="m-0 text-[14px] leading-5 text-body">
-          Pick a look, copy the link for your client, and see when they open, accept or pay. Saved on our server until 30 days after the last activity.
+          Pick a look, copy the link for your client, and see when they open, accept or pay. Saved on our server until 30 days after the last activity, or 400 days if you’re signed in.
         </p>
       </div>
     );
@@ -116,7 +116,7 @@ export function ShareProposal({ id, saved }: { id: string; saved: SavedDeal }) {
       </button>
       {error && <p role="alert" className="m-0 text-[14px] leading-5 text-un">{error}</p>}
       <p className="m-0 text-[14px] leading-5 text-body">
-        A designed page where the client can accept and pay. It saves this quote, with the names and client words in it, on our server until 30 days after the last activity.
+        A designed page where the client can accept and pay. It saves this quote, with the names and client words in it, on our server until 30 days after the last activity, or 400 days if you’re signed in.
       </p>
     </div>
   );
