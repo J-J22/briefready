@@ -5,7 +5,7 @@
 // snapshot (in the user's browser) that the change check (B) later compares new asks against.
 
 import type { Item, LockedScope, Review, ScopeCard, SlotId, Tone } from "@/lib/types";
-import { openDecisions } from "./review";
+import { openDecisions, withoutAsked } from "./review";
 import { PROJECT_TYPES, slotFor } from "./projectTypes";
 import { voice } from "./voice";
 import { formatBudget } from "./codeFacts";
@@ -60,7 +60,7 @@ export function buildScopeCard(review: Review): ScopeCard {
       // Defaults the client's own exclusion already covers ("SEO or blog in phase 1" covers "SEO") are not repeated.
       const openSlots = new Set(review.items.filter((i) => i.slot && i.label !== "confirmed").map((i) => i.slot));
       const stillOpen = (x: string) => (openSlots.has("brand") && /logo|brand/i.test(x)) || (openSlots.has("hosting") && /hosting|domain/i.test(x));
-      const defaults = review.notIncluded.split(/,\s*/).map((s) => s.trim()).filter((s) => s && !said.includes(s.toLowerCase()) && !stillOpen(s));
+      const defaults = withoutAsked(review.notIncluded.split(/,\s*/), review).map((s) => s.trim()).filter((s) => s && !said.includes(s.toLowerCase()) && !stillOpen(s));
       return [...own, ...defaults];
     })(),
     revisions: field("revisions"),

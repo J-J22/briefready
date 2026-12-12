@@ -157,10 +157,28 @@ const ALWAYS_ASK: SlotId[] = ["approver"];
 // mentioned when the client talks about an existing site. Plain string swaps, no AI.
 const FOOD = /\b(?:cafe|café|restaurant|bakery|dhaba|menu|food|kitchen|cloud kitchen|sweets?|mithai)\b/i;
 const EXISTING = /\b(?:existing|current|old|purani?|redesign|revamp|migrat\w*|move (?:our|my) site)\b/i;
-/** Short context code for the wording swaps: "f" = food business, "n" = new site. Travels in the client link. */
-export function questionContext(request: string): string {
-  return `${FOOD.test(request) ? "f" : ""}${EXISTING.test(request) ? "" : "n"}`;
+const NOT_WANTED = /\b(?:no|not|don'?t|without|skip|later|baad|nahi+n?|mat|exclud\w*)\b/i;
+const WANTS = String.raw`(?:need|want|make|design|create|includ\w*|chahiye|banan?a|bana ?do|help with|set ?up|handle)`;
+const clauses = (text: string) => text.split(/[.,;!?।\n]|\bbut\b|\blekin\b/i);
+/** Did the client ask for this themselves? Then we never tell them it's left out. */
+export function askedFor(request: string, topic: "seo" | "blog" | "logo" | "hosting"): boolean {
+  const re = topic === "seo" ? /\bseo\b/i : topic === "blog" ? /\bblogs?\b/i
+    : new RegExp(String.raw`\b${WANTS}\b.*\b${topic}\b|\b${topic}\b.*\b${WANTS}\b`, "i");
+  return clauses(request).some((c) => re.test(c) && !NOT_WANTED.test(c));
 }
+/** A "Not included" line minus what the client asked for. A line the freelancer wrote stays as written. */
+export function withoutAsked(list: string[], review: { request: string; notIncluded: string; projectType: ProjectType }): string[] {
+  if (review.notIncluded !== PROJECT_TYPES[review.projectType].notIncluded) return list;
+  return list.filter((x) => !(["seo", "logo", "hosting"] as const).some((t) => new RegExp(`\\b${t}\\b`, "i").test(x) && askedFor(review.request, t)));
+}
+/** Short context code for the wording swaps: "f" = food business, "n" = new site, "s" / "b" = asked
+ *  for SEO / a blog. Travels in the client link. */
+export function questionContext(request: string): string {
+  return `${FOOD.test(request) ? "f" : ""}${EXISTING.test(request) ? "" : "n"}${askedFor(request, "seo") ? "s" : ""}${askedFor(request, "blog") ? "b" : ""}`;
+}
+const has = (ctx: string) => (ctx.includes("s") ? (ctx.includes("b") ? 2 : 0) : ctx.includes("b") ? 1 : 3);
+/** "Shall I keep SEO and a blog out?" for a client who asked for SEO (first), a blog (second) or both (third). */
+const asked = (from: string, ...to: [string, string, string]) => to.map((t, i) => ({ when: (c: string) => has(c) === i, from, to: t }));
 const SWAPS: { when: (ctx: string) => boolean; from: string; to: string }[] = [
   { when: (c) => c.includes("f"), from: "Home, About, Services, Work, Contact", to: "Home, About, Menu, Gallery, Contact" },
   { when: (c) => c.includes("n"), from: "SEO, a blog and content migration", to: "SEO and a blog" },
@@ -169,6 +187,17 @@ const SWAPS: { when: (ctx: string) => boolean; from: string; to: string }[] = [
   { when: (c) => c.includes("n"), from: "(for example SEO, a blog or moving existing content)", to: "(for example SEO or a blog)" },
   { when: (c) => c.includes("n"), from: "SEO, blog aur purana content shift karna", to: "SEO aur blog" },
   { when: (c) => c.includes("n"), from: "jaise SEO, blog ya purana content shift karna", to: "jaise SEO ya blog" },
+  ...asked("SEO and a blog", "a blog and other extras", "SEO and other extras", "any extras"),
+  ...asked("SEO, a blog and content migration", "a blog and content migration", "SEO and content migration", "content migration and other extras"),
+  ...asked("SEO, blog and moving old content", "a blog and moving old content", "SEO and moving old content", "moving old content and other extras"),
+  ...asked("(e.g. SEO or a blog)", "(e.g. a blog)", "(e.g. SEO)", "(anything you don't need yet)"),
+  ...asked("(for example SEO or a blog)", "(for example a blog)", "(for example SEO)", "(anything you don't need yet)"),
+  ...asked("(e.g. SEO, blog, moving old content)", "(e.g. a blog, moving old content)", "(e.g. SEO, moving old content)", "(e.g. moving old content)"),
+  ...asked("(for example SEO, a blog or moving existing content)", "(for example a blog or moving existing content)", "(for example SEO or moving existing content)", "(for example moving existing content)"),
+  ...asked("SEO aur blog phase 1", "Blog aur baaki extras phase 1", "SEO aur baaki extras phase 1", "Baaki extras phase 1"),
+  ...asked("SEO, blog aur purana content", "Blog aur purana content", "SEO aur purana content", "Purana content"),
+  ...asked("jaise SEO ya blog", "jaise blog", "jaise SEO", "jaise koi extra cheez"),
+  ...asked("jaise SEO, blog ya purana", "jaise blog ya purana", "jaise SEO ya purana", "jaise purana"),
 ];
 export function fitText(text: Question["text"], ctx: string): Question["text"] {
   const swaps = SWAPS.filter((x) => x.when(ctx));

@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "try:claude": "esbuild scripts/try-claude.ts --bundle --platform=node --format=esm --alias:@=./src --packages=external --log-level=warning --outfile=.cache/try-claude.mjs && node --env-file=.env.local .cache/try-claude.mjs",
     "accuracy": "esbuild scripts/accuracy.ts --bundle --platform=node --format=esm --alias:@=./src --packages=external --log-level=warning --outfile=.cache/accuracy.mjs && node --env-file-if-exists=.env.local .cache/accuracy.mjs",
+    "study": "esbuild scripts/study.ts --bundle --platform=node --format=esm --alias:@=./src --packages=external --log-level=warning --outfile=.cache/study.mjs && node --env-file-if-exists=.env.local .cache/study.mjs",
     "accuracy:ai": "esbuild scripts/accuracy.ts --bundle --platform=node --format=esm --alias:@=./src --packages=external --log-level=warning --outfile=.cache/accuracy.mjs && node --env-file-if-exists=.env.local .cache/accuracy.mjs --ai"
   },
   "dependencies": {

@@ -131,7 +131,7 @@ export function decodeConfirmLink(hashOrUrl: string): ConfirmPayload | null {
     q: [...new Set(x.q as SlotId[])].slice(0, 5),
     ...(isStr(x.from) && x.from.trim() ? { from: cut(x.from.trim(), 40) } : {}),
     ...(isStr(x.ni) && x.ni.trim() ? { ni: cut(x.ni.trim(), MAX_NI) } : {}),
-    ...(isStr(x.k) && /^f?n?$/.test(x.k) && x.k ? { k: x.k } : {}),
+    ...(isStr(x.k) && /^f?n?s?b?$/.test(x.k) && x.k ? { k: x.k } : {}),
   };
 }
 

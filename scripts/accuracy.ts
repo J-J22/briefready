@@ -2,6 +2,7 @@
 //   npm run accuracy        rules only (free, no key needed)
 //   npm run accuracy:ai     with the real Claude extractor (costs a few cents)
 // Reads testset/synthetic/cases.json and, if present, the git-ignored testset/real/cases.json.
+// Real messages: only the totals are saved, because per-case rows quote the message.
 // Writes testset/results/<mode>.json.
 import fs from "node:fs";
 import { buildReview } from "@/lib/engine/review";
@@ -51,5 +52,5 @@ for (const r of rows) {
 }
 
 fs.mkdirSync("testset/results", { recursive: true });
-fs.writeFileSync(`testset/results/${mode}.json`, JSON.stringify({ ranAt: new Date().toISOString(), mode, summary: all, cases: rows }, null, 2));
+fs.writeFileSync(`testset/results/${mode}.json`, JSON.stringify({ ranAt: new Date().toISOString(), mode, summary: all, cases: rows.filter((r) => r.kind === "synthetic") }, null, 2));
 console.log(`\nSaved testset/results/${mode}.json`);

@@ -5,7 +5,7 @@
 // questions. Short on purpose, so chat apps don't hide it behind "Read more".
 
 import type { QuestionStyle, Review, Tone } from "@/lib/types";
-import { openDecisions } from "./review";
+import { openDecisions, withoutAsked } from "./review";
 import { slotFor } from "./projectTypes";
 import { formatBudget } from "./codeFacts";
 import { voice } from "./voice";
@@ -67,7 +67,7 @@ export function plainLine(review: Review, i: Review["items"][number]): string {
 export function notIncludedFor(review: Review): string {
   const open = new Set(openDecisions(review.items).map((i) => i.slot));
   const drop: [string, RegExp][] = [["brand", /logo|brand/i], ["hosting", /hosting|domain/i]];
-  return review.notIncluded.split(/,\s*/).filter((x) => !drop.some(([slot, re]) => open.has(slot as never) && re.test(x))).join(", ") || review.notIncluded;
+  return withoutAsked(review.notIncluded.split(/,\s*/), review).filter((x) => !drop.some(([slot, re]) => open.has(slot as never) && re.test(x))).join(", ") || review.notIncluded;
 }
 
 export function buildReadback(
