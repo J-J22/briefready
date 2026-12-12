@@ -53,13 +53,16 @@ function work(text: string): Normalised {
 
   for (let i = 0; i < text.length; i++) {
     const raw = FOLD[text[i]] ?? text[i];
+    // Invisible joiners inside Indian-script words: one person's keyboard adds them, another's doesn't.
+    if (raw === "\u200c" || raw === "\u200d") continue;
     if (KEEP.test(raw)) {
       if (pendingSpace >= 0 && norm.length > 0) {
         norm += " ";
         map.push(pendingSpace);
       }
       pendingSpace = -1;
-      const lower = raw.toLowerCase();
+      // Split letter + mark the same way on both sides: "ज़" can be typed as one character or two.
+      const lower = raw.toLowerCase().normalize("NFD");
       // toLowerCase can (rarely) turn one character into two; map both to the same spot.
       for (const ch of lower) {
         norm += ch;

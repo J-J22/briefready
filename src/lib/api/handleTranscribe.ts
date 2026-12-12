@@ -5,6 +5,7 @@
 // The audio is passed straight to the transcriber and dropped; nothing is stored or logged.
 
 import type { Transcriber } from "@/lib/ai/transcribe";
+import { isSpeechLang } from "@/lib/engine/languages";
 
 export const MAX_AUDIO_BYTES = 4 * 1024 * 1024; // Vercel caps request bodies at ~4.5 MB
 export const MAX_SECONDS = 5 * 60 + 30; // "about 5 minutes", with a little grace
@@ -18,7 +19,7 @@ export type TranscribeResponse =
 
 const fail = (status: 400 | 413 | 422 | 502 | 503, error: string): TranscribeResponse => ({ status, body: { ok: false, error } });
 
-export async function handleTranscribe(file: unknown, deps: { transcriber: Transcriber | null }): Promise<TranscribeResponse> {
+export async function handleTranscribe(file: unknown, deps: { transcriber: Transcriber | null }, lang?: unknown): Promise<TranscribeResponse> {
   if (!deps.transcriber) return fail(503, "Audio isn't switched on here yet. Paste the text of the message instead.");
   if (!(file instanceof Blob) || file.size === 0) return fail(400, "Choose a voice note or call recording to upload.");
   const name = (file as File).name || "audio.webm";
@@ -30,7 +31,7 @@ export async function handleTranscribe(file: unknown, deps: { transcriber: Trans
   if (file.size > MAX_AUDIO_BYTES) {
     return fail(413, "That recording is over 4 MB. Please trim it to the part about the project (about 5 minutes).");
   }
-  const t = await deps.transcriber.transcribe(file, AUDIO_EXT.includes(ext) ? name : `${name}.webm`);
+  const t = await deps.transcriber.transcribe(file, AUDIO_EXT.includes(ext) ? name : `${name}.webm`, isSpeechLang(lang) ? lang : undefined);
   if (!t) return fail(502, "Couldn't turn this audio into text. Try again, or paste the message as text.");
   if (t.seconds !== null && t.seconds > MAX_SECONDS) {
     return fail(413, "That recording is longer than 5 minutes. Please trim it to the part about the project.");

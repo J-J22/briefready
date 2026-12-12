@@ -48,8 +48,8 @@ export const isLabelled = (text: string): boolean => turnsOf(text) !== null;
 
 // The client's next words start with a yes ("haan", "ok done", "sahi hai") and don't take it back.
 const FILLER = /^(?:(?:hmm+|uh+|um+|oh|arre|are|a+ch+a+|so|bhai|अच्छा|अरे)[\s,.!]+)*/i;
-const YES = /^(?:yes|yeah|yep|yup|ya|ha+n?|ji|ok|okay|sure|done|right|correct|perfect|great|fine|exactly|agreed|deal|good|cool|th?[ei]+k|bilkul|sahi|pakka|chalega|of course|works|that works|sounds good|हाँ|हां|जी|ठीक|बिल्कुल|सही|चलेगा)(?![\p{L}\p{M}])/iu;
-const BUT = /(?<![\p{L}\p{M}])(?:but|no|not|don'?t|can'?t|nahi+n?|nai|mat|lekin|magar|too much|zyada|नहीं|लेकिन|मगर|ज़्यादा|ज्यादा)(?![\p{L}\p{M}])/iu;
+const YES = /^(?:yes|yeah|yep|yup|ya|ha+n?|ji|ok|okay|sure|done|right|correct|perfect|great|fine|exactly|agreed|deal|good|cool|th?[ei]+k|bilkul|sahi|pakka|chalega|of course|works|that works|sounds good|हाँ|हां|जी|ठीक|बिल्कुल|सही|चलेगा|हो|চলবে|হ্যাঁ|ঠিক|சரி|ஆமா|ஆமாம்|ஓகே|అవును|సరే|હા|બરાબર|ઠીક|ಹೌದು|ಸರಿ|ശരി|അതെ|ਹਾਂ|ਠੀਕ|ହଁ|ଠିକ୍)(?![\p{L}\p{M}])/iu;
+const BUT = /(?<![\p{L}\p{M}])(?:but|no|not|don'?t|can'?t|nahi+n?|nai|mat|lekin|magar|too much|zyada|नहीं|लेकिन|मगर|ज़्यादा|ज्यादा|नको|पण|না|কিন্তু|இல்லை|வேண்டாம்|ஆனால்|ஆனா|కాదు|లేదు|వద్దు|కానీ|ના|નહીં|નહિ|પણ|ಇಲ್ಲ|ಬೇಡ|ಆದರೆ|ഇല്ല|വേണ്ട|പക്ഷേ|പക്ഷെ|ਨਹੀਂ|ਪਰ|ନା|ନାହିଁ|କିନ୍ତୁ)(?![\p{L}\p{M}])/iu;
 
 function saysYes(text: string): boolean {
   const t = text.trim().replace(FILLER, "");

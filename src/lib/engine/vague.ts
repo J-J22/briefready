@@ -9,6 +9,7 @@
 // unit sits in the same clause: "fast, loads in under 2 seconds", "ASAP, within 3 days".
 
 import type { SlotId } from "@/lib/types";
+import { asciiDigits } from "./indic";
 import { findAll } from "./match";
 
 type VagueWord = {
@@ -17,6 +18,8 @@ type VagueWord = {
   why: string; // shown to the user, plain words
   measurable?: boolean; // a number + unit in the same clause cancels the flag
 };
+
+const words = (slot: SlotId, why: string, measurable: boolean, list: string): VagueWord[] => list.split(" ").map((phrase) => ({ phrase, slot, why, measurable }));
 
 export const VAGUE_WORDS: VagueWord[] = [
   // Look and feel (freelance)
@@ -83,6 +86,11 @@ export const VAGUE_WORDS: VagueWord[] = [
   { phrase: "as required", slot: null, why: "an escape clause" },
   { phrase: "as needed", slot: null, why: "an escape clause" },
   { phrase: "flexible", slot: null, why: "a quality, not a spec" },
+  // "modern", "simple", "quickly", "cheap" in Indian scripts
+  ...words("brand", "a look, not a spec", false, "मॉडर्न मॉर्डन आधुनिक মডার্ন আধুনিক மாடர்ன் நவீன మోడ్రన్ ఆధునిక મોડર્ન આધુનિક ಮಾಡರ್ನ್ ಆಧುನಿಕ മോഡേൺ ആധുനിക ਮਾਡਰਨ ਆਧੁਨਿਕ ଆଧୁନିକ"),
+  ...words("pages", "could mean 1 page or 10", false, "सिंपल सिम्पल साधारण साधी साधा সিম্পল সাধারণ சிம்பிள் எளிமையான సింపుల్ સિમ્પલ સાદી ಸಿಂಪಲ್ സിമ്പിൾ ലളിതമായ ਸਿੰਪਲ ସିମ୍ପଲ"),
+  ...words("deadline", "no date given", true, "जल्दी जल्द लवकर তাড়াতাড়ি சீக்கிரம் விரைவில் త్వరగా જલ્દી ಬೇಗ വേഗം ਜਲਦੀ ଶୀଘ୍ର"),
+  ...words("budget", "no amount", true, "सस्ता सस्ती सस्ते स्वस्त সস্তা மலிவான చౌకగా સસ્તું સસ્તી ಅಗ್ಗದ ਸਸਤਾ ਸਸਤੀ ଶସ୍ତା"),
 ];
 
 export type VagueHit = {
@@ -100,7 +108,7 @@ const NUMBER_WITH_UNIT =
 
 /** The clause around a position: text between sentence or comma breaks. */
 function clauseAt(text: string, start: number, end: number): string {
-  const breaks = /[.,;!?\n]/;
+  const breaks = /[.,;!?।\n]/;
   let a = start;
   while (a > 0 && !breaks.test(text[a - 1])) a--;
   let b = end;
@@ -113,6 +121,9 @@ function clauseAt(text: string, start: number, end: number): string {
   return text.slice(a, b);
 }
 
+// In Indian scripts: a number followed by any word of that script ("3 दिन", "20 हजार").
+const hasNumber = (clause: string) => NUMBER_WITH_UNIT.test(clause) || /\d\s*[\u0900-\u0d7f]/.test(asciiDigits(clause));
+
 /** All vague words in `text`, longest phrase first, never overlapping. */
 export function findVague(text: string): VagueHit[] {
   const hits: VagueHit[] = [];
@@ -120,7 +131,7 @@ export function findVague(text: string): VagueHit[] {
   for (const w of words) {
     for (const span of findAll(text, w.phrase)) {
       if (hits.some((h) => span.start < h.end && span.end > h.start)) continue;
-      if (w.measurable && NUMBER_WITH_UNIT.test(clauseAt(text, span.start, span.end))) continue;
+      if (w.measurable && hasNumber(clauseAt(text, span.start, span.end))) continue;
       hits.push({ phrase: w.phrase, ...span, slot: w.slot, why: w.why });
     }
   }

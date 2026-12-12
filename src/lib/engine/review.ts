@@ -7,6 +7,7 @@
 import type { By, Item, ProjectType, Question, Quote, Review, SlotId } from "@/lib/types";
 import { cleanChat } from "./normalise";
 import { findQuote } from "./match";
+import { numbersAgree } from "./indic";
 import { agreedText, clientText, isLabelled } from "./call";
 import { findVague } from "./vague";
 import { findCodeFacts } from "./codeFacts";
@@ -64,7 +65,9 @@ export function buildReview(input: ReviewInput): Review {
       return;
     }
     const vagueInQuote = findVague(m.text)[0];
-    if (m.ambiguous) {
+    if (!numbersAgree(a.claim, m.text)) {
+      items.push({ id: `ai${k}`, slot, claim: "", label: "unclear", by: "code", quote: quoteOf(m), why: "The number in their words didn't match our reading: please check" });
+    } else if (m.ambiguous) {
       // A short quote said more than once: ask the person instead of confirming.
       items.push({ id: `ai${k}`, slot, claim: a.claim, label: "unclear", by: "ai", quote: quoteOf(m),
         why: `"${m.text}" appears ${m.occurrences} times: please confirm` });
@@ -260,7 +263,7 @@ export function applyReply(review: Review, replyText: string, aiItems?: AiItem[]
     if (!a.slot || !open.has(a.slot) || found.has(a.slot)) continue;
     const m = findQuote(reply, a.quote);
     // A vague word always blocks Confirmed, in replies too ("deadline is asap" stays open).
-    if (m && !m.ambiguous && !findVague(m.text).length) found.set(a.slot, { claim: a.claim, by: "ai", m });
+    if (m && !m.ambiguous && !findVague(m.text).length && numbersAgree(a.claim, m.text)) found.set(a.slot, { claim: a.claim, by: "ai", m });
   }
   for (const f of findCodeFacts(reply)) {
     if (open.has(f.slot) && !found.has(f.slot) && !findVague(f.text).length) found.set(f.slot, { claim: f.claim, by: "code", m: f });
@@ -285,7 +288,7 @@ export function applyReply(review: Review, replyText: string, aiItems?: AiItem[]
 function findNotUsed(request: string, items: Item[]): string[] {
   const spans = items.filter((i) => i.quote?.source === "client").map((i) => i.quote!);
   const out: string[] = [];
-  const re = /[^.,;!?\n]+/g;
+  const re = /[^.,;!?।\n]+/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(request))) {
     const text = m[0].trim();

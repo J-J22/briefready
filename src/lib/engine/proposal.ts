@@ -14,6 +14,7 @@ import { buildContract } from "./contract";
 import { resolveTheme, validateTheme, type Palette, type PresetId, type Theme } from "./theme";
 import { upiLink } from "./deal";
 import { formatPaise, owed, payable } from "./payments";
+import { LANGUAGES, type Lang } from "./explain";
 import { brandHtml, logoSvg } from "./brand";
 
 export type MockStyle = PresetId; // kept for older callers: a preset name
@@ -114,12 +115,19 @@ function safeLink(url?: string): string | null {
   }
 }
 
+/** "Read this in हिन्दी": the client's language first, all of them in the list. */
+function languagePicker(first?: Lang | null): string {
+  const all = Object.entries(LANGUAGES) as [Lang, (typeof LANGUAGES)[Lang]][];
+  return `<div class="lang"><label for="lang">Explain it in</label><select id="lang"><option value="">English</option>${all.sort(([a], [b]) => Number(b === first) - Number(a === first)).map(([id, l]) => `<option value="${id}" lang="${id}">${l.own} (${l.name})</option>`).join("")}</select>${first ? `<button class="ghost" type="button" id="langgo" data-l="${first}" lang="${first}">${LANGUAGES[first].own}</button>` : ""}</div><div class="tr" id="langnote" role="status" hidden></div>`;
+}
+
 /** Hosted mode (`/p/<id>`): Accept and Pay happen on the page itself, and the freelancer sees it live. */
 export type Hosted = {
   id: string; // short deal id (validated by the route)
   status: { accepted: { name: string; at: string } | null; paidByClient: string | null; received: string | null; delivered?: string | null; paid?: { n: number; at: string; via: "razorpay" | "manual" }[] };
   razorpay?: boolean; // the "Pay online" button (Razorpay test mode)
   invoices?: { n: number; number: string }[]; // issued, for the client to open
+  lang?: Lang | null; // the language to offer first
   verifyUrl?: string;
   preview?: boolean; // the customiser's preview: no buttons fire, nothing is recorded
 };
@@ -188,7 +196,7 @@ export function buildProposalHtml(
   cards.push({ cls: "split price", body: `<div class="num"><p class="k">Price</p><p class="hero">${esc(formatINR(t.total))}</p><p class="lead">${deal.gst ? `including GST ${deal.gst.pct}%` : "all in"}</p>${t.advance ? `<p class="call"><b>${esc(formatINR(t.advance))}</b> to start (${deal.adv}%), the rest on delivery</p>` : ""}</div><div><table>${deal.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${esc(formatINR(l.amount))}</td></tr>`).join("")}${deal.gst ? `<tr><td>GST ${deal.gst.pct}%</td><td>${esc(formatINR(t.gst))}</td></tr>` : ""}<tr class="tot"><td>Total</td><td>${esc(formatINR(t.total))}</td></tr></table>${deal.ni.length ? `<p class="note">Not included: ${esc(deal.ni.join(", "))}</p>` : ""}</div>` });
   if (keyTerms.length) cards.push({ cls: "", body: `<p class="k">Key terms</p><h2>The short version</h2><ul class="tg">${keyTerms.map((c, i) => `<li style="--i:${i}"><span class="ic">${icon(c.heading)}</span><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></li>`).join("")}</ul><p class="m">${hosted ? "The full agreement is on the next page." : `The full agreement (${clauses.length} clauses) is on the deal page.`}</p>` });
   if (hosted) {
-    cards.push({ cls: "wide", body: `<p class="k">The agreement</p><h2>All ${clauses.length} terms</h2><p class="lead">Tap a term for the exact wording.</p><ol class="clauses">${clauses.map((c) => `<li><details><summary><em>${String(c.number).padStart(2, "0")}</em><div><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></div></summary><p>${esc(c.text)}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p>` });
+    cards.push({ cls: "wide", body: `<p class="k">The agreement</p><h2>All ${clauses.length} terms</h2>${hosted.preview ? "" : languagePicker(hosted.lang)}<p class="lead">Tap a term for the exact wording.</p><ol class="clauses">${clauses.map((c) => `<li data-c="${c.number}"><details><summary><em>${String(c.number).padStart(2, "0")}</em><div><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></div></summary><p>${esc(c.text)}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p>` });
     cards.push({ cls: "center", id: "accept", body: acceptSlide(deal, hosted, s) });
   } else {
     cards.push({ cls: "center", body: `<p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="lead">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>` });
@@ -209,6 +217,14 @@ try{const r=await api({type:"accepted",name:n});if(!r.ok){E.textContent=r.error|
 function wire(){const P=document.getElementById("paid");if(P&&!P.dataset.w){P.dataset.w="1";P.addEventListener("click",async()=>{P.disabled=true;const r=await api({type:"paid"}).catch(()=>({}));P.textContent=r&&r.ok?"Thanks! Marked as paid":"Couldn't save. Try again";if(!(r&&r.ok))P.disabled=false})}
 document.querySelectorAll("[data-pay]").forEach(B=>{if(B.dataset.w)return;B.dataset.w="1";B.addEventListener("click",async()=>{const t=B.textContent,E=B.nextElementSibling.nextElementSibling;E.textContent="";B.disabled=true;B.textContent="Opening the payment page…";
 const r=await fetch("/api/deals/"+ID+"/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({n:Number(B.dataset.pay)})}).then(x=>x.json()).catch(()=>({}));if(r.ok){location.href=r.url;return}B.disabled=false;B.textContent=t;E.textContent=r.error||"No connection. Try again."})})}wire();
+const L=document.getElementById("lang"),N=document.getElementById("langnote"),G=document.getElementById("langgo");let LN=0;
+async function explain(l){const me=++LN;document.querySelectorAll(".tr[data-t]").forEach(x=>x.remove());N.hidden=!l;N.removeAttribute("lang");if(G)G.hidden=!!l;if(!l)return;N.textContent="Translating and checking every line. The first time takes up to half a minute…";
+const r=await fetch("/api/deals/"+ID+"/explain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:l})}).then(x=>x.json()).catch(()=>({error:"No connection. Try again."}));if(me!==LN)return;
+if(!r.ok){N.textContent=r.error||"Couldn't translate this right now.";L.value="";if(G)G.hidden=false;return}N.textContent="";
+const put=(box,x)=>{const b=document.createElement("b"),p=document.createElement("span");b.textContent=x.question;p.textContent=x.plain;box.lang=l;box.append(b,p)};
+const top=r.lines.find(x=>x.n===0);if(top)put(N,top);const e=document.createElement("small");e.lang="en";e.textContent="Translated by AI to help you read. The English agreement is the one you accept."+(r.missing.filter(Boolean).length?" Terms "+r.missing.filter(Boolean).join(", ")+" stay in English: their translation didn't pass our check.":"");N.append(e);
+r.lines.forEach(x=>{const li=document.querySelector('[data-c="'+x.n+'"]');if(!li)return;const d=document.createElement("div");d.className="tr";d.dataset.t="1";put(d,x);li.append(d)})}
+if(L){L.addEventListener("change",()=>explain(L.value));if(G)G.addEventListener("click",()=>{L.value=G.dataset.l;explain(G.dataset.l)})}
 const Q=new URLSearchParams(location.search),K=document.getElementById("back");if(Q.get("razorpay_payment_link_status")==="paid"&&K){const i=Number(sessionStorage.getItem("b"+ID)||0);
 if(document.querySelector("[data-pay]")&&i<8){K.hidden=false;K.textContent="Payment sent. Waiting for Razorpay to confirm it…";setTimeout(()=>{sessionStorage.setItem("b"+ID,String(i+1));location.reload()},2500)}else{sessionStorage.removeItem("b"+ID);if(document.querySelector("[data-pay]")){K.hidden=false;K.textContent="Razorpay hasn't confirmed the payment yet. Please don't pay twice; check this page again in a few minutes."}}}`
     : hosted ? `document.querySelectorAll("form,button,.cta").forEach(x=>{x.addEventListener("click",e=>e.preventDefault());x.addEventListener("submit",e=>e.preventDefault())});` : "";
@@ -234,6 +250,8 @@ h1,h2{font-family:${s.head};letter-spacing:-.02em}h1{font-size:clamp(34px,6vw,68
 .cva span{font-family:${s.head};font-size:clamp(56px,8vw,110px);font-weight:800;line-height:1;color:${s.onAccent}}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pill{padding:8px 14px;border-radius:999px;background:${s.ink}0d;font-size:14px;font-weight:600}.pill.strong{background:${accent};color:${s.onAccent};font-size:16px}
 ul,ol{list-style:none;padding:0;margin:0}
+.lang{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px;font-size:15px}.lang select{font:inherit;padding:9px 12px;border-radius:${r}px;border:1px solid ${s.ink}33;background:${card};color:${s.ink};max-width:100%}.lang .ghost{margin:0;padding:8px 14px;font-size:15px}
+.tr{margin:8px 0 12px;padding:12px 14px;border-left:3px solid ${accent};background:${s.ink}08;border-radius:0 ${r}px ${r}px 0;font-size:16px;line-height:1.6}.tr b,.tr span,.tr small{display:block}.tr small{margin-top:6px;font-size:13px;opacity:.8}
 .qs li{padding:16px 18px;background:${s.ink}08;border:1px solid ${s.ink}12;border-radius:${r + 2}px;margin-bottom:10px}.qs b{display:block;font-size:16.5px}
 .qs q{display:block;margin-top:8px;font-family:Georgia,'Iowan Old Style',serif;font-style:italic;font-size:16px;opacity:.85;padding-left:12px;border-left:3px solid ${accent}}.qs q::before{content:"\\201C"}.qs q::after{content:"\\201D"}
 .qs .also span{display:block;margin-top:6px;opacity:.8;font-size:14.5px}

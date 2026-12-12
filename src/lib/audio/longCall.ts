@@ -7,6 +7,7 @@
 //   4. phones and emails are masked, then /api/speakers says who said each line.
 // If step 4 fails the transcript still comes back, without labels.
 
+import type { SpeechLang } from "@/lib/engine/languages";
 import { buildScript, type Speaker } from "@/lib/engine/call";
 import { maskPersonalInfo } from "@/lib/privacy/mask";
 import { cutPieces, encodeWav, isSilent, RATE } from "./pcm";
@@ -71,11 +72,12 @@ export async function transcribeSamples(samples: Float32Array, deps: Deps, o: { 
   return { text, labelled: text.startsWith("Client: ") || /^(?:Client|Freelancer): /m.test(text), missing };
 }
 
-function browserDeps(signal?: AbortSignal): Deps {
+function browserDeps(signal?: AbortSignal, lang?: SpeechLang): Deps {
   return {
     async send(wav, n) {
       try {
         const form = new FormData();
+        if (lang) form.append("lang", lang);
         form.append("file", new File([wav], `part-${n + 1}.wav`, { type: "audio/wav" }));
         const res = await fetch("/api/transcribe", { method: "POST", body: form, signal });
         if (res.status === 422) return { ok: true, lines: [] }; // no speech in this part
@@ -113,7 +115,7 @@ function lengthOf(file: Blob): Promise<number | null> {
 }
 
 /** The one call the screen makes. Throws AudioError (a message to show) or the abort. */
-export async function transcribeFile(file: Blob, o: { onProgress?: (p: Progress) => void; signal?: AbortSignal } = {}): Promise<LongResult> {
+export async function transcribeFile(file: Blob, o: { onProgress?: (p: Progress) => void; signal?: AbortSignal; lang?: SpeechLang } = {}): Promise<LongResult> {
   const tooLong = new AudioError(`That recording is over ${MAX_MINUTES} minutes. Please upload the part about the project.`);
   if (file.size > MAX_FILE_BYTES) throw new AudioError("That file is over 150 MB. Export just the audio, or trim it to the part about the project.");
   o.onProgress?.({ stage: "reading" });
@@ -133,5 +135,5 @@ export async function transcribeFile(file: Blob, o: { onProgress?: (p: Progress)
     for (let i = 0; i < mono.length; i++) mono[i] += ch[i];
   }
   if (audio.numberOfChannels > 1) for (let i = 0; i < mono.length; i++) mono[i] /= audio.numberOfChannels;
-  return transcribeSamples(mono, browserDeps(o.signal), o);
+  return transcribeSamples(mono, browserDeps(o.signal, o.lang), o);
 }

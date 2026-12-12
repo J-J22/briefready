@@ -7,6 +7,7 @@
 // fuzzier (what "done" means) needs the AI pass. A fact whose words are vague is never confirmed.
 
 import type { SlotId } from "@/lib/types";
+import { asciiDigits, indicFacts } from "./indic";
 
 export type CodeFact = { slot: SlotId; claim: string; text: string; start: number; end: number };
 
@@ -54,7 +55,8 @@ const PATTERNS: { slot: SlotId; res: RegExp[]; claim: (m: string) => string }[] 
 ];
 
 /** The first code-confirmable fact for each decision found in `text`. */
-export function findCodeFacts(text: string): CodeFact[] {
+export function findCodeFacts(original: string): CodeFact[] {
+  const text = asciiDigits(original); // "५ pages" reads like "5 pages"; same length, so positions hold
   const out: CodeFact[] = [];
   for (const p of PATTERNS) {
     const m = p.res.map((re) => re.exec(text)).find((x) => x !== null);
@@ -63,8 +65,9 @@ export function findCodeFacts(text: string): CodeFact[] {
     const lead = raw.length - raw.trimStart().length;
     const t = raw.trim();
     const start = m.index + lead;
-    out.push({ slot: p.slot, claim: p.claim(t), text: t, start, end: start + t.length });
+    out.push({ slot: p.slot, claim: p.claim(t), text: original.slice(start, start + t.length), start, end: start + t.length });
   }
+  for (const f of indicFacts(original)) if (!out.some((x) => x.slot === f.slot)) out.push(f);
   return out;
 }
 

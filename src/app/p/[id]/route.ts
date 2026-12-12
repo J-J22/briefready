@@ -11,5 +11,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!data) return notFoundPage();
   const url = new URL(req.url);
   const t = url.searchParams.get("t");
-  return proposalPage(id, data, url.origin, t === null ? undefined : previewTheme(t) ?? data.theme, serverRazorpay() !== null);
+  return proposalPage(id, data, url.origin, t === null ? undefined : previewTheme(t) ?? data.theme, serverRazorpay() !== null, req.headers.get("accept-language") ?? "");
 }
