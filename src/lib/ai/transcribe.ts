@@ -35,7 +35,8 @@ export function spokenLines(segments: Segment[]): string[] {
     if (Number(s.no_speech_prob) > 0.6 && Number(s.avg_logprob) < -0.8) continue;
     if (p.split(" ").length >= 4 && prompt.includes(p)) continue;
     if (out.length >= 2 && plain(out.at(-1)!) === p && plain(out.at(-2)!) === p) continue;
-    out.push(text);
+    // One line per sentence: a question and its answer are often in the same stretch, said by two people.
+    out.push(...text.split(/(?<=[?!।]|(?<!\b(?:rs|mr|mrs|ms|dr|no))\.)\s+(?=[\p{Lu}\p{Lo}\d])/iu));
   }
   return out;
 }

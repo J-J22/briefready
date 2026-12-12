@@ -83,6 +83,9 @@ describe("what Whisper makes up", () => {
       { text: "ok" }, { text: "ok" }, { text: "Ok." }, { text: "ok" },
     ])).toEqual(["Budget 30k tak", "ok", "ok"]);
   });
+  it("a question and its answer become two lines; Rs. and decimals don't split", () => {
+    expect(spokenLines([{ text: "What budget? Around Rs. 20,000. Or 2.5 lakh." }])).toEqual(["What budget?", "Around Rs. 20,000.", "Or 2.5 lakh."]);
+  });
   it("the transcriber returns the lines", async () => {
     const f = (async () => Response.json({ text: "x", duration: 3, segments: [{ text: " hello " }, { text: " there" }] })) as unknown as typeof fetch;
     expect(await createGroqTranscriber("k", f).transcribe(new Blob(["x"]), "a.wav")).toEqual({ text: "hello there", seconds: 3, lines: ["hello", "there"] });
@@ -90,9 +93,8 @@ describe("what Whisper makes up", () => {
 });
 
 describe("who said what", () => {
-  it("fills in from the points where the speaker changes; nonsense → null", () => {
-    expect(fillSpeakers([{ line: 3, who: "F" }, { line: 1, who: "C" }, { line: 99, who: "C" }], 1, 4)).toEqual(["client", "client", "freelancer", "freelancer"]);
-    expect(fillSpeakers([{ line: 2, who: "C" }], 1, 3)).toEqual(["unknown", "client", "client"]);
+  it("one speaker per line; skipped lines are unknown; nonsense → null", () => {
+    expect(fillSpeakers([{ line: 3, who: "F" }, { line: 1, who: "C" }, { line: 99, who: "C" }, { line: 4, who: "unsure" }], 1, 4)).toEqual(["client", "unknown", "freelancer", "unknown"]);
     expect(fillSpeakers([{ line: 50, who: "C" }], 1, 3)).toBeNull();
   });
   it("a long call goes in batches; one failed batch is unknown, all failed is null", async () => {
@@ -101,13 +103,13 @@ describe("who said what", () => {
       return createClaudeLabeller({ beta: { messages: { parse: async (req: { messages: { content: string }[] }) => {
         if (fail(n++)) throw new Error("x");
         const first = Number(/<lines>\n(\d+)\./.exec(req.messages[0].content)![1]);
-        return { stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 }, parsed_output: { turns: [{ line: first, who: "C" }] } };
+        return { stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 }, parsed_output: { lines: [{ line: first, who: "C" }] } };
       } } } } as never);
     };
-    const lines = Array.from({ length: 130 }, (_, i) => `line ${i}`);
+    const lines = Array.from({ length: 70 }, (_, i) => `line ${i}`);
     const r = await make((n) => n === 1).label(lines);
-    expect(r).toHaveLength(130);
-    expect([r![0], r![129]]).toEqual(["client", "unknown"]);
+    expect(r).toHaveLength(70);
+    expect([r![0], r![69]]).toEqual(["client", "unknown"]);
     expect(await make(() => true).label(lines)).toBeNull();
   });
   it("route logic: bad input, switched off, wrong length", async () => {
