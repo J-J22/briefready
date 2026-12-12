@@ -97,6 +97,8 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 
 **Limits:** the cases are synthetic, the answer keys are ours, and the prompt was tuned against this same set, so the numbers are likely optimistic. Real client messages (with consent) go in the git-ignored `testset/real/` and are reported separately.
 
+**Round 3 study on real messages (`npm run study`, in progress):** answer keys are written by a person before the message is checked. `run` compares BriefReady with the same Claude model used as a plain chatbot, `blind` makes one sheet per reader with the two replies in random order and no names, and `score` opens the key and counts. Every run is kept with its commit, results come with a 95% range, and only totals are saved to `testset/results/`.
+
 ## Research and user feedback
 
 - **Interviews:** 5 freelancers (video editing, web and app development), anonymous by choice. All described vague first messages that turn into extra, underpaid work, and all currently sort it out on phone calls. Specific causes: a new person changing direction, hidden extra requests, endless revisions, no agreed "done". Summary: [`docs/research/interviews-2026-12-06.md`](docs/research/interviews-2026-12-06.md).
