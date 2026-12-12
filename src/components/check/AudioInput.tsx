@@ -4,21 +4,23 @@
 // message. Shown only when the server has a transcription key (see app/check/page.tsx).
 
 import { useEffect, useRef, useState } from "react";
-import { FileAudio, Loader2, Mic, Square, X } from "lucide-react";
-import { MAX_AUDIO_BYTES, MAX_CALL_CHARS } from "@/lib/api/handleTranscribe";
+import { ArrowLeftRight, FileAudio, Loader2, Mic, Square, X } from "lucide-react";
+import { MAX_CALL_CHARS } from "@/lib/api/handleTranscribe";
+import { AudioError, transcribeFile, type Progress } from "@/lib/audio/longCall";
+import { isLabelled, swapSpeakers } from "@/lib/engine/call";
 import { SAVED_CALL_SAMPLE } from "@/lib/ai/samples";
 import { Segmented } from "../parts";
 import { MAX_CHARS } from "../view";
 import { OUTLINE } from "../scope/bits";
 
-const MAX_RECORD_SECONDS = 5 * 60;
+const MAX_RECORD_SECONDS = 60 * 60;
 
 type Kind = "note" | "call";
 type Step =
   | { name: "pick"; error?: string }
   | { name: "recording"; seconds: number }
-  | { name: "busy" }
-  | { name: "edit"; text: string; kind: Kind };
+  | { name: "busy"; progress: Progress }
+  | { name: "edit"; text: string; kind: Kind; missing?: string[] };
 
 type Recording = { recorder: MediaRecorder; keep: boolean };
 
@@ -28,6 +30,12 @@ function finish(r: Recording | null, keep: boolean) {
   r.keep = keep;
   if (r.recorder.state !== "inactive") r.recorder.stop();
   r.recorder.stream.getTracks().forEach((t) => t.stop());
+}
+
+function progressText(p: Progress): string {
+  if (p.stage === "reading") return "Reading the recording…";
+  if (p.stage === "speakers") return "Working out who said what…";
+  return p.total > 1 ? `Transcribing part ${p.done + 1} of ${p.total}…` : "Transcribing…";
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -64,26 +72,17 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
   }, [isRecording]);
 
   const send = async (f: File) => {
-    if (f.size > MAX_AUDIO_BYTES) {
-      setStep({ name: "pick", error: "That recording is over 4 MB. Please trim it to the part about the project (about 5 minutes)." });
-      return;
-    }
-    setStep({ name: "busy" });
+    setStep({ name: "busy", progress: { stage: "reading" } });
     const ctl = new AbortController();
     upload.current = ctl;
     try {
-      const form = new FormData();
-      form.append("file", f);
-      const res = await fetch("/api/transcribe", { method: "POST", body: form, signal: ctl.signal });
-      const json = (await res.json()) as { ok: true; text: string } | { ok: false; error: string };
+      const r = await transcribeFile(f, { signal: ctl.signal, onProgress: (progress) => !ctl.signal.aborted && setStep({ name: "busy", progress }) });
       if (ctl.signal.aborted) return;
-      if (!json.ok) return setStep({ name: "pick", error: json.error });
-      // One person talking is the safe guess: only a call may say "what we agreed". It can be
-      // switched; text too long for a voice note starts as a call.
-      const text = json.text.trim();
-      setStep({ name: "edit", text, kind: text.length > MAX_CHARS ? "call" : "note" });
-    } catch {
-      if (!ctl.signal.aborted) setStep({ name: "pick", error: "Couldn’t turn this audio into text. Try again, or paste the message as text." });
+      // Two people heard, or too long for a voice note: a call. One person talking is the safe
+      // guess otherwise: only a call may say "what we agreed". It can be switched.
+      setStep({ name: "edit", text: r.text, kind: r.labelled || r.text.length > MAX_CHARS ? "call" : "note", missing: r.missing });
+    } catch (e) {
+      if (!ctl.signal.aborted) setStep({ name: "pick", error: e instanceof AudioError ? e.message : "Couldn’t turn this audio into text. Try again, or paste the message as text." });
     }
   };
 
@@ -100,7 +99,7 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
       return;
     }
     try {
-      const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 }); // 5 minutes ≈ 1.2 MB
+      const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 }); // an hour ≈ 14 MB
       const mine: Recording = { recorder, keep: true };
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -171,7 +170,7 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
             <button type="button" onClick={record} className={`${OUTLINE} bg-white`}>
               <Mic className="size-4" aria-hidden="true" /> Record
             </button>
-            <span className="text-[14px] text-body">Up to 4 MB, about 5 minutes.</span>
+            <span className="text-[14px] text-body">Up to an hour. Long calls are sent in parts.</span>
             <button
               type="button"
               onClick={() => setStep({ name: "edit", text: SAVED_CALL_SAMPLE.request, kind: "call" })}
@@ -201,13 +200,34 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
       )}
 
       {step.name === "busy" && (
-        <p className="m-0 flex items-center gap-2 py-2 text-[15px] text-body" aria-live="polite">
-          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Transcribing…
-        </p>
+        <div className="flex flex-col gap-2 py-2">
+          <div className="flex items-center gap-2">
+            <p className="m-0 flex flex-1 items-center gap-2 text-[15px] text-body" aria-live="polite">
+              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {progressText(step.progress)}
+            </p>
+            <button type="button" onClick={() => { upload.current?.abort(); setStep({ name: "pick" }); }} className="h-11 rounded-lg px-3 text-[14px] font-medium text-body hover:bg-soft2 hover:text-ink">Cancel</button>
+          </div>
+          {step.progress.stage === "transcribing" && step.progress.total > 1 && (
+            <div className="h-1.5 overflow-hidden rounded-full bg-soft2" aria-hidden="true">
+              <div className="h-full rounded-full bg-okbar transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${((step.progress.done + 0.5) / step.progress.total) * 100}%` }} />
+            </div>
+          )}
+        </div>
       )}
 
       {step.name === "edit" && (
         <>
+          {step.missing && step.missing.length > 0 && (
+            <p role="alert" className="m-0 text-[14px] font-medium leading-5 text-un">Couldn’t transcribe {step.missing.join(", ")}. Add anything important from there yourself, or upload again.</p>
+          )}
+          {isLabelled(step.text) && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="m-0 min-w-[220px] flex-1 text-[14px] leading-5 text-body">Who said what was worked out automatically. What only the freelancer said counts once the client agrees, so check the names.</p>
+              <button type="button" onClick={() => setStep({ ...step, text: swapSpeakers(step.text) })} className={`${OUTLINE} bg-white`}>
+                <ArrowLeftRight className="size-4" aria-hidden="true" /> Swap speakers
+              </button>
+            </div>
+          )}
           <label htmlFor="transcript" className="sr-only">Transcript</label>
           <textarea
             id="transcript"
