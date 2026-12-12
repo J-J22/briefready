@@ -8,6 +8,7 @@ import { ArrowLeftRight, FileAudio, Loader2, Mic, Square, X } from "lucide-react
 import { MAX_CALL_CHARS } from "@/lib/api/handleTranscribe";
 import { AudioError, transcribeFile, type Progress } from "@/lib/audio/longCall";
 import { isLabelled, swapSpeakers } from "@/lib/engine/call";
+import { LANGUAGES, SPEECH_LANGUAGES, type SpeechLang } from "@/lib/engine/languages";
 import { SAVED_CALL_SAMPLE } from "@/lib/ai/samples";
 import { Segmented } from "../parts";
 import { MAX_CHARS } from "../view";
@@ -43,6 +44,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export function AudioInput({ onText, onClose }: { onText: (text: string, kind: Kind) => void; onClose: () => void }) {
   const [step, setStep] = useState<Step>({ name: "pick" });
   const [over, setOver] = useState(false);
+  const [lang, setLang] = useState<SpeechLang | "">(""); // "" = English or Hinglish
   const file = useRef<HTMLInputElement>(null);
   const recording = useRef<Recording | null>(null);
   const upload = useRef<AbortController | null>(null);
@@ -76,7 +78,7 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
     const ctl = new AbortController();
     upload.current = ctl;
     try {
-      const r = await transcribeFile(f, { signal: ctl.signal, onProgress: (progress) => !ctl.signal.aborted && setStep({ name: "busy", progress }) });
+      const r = await transcribeFile(f, { lang: lang || undefined, signal: ctl.signal, onProgress: (progress) => !ctl.signal.aborted && setStep({ name: "busy", progress }) });
       if (ctl.signal.aborted) return;
       // Two people heard, or too long for a voice note: a call. One person talking is the safe
       // guess otherwise: only a call may say "what we agreed". It can be switched.
@@ -151,6 +153,13 @@ export function AudioInput({ onText, onClose }: { onText: (text: string, kind: K
 
       {step.name === "pick" && (
         <>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="speech-lang" className="text-[14px] font-medium text-ink">Language spoken</label>
+            <select id="speech-lang" value={lang} onChange={(e) => setLang(e.target.value as SpeechLang | "")} className="h-11 min-w-0 rounded-[10px] border border-line2 bg-white px-3 text-[14px] text-ink">
+              <option value="">English or Hinglish</option>
+              {SPEECH_LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGES[l].own} ({LANGUAGES[l].name})</option>)}
+            </select>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={file}
