@@ -33,6 +33,12 @@ describe("hosted proposal (/p/<id>)", () => {
     expect(h).toContain("connect-src 'self'");
     expect(h).toContain('"/api/deals/"+ID+"/events"');
   });
+  it("a long terms section on a phone can't stay blank", () => {
+    // It fades in on first sight; "35% of it visible" never happens when it's taller than the screen.
+    const page = buildProposalHtml(deal, { hosted: { id: "abcdefgh", status: none } });
+    expect(page).toContain("IntersectionObserver");
+    expect(page).not.toMatch(/threshold:/);
+  });
   it("after accepting: the UPI button for the advance; after paying: thanks", () => {
     const acc = buildProposalHtml(deal, { hosted: { id: "abcdefgh", status: { ...none, accepted: { name: "Priya", at: "2026-12-09T06:00:00Z" } } } });
     expect(acc).toContain("Pay ₹15,000 by UPI");

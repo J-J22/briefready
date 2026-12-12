@@ -279,8 +279,10 @@ section.seen .qs li,section.seen .tg li{animation:in .55s cubic-bezier(.22,1,.36
 </style></head><body><main>${slides.join("\n")}</main><nav class="dots" aria-label="Slides">${slides.map((_, i) => `<a href="#" data-i="${i}" aria-label="Slide ${i + 1}"></a>`).join("")}</nav>
 <script>
 const S=[...document.querySelectorAll("section")],D=[...document.querySelectorAll(".dots a")];
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("seen");const i=S.indexOf(e.target);D.forEach((d,j)=>d.classList.toggle("on",j===i));}}),{threshold:.35});
-S.forEach(s=>io.observe(s));D.forEach(d=>d.onclick=e=>{e.preventDefault();S[+d.dataset.i].scrollIntoView({behavior:"smooth"})});
+// Fade in on first sight: a long terms section on a phone never shows a fixed share of itself, and stayed blank.
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("seen")}),{rootMargin:"0px 0px -15% 0px"});
+const at=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=S.indexOf(e.target);D.forEach((d,j)=>d.classList.toggle("on",j===i))}}),{rootMargin:"-50% 0px -50% 0px"});
+S.forEach(s=>{io.observe(s);at.observe(s)});D.forEach(d=>d.onclick=e=>{e.preventDefault();S[+d.dataset.i].scrollIntoView({behavior:"smooth"})});
 addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;const i=D.findIndex(d=>d.classList.contains("on"));if(["ArrowDown","PageDown"].includes(e.key)&&S[i+1]){e.preventDefault();S[i+1].scrollIntoView({behavior:"smooth"})}if(["ArrowUp","PageUp"].includes(e.key)&&S[i-1]){e.preventDefault();S[i-1].scrollIntoView({behavior:"smooth"})}});
 ${live}
 </script></body></html>`;
