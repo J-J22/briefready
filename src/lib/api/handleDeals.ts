@@ -6,6 +6,7 @@
 //   POST /api/deals/:id/events         { type: "opened" | "accepted" | "paid", name? }   (client)
 //   GET  /api/deals/:id/status   header x-owner-key: …          → full status + events  (freelancer, live)
 //   POST /api/deals/:id/received       { key }                  → advance marked received (freelancer)
+//   POST /api/deals/:id/delivered                               → starts the payment clock (freelancer)
 //   GET  /api/deals/:id/verify                                  → hash-chained record   (anyone with the link)
 //
 // Stored: the deal (already masked, no chat text) and its events, for 30 days. The owner key is
@@ -16,13 +17,16 @@ import { dealFingerprint, validateDeal, type Deal } from "@/lib/engine/deal";
 import { appendEvent, verifyChain, type ChainEvent } from "@/lib/server/chain";
 import type { Store } from "@/lib/server/store";
 import { validateTheme, type Theme } from "@/lib/engine/theme";
+import { istDay, owed, type Paid } from "@/lib/engine/payments";
+import type { Invoice } from "@/lib/engine/invoice";
 
 export const TTL_SECONDS = 30 * 24 * 3600;
+export const ACCOUNT_DEAL_TTL = 400 * 24 * 3600; // deals in an account: payment can be due long after 30 days
 export const MAX_DEAL_BYTES = 12_000;
 export const MAX_NEW_DEALS_PER_DAY = 2_000; // whole server: keeps the free tier safe
 const ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // no look-alikes (l, o, 0, 1)
 
-type Stored = {
+export type Stored = {
   deal: Deal;
   fp: string;
   owner: string;
@@ -30,32 +34,42 @@ type Stored = {
   opens: number;
   theme?: Theme; // the proposal's look (not part of the agreement)
   acct?: string; // the signed-in freelancer's account id, when made from an account
+  links?: Record<string, { id: string; url: string; paise: number }>; // Razorpay link per payment
+  invoices?: Record<string, Invoice>; // issued documents per payment, never edited
 };
 export type DealStatus = {
   opened: string | null; // first time the client opened it
   opens: number;
   accepted: { name: string; at: string } | null;
   paidByClient: string | null; // the client tapped "I've paid"
-  received: string | null; // the freelancer confirmed the advance arrived
+  received: string | null; // the first payment arrived (confirmed by the freelancer or by Razorpay)
+  delivered?: string | null; // the freelancer marked the work delivered (the latest time)
+  paid?: Paid[]; // every payment that arrived
 };
-type Res = { status: number; body: Record<string, unknown> };
+export type Res = { status: number; body: Record<string, unknown> };
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const err = (status: number, error: string): Res => ({
+export const err = (status: number, error: string): Res => ({
   status,
   body: { ok: false, error },
 });
 const key = (id: string) => `deal:${id}`;
-const validId = (id: string) => /^[a-z2-9]{8}$/.test(id);
+export const validId = (id: string) => /^[a-z2-9]{8}$/.test(id);
 
 function newId(): string {
   const b = randomBytes(8);
   return [...b].map((x) => ID_ALPHABET[x % ID_ALPHABET.length]).join("");
 }
 
-function statusOf(s: Stored): DealStatus {
+export function statusOf(s: Stored): DealStatus {
   const first = (t: string) => s.events.find((e) => e.type === t);
   const acc = first("accepted");
+  const paid: Paid[] = [];
+  for (const e of s.events) {
+    const p = e.payload as { n?: number; via?: string };
+    const n = e.type === "received" ? 1 : e.type === "payment" ? p.n : undefined;
+    if (n && !paid.some((x) => x.n === n)) paid.push({ n, at: e.at, via: p.via === "razorpay" ? "razorpay" : "manual" });
+  }
   return {
     opened: first("opened")?.at ?? null,
     opens: s.opens,
@@ -66,11 +80,13 @@ function statusOf(s: Stored): DealStatus {
         }
       : null,
     paidByClient: first("paid")?.at ?? null,
-    received: first("received")?.at ?? null,
+    received: paid.find((x) => x.n === 1)?.at ?? null,
+    delivered: s.events.findLast((e) => e.type === "delivered")?.at ?? null,
+    paid,
   };
 }
 
-async function load(store: Store, id: string): Promise<Stored | null> {
+export async function load(store: Store, id: string): Promise<Stored | null> {
   if (!validId(id)) return null;
   const raw = await store.get(key(id));
   if (!raw) return null;
@@ -81,14 +97,14 @@ async function load(store: Store, id: string): Promise<Stored | null> {
   }
 }
 
-const save = (store: Store, id: string, s: Stored) =>
-  store.set(key(id), JSON.stringify(s), TTL_SECONDS);
+export const save = (store: Store, id: string, s: Stored) =>
+  store.set(key(id), JSON.stringify(s), s.acct ? ACCOUNT_DEAL_TTL : TTL_SECONDS);
 
 /**
  * Read-change-save under a short lock, so two taps at the same moment (two "Accept"s) can't both be
  * recorded or overwrite each other. If the lock is busy, the caller is asked to try again.
  */
-async function withLock(
+export async function withLock(
   store: Store,
   id: string,
   fn: () => Promise<Res>,
@@ -110,7 +126,7 @@ async function withLock(
   );
 }
 
-function ownerOk(s: Stored, ownerKey: unknown): boolean {
+export function ownerOk(s: Stored, ownerKey: unknown): boolean {
   if (
     typeof ownerKey !== "string" ||
     ownerKey.length < 16 ||
@@ -166,14 +182,14 @@ export async function createDeal(
       theme: validateTheme((raw as { theme?: unknown } | null)?.theme),
       ...(acct ? { acct } : {}),
     };
-    if (await store.setNew(key(id), JSON.stringify(s), TTL_SECONDS)) {
+    if (await store.setNew(key(id), JSON.stringify(s), acct ? ACCOUNT_DEAL_TTL : TTL_SECONDS)) {
       return {
         status: 201,
         body: {
           ok: true,
           id,
           ownerKey,
-          expires: new Date(now.getTime() + TTL_SECONDS * 1000).toISOString(),
+          expires: new Date(now.getTime() + (acct ? ACCOUNT_DEAL_TTL : TTL_SECONDS) * 1000).toISOString(),
         },
       };
     }
@@ -266,7 +282,7 @@ export async function getStatus(
   };
 }
 
-/** POST /api/deals/:id/received { key } (freelancer: the advance arrived). */
+/** POST /api/deals/:id/received { key, n? } (freelancer: payment n arrived; 1 = the advance or full fee). */
 export async function markReceived(
   id: string,
   raw: unknown,
@@ -281,9 +297,29 @@ export async function markReceived(
       return err(403, "Only the person who made this deal can do this.");
     if (!statusOf(s).accepted)
       return err(409, "The client hasn't accepted yet.");
-    if (!statusOf(s).received)
-      s.events = appendEvent(id, s.events, "received", {}, now);
+    const n = (raw as { n?: unknown }).n ?? 1;
+    const item = owed(s.deal, statusOf(s), now).find((o) => o.n === n);
+    if (!item) return err(400, "There's no such payment on this deal.");
+    if (!item.paidAt)
+      s.events = n === 1 ? appendEvent(id, s.events, "received", {}, now) : appendEvent(id, s.events, "payment", { n, amountPaise: item.amountPaise, via: "manual" }, now);
     await save(store, id, s);
+    return { status: 200, body: { ok: true, status: statusOf(s) } };
+  });
+}
+
+/** POST /api/deals/:id/delivered, owner key in x-owner-key: the work is delivered (again, after a fix). */
+export async function markDelivered(id: string, ownerKey: unknown, store: Store, now = new Date()): Promise<Res> {
+  if (!validId(id)) return err(404, "This deal link has expired.");
+  return withLock(store, id, async () => {
+    const s = await load(store, id);
+    if (!s) return err(404, "This deal link has expired.");
+    if (!ownerOk(s, ownerKey)) return err(403, "Only the person who made this deal can do this.");
+    const st = statusOf(s);
+    if (!st.accepted) return err(409, "The client hasn't accepted yet.");
+    if (!st.delivered || istDay(st.delivered) !== istDay(now)) {
+      s.events = appendEvent(id, s.events, "delivered", {}, now);
+      await save(store, id, s);
+    }
     return { status: 200, body: { ok: true, status: statusOf(s) } };
   });
 }
@@ -313,6 +349,8 @@ export async function verifyDeal(id: string, store: Store): Promise<Res> {
         ...(e.type === "accepted"
           ? { name: (e.payload as { name?: string }).name }
           : {}),
+        ...(e.type === "payment" ? { via: (e.payload as { via?: string }).via } : {}),
+        ...(e.type === "invoice" ? { number: (e.payload as { number?: string }).number } : {}),
       })),
     },
   };
@@ -331,10 +369,12 @@ export async function setTheme(id: string, raw: unknown, ownerKey: unknown, stor
   });
 }
 
+export const invoiceList = (s: Stored) => Object.values(s.invoices ?? {}).map(({ n, number }) => ({ n, number }));
+
 /** What the proposal page needs: the deal, its look and its status. Null when expired or unknown. */
-export async function loadProposal(id: string, store: Store): Promise<{ deal: Deal; theme: Theme; status: DealStatus } | null> {
+export async function loadProposal(id: string, store: Store): Promise<{ deal: Deal; theme: Theme; status: DealStatus; invoices: { n: number; number: string }[] } | null> {
   const s = await load(store, id);
-  return s ? { deal: s.deal, theme: validateTheme(s.theme), status: statusOf(s) } : null;
+  return s ? { deal: s.deal, theme: validateTheme(s.theme), status: statusOf(s), invoices: invoiceList(s) } : null;
 }
 
 /** Checks an owner key without changing anything (the customiser checks it before showing controls). */
@@ -344,9 +384,9 @@ export async function ownerCheck(id: string, ownerKey: unknown, store: Store): P
 }
 
 /** For the account dashboard: the deal, its status and when it was sent. Null when expired or unknown. */
-export async function dealSummary(id: string, store: Store): Promise<{ deal: Deal; status: DealStatus; sentAt: string; acct?: string } | null> {
+export async function dealSummary(id: string, store: Store): Promise<{ deal: Deal; status: DealStatus; sentAt: string; acct?: string; invoices: { n: number; number: string }[] } | null> {
   const s = await load(store, id);
-  return s ? { deal: s.deal, status: statusOf(s), sentAt: s.events[0]?.at ?? s.deal.at, acct: s.acct } : null;
+  return s ? { deal: s.deal, status: statusOf(s), sentAt: s.events[0]?.at ?? s.deal.at, acct: s.acct, invoices: invoiceList(s) } : null;
 }
 
 /** Attaches an existing deal to an account, if the owner key is right (deals made before signing in). */

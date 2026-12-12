@@ -111,12 +111,12 @@ describe("workspace: saved deals with live status", () => {
     expect(uid).toBe(accountId(DEMO_EMAIL));
     const me = await getMe(store, uid, ORIGIN);
     const stages = (me.body.deals as DealRow[]).map((d) => d.stage).sort();
-    expect(stages).toEqual(["opened", "paid", "received", "sent"]);
+    expect(stages).toEqual(["delivered", "opened", "paid", "received", "sent"]);
     expect(me.body.demo).toBe(true);
     const mine = await createDeal({ deal }, store);
     expect((await claimDeal({ id: mine.body.id, ownerKey: mine.body.ownerKey }, store, uid)).status).toBe(403); // own deals stay private
     await demoLogin(store); // a second visitor doesn't add duplicates
-    expect((await getMe(store, uid, ORIGIN)).body.deals).toHaveLength(4);
+    expect((await getMe(store, uid, ORIGIN)).body.deals).toHaveLength(5);
   });
 });
 

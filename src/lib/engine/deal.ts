@@ -291,12 +291,12 @@ export const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9.-]{1,32}$/;
  * A UPI payment link for the advance (or the total when there's no advance). Opens any UPI app on a
  * phone, and the same text makes the QR code. No payment keys, no fees; the freelancer marks it paid.
  */
-export function upiLink(deal: Deal): string | null {
+export function upiLink(deal: Deal, balance?: number): string | null {
   if (!deal.upi || !UPI_RE.test(deal.upi)) return null;
   const { total, advance } = dealTotals(deal);
-  const amount = advance ?? total;
+  const amount = balance ?? advance ?? total; // balance (rupees): the rest, after delivery
   if (!amount) return null;
-  const q = new URLSearchParams({ pa: deal.upi, pn: deal.from.slice(0, 40), am: amount.toFixed(2), cu: "INR", tn: `${advance ? "Advance" : "Payment"}: ${deal.p}`.slice(0, 60) });
+  const q = new URLSearchParams({ pa: deal.upi, pn: deal.from.slice(0, 40), am: amount.toFixed(2), cu: "INR", tn: `${balance ? "Balance" : advance ? "Advance" : "Payment"}: ${deal.p}`.slice(0, 60) });
   return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
 }
 

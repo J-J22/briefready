@@ -13,6 +13,7 @@ import { dealTotals, formatDate, formatINR } from "./deal";
 import { buildContract } from "./contract";
 import { resolveTheme, validateTheme, type Palette, type PresetId, type Theme } from "./theme";
 import { upiLink } from "./deal";
+import { formatPaise, owed, payable } from "./payments";
 import { brandHtml, logoSvg } from "./brand";
 
 export type MockStyle = PresetId; // kept for older callers: a preset name
@@ -116,7 +117,9 @@ function safeLink(url?: string): string | null {
 /** Hosted mode (`/p/<id>`): Accept and Pay happen on the page itself, and the freelancer sees it live. */
 export type Hosted = {
   id: string; // short deal id (validated by the route)
-  status: { accepted: { name: string; at: string } | null; paidByClient: string | null; received: string | null };
+  status: { accepted: { name: string; at: string } | null; paidByClient: string | null; received: string | null; delivered?: string | null; paid?: { n: number; at: string; via: "razorpay" | "manual" }[] };
+  razorpay?: boolean; // the "Pay online" button (Razorpay test mode)
+  invoices?: { n: number; number: string }[]; // issued, for the client to open
   verifyUrl?: string;
   preview?: boolean; // the customiser's preview: no buttons fire, nothing is recorded
 };
@@ -126,16 +129,25 @@ function acceptSlide(deal: Deal, hosted: Hosted, s: Palette): string {
   const due = advance ?? total;
   const upi = upiLink(deal);
   const st = hosted.status;
-  const pay = upi
+  const list = owed(deal, st), next = payable(list, Boolean(st.delivered));
+  // Razorpay marks the payment itself; the UPI and "I've paid" way stays for real money.
+  const online = (n: number, label: string) => hosted.razorpay ? `<button class="cta" type="button" data-pay="${n}">${label}</button><p class="m">Razorpay test mode: no real money moves.</p><p class="err" role="alert"></p>` : "";
+  const docs = hosted.invoices?.length ? `<p class="m">${hosted.invoices.map((i) => `<a href="/i/${hosted.id}/${i.n}" target="_blank" rel="noopener" style="color:${s.accent}">${esc(i.number)}</a>`).join(" · ")}</p>` : "";
+  const pay = online(1, `Pay ${esc(formatINR(due))} online`) + (upi
     ? `<a class="cta" id="pay" href="${esc(upi)}">Pay ${esc(formatINR(due))} by UPI</a><p class="m">Opens any UPI app on your phone (to ${esc(deal.upi ?? "")}). Then tap below.</p><button class="ghost" id="paid" type="button">I've paid</button>`
-    : `<p class="big">Please send ${esc(formatINR(due))}${deal.pay ? ` (${esc(deal.pay)})` : ""} to ${esc(deal.from)}.</p><button class="ghost" id="paid" type="button">I've paid</button>`;
+    : `<p class="big">Please send ${esc(formatINR(due))}${deal.pay ? ` (${esc(deal.pay)})` : ""} to ${esc(deal.from)}.</p><button class="ghost" id="paid" type="button">I've paid</button>`);
   const verify = hosted.verifyUrl ? `<p class="m"><a href="${esc(hosted.verifyUrl)}" target="_blank" rel="noopener noreferrer" style="color:${s.accent}">Verify this agreement</a> · the record shows if anything is changed later</p>` : "";
   let inner: string;
-  if (st.received) inner = `<p class="stamp">Accepted ✓</p><h2>All set. ${esc(deal.from)} has your advance.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
+  const by = `<p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
+  if (st.accepted && list.length && list.every((o) => o.paidAt)) inner = `<p class="stamp">Paid in full ✓</p><h2>Thank you! Everything is paid.</h2>${by}`;
+  else if (st.delivered && next && next.n > 1) {
+    const rest = upiLink(deal, next.amountPaise / 100), amt = esc(formatPaise(next.amountPaise));
+    inner = `<p class="stamp">Delivered ✓</p><h2>The work is delivered. ${amt} is left to pay.</h2><p class="lead">${next.overdueDays ? "It was due" : "Due"} on ${esc(formatDate(next.due ?? ""))}.</p>${online(next.n, `Pay ${amt} online`)}${rest ? `<a class="cta" href="${esc(rest)}">Pay ${amt} by UPI</a>` : `<p class="big">Please send ${amt}${deal.pay ? ` (${esc(deal.pay)})` : ""} to ${esc(deal.from)}.</p>`}<p class="m">Paying by UPI or bank? ${esc(deal.from)} will confirm when it arrives.</p>`;
+  } else if (st.received) inner = `<p class="stamp">Accepted ✓</p><h2>All set. ${esc(deal.from)} has your advance.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
   else if (st.paidByClient) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks! ${esc(deal.from)} will confirm your payment.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
   else if (st.accepted) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks, ${esc(st.accepted.name)}. One last step.</h2>${pay}`;
   else inner = `<form id="acc" autocomplete="name"><h2>Happy with this?</h2><label class="m" for="nm">Type your full name to accept the proposal and the agreement</label><div class="row"><input id="nm" name="nm" required minlength="2" maxlength="60" placeholder="Your full name"><button class="cta" type="submit">Accept</button></div><p class="err" id="err" role="alert"></p></form><div id="after" hidden><p class="stamp">Accepted ✓</p><h2>Thanks! One last step.</h2>${pay}</div>`;
-  return `<p class="k">Next step</p>${inner}${verify}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>`;
+  return `<p class="k">Next step</p><p class="note" id="back" hidden></p>${inner}${docs}${verify}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>`;
 }
 
 /**
@@ -194,8 +206,12 @@ export function buildProposalHtml(
 try{if(!sessionStorage.getItem("o"+ID)){sessionStorage.setItem("o"+ID,"1");api({type:"opened"})}}catch(e){}
 const F=document.getElementById("acc");if(F)F.addEventListener("submit",async e=>{e.preventDefault();const n=document.getElementById("nm").value.trim(),E=document.getElementById("err");E.textContent="";const b=F.querySelector("button");b.disabled=true;
 try{const r=await api({type:"accepted",name:n});if(!r.ok){E.textContent=r.error||"Couldn't accept. Try again.";b.disabled=false;return}F.hidden=true;document.getElementById("after").hidden=false;wire()}catch(x){E.textContent="No connection. Try again.";b.disabled=false}});
-function wire(){const P=document.getElementById("paid");if(P&&!P.dataset.w){P.dataset.w="1";P.addEventListener("click",async()=>{P.disabled=true;const r=await api({type:"paid"}).catch(()=>({}));P.textContent=r&&r.ok?"Thanks! Marked as paid":"Couldn't save. Try again";if(!(r&&r.ok))P.disabled=false})}}wire();`
-    : hosted ? `document.querySelectorAll("form,button,#pay").forEach(x=>{x.addEventListener("click",e=>e.preventDefault());x.addEventListener("submit",e=>e.preventDefault())});` : "";
+function wire(){const P=document.getElementById("paid");if(P&&!P.dataset.w){P.dataset.w="1";P.addEventListener("click",async()=>{P.disabled=true;const r=await api({type:"paid"}).catch(()=>({}));P.textContent=r&&r.ok?"Thanks! Marked as paid":"Couldn't save. Try again";if(!(r&&r.ok))P.disabled=false})}
+document.querySelectorAll("[data-pay]").forEach(B=>{if(B.dataset.w)return;B.dataset.w="1";B.addEventListener("click",async()=>{const t=B.textContent,E=B.nextElementSibling.nextElementSibling;E.textContent="";B.disabled=true;B.textContent="Opening the payment page…";
+const r=await fetch("/api/deals/"+ID+"/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({n:Number(B.dataset.pay)})}).then(x=>x.json()).catch(()=>({}));if(r.ok){location.href=r.url;return}B.disabled=false;B.textContent=t;E.textContent=r.error||"No connection. Try again."})})}wire();
+const Q=new URLSearchParams(location.search),K=document.getElementById("back");if(Q.get("razorpay_payment_link_status")==="paid"&&K){const i=Number(sessionStorage.getItem("b"+ID)||0);
+if(document.querySelector("[data-pay]")&&i<8){K.hidden=false;K.textContent="Payment sent. Waiting for Razorpay to confirm it…";setTimeout(()=>{sessionStorage.setItem("b"+ID,String(i+1));location.reload()},2500)}else{sessionStorage.removeItem("b"+ID);if(document.querySelector("[data-pay]")){K.hidden=false;K.textContent="Razorpay hasn't confirmed the payment yet. Please don't pay twice; check this page again in a few minutes."}}}`
+    : hosted ? `document.querySelectorAll("form,button,.cta").forEach(x=>{x.addEventListener("click",e=>e.preventDefault());x.addEventListener("submit",e=>e.preventDefault())});` : "";
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">

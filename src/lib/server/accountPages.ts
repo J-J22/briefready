@@ -48,8 +48,9 @@ export function dashboardPage(): Response {
 .deal{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:18px;margin-bottom:12px;box-shadow:0 1px 2px rgb(16 24 40/.04)}
 .top{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.top .t{flex:1;min-width:220px}.t h2{font-size:17px;margin:0 0 2px}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
-.s-sent{background:#eef2f6;color:#475467}.s-opened{background:#e0edff;color:#1849a9}.s-accepted{background:#ebe9fe;color:#5925dc}.s-paid{background:#fef0c7;color:#b54708}.s-received{background:#dcfae6;color:#067647}
-.steps,.lbl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.steps{margin:14px 0 4px}.steps i{height:6px;border-radius:3px;background:#e4e7ec}.steps i.on{background:#12b76a}
+.s-sent{background:#eef2f6;color:#475467}.s-opened{background:#e0edff;color:#1849a9}.s-accepted{background:#ebe9fe;color:#5925dc}.s-paid{background:#fef0c7;color:#b54708}.s-received,.s-complete{background:#dcfae6;color:#067647}.s-delivered{background:#e0edff;color:#1849a9}
+.pay{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid #e4e7ec}.pay li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e4e7ec;font-size:14px}.pay .g{flex:1;min-width:200px}.pay .late{color:#b54708;font-weight:600}.pay .btn{padding:6px 11px;font-size:13px}
+.steps,.lbl{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.steps{margin:14px 0 4px}.steps i{height:6px;border-radius:3px;background:#e4e7ec}.steps i.on{background:#12b76a}
 .lbl{font-size:12px;color:#5b6576}@media(max-width:600px){.lbl{font-size:11px}}
 .nudge{margin-top:14px;border:1px solid #fdb022;background:#fffaeb;border-radius:12px;padding:12px 14px}.nudge p{margin:0}.nudge q{display:block;margin:8px 0;padding:8px 10px;background:#fff;border-radius:8px;border:1px solid #fde7b0;font-family:Newsreader,Georgia,serif;font-size:15px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.acts .btn{padding:7px 12px;font-size:13px}
@@ -61,28 +62,36 @@ export function dashboardPage(): Response {
 <main class="wrap"><h1>Your deals</h1><p class="m" style="margin:4px 0 0">Live status of every proposal you've shared. Updates on its own.</p><div id="demo"></div>
 <div class="stats" id="stats" aria-live="polite"></div><div id="list"><div class="skel"></div><div class="skel"></div></div><p class="m" id="note" role="status"></p></main>
 <script>
-const STEPS=[["sent","Sent","○"],["opened","Opened","◐"],["accepted","Accepted","✓"],["paid","Client paid","₹"],["received","Received","✓✓"]];
-const IDX=Object.fromEntries(STEPS.map((s,i)=>[s[0],i]));
+const STEPS=[["sent","Sent","○"],["opened","Opened","◐"],["accepted","Accepted","✓"],["received","Started","₹"],["delivered","Delivered","➜"],["complete","Paid in full","✓✓"]];
+const IDX=Object.fromEntries(STEPS.map((s,i)=>[s[0],i]));IDX.paid=2;
+const PILL={paid:["","Client says paid","₹"],received:["","Advance received","₹"]};
 const e=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const when=t=>t?new Date(t).toLocaleDateString([], {day:"numeric",month:"short"}):"";
-let claimed=false;
+let claimed=false,DEALS=[];
 async function claimLocal(){if(claimed)return;claimed=true;let all={};try{all=JSON.parse(localStorage.getItem("briefready.deals.v1")||"{}")}catch(_){}
 const shared=Object.values(all).map(d=>d&&d.shared).filter(Boolean);if(!shared.length)return 0;
 let n=0;for(const s of shared){const r=await fetch("/api/me/deals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:s.id,ownerKey:s.ownerKey})}).then(x=>x.json()).catch(()=>({}));if(r.ok)n++}return n}
-function card(d){const i=IDX[d.stage],s=STEPS[i];const st=d.status;
-const detail=[st.opened?"Opened "+when(st.opened)+(st.opens>1?" · "+st.opens+" views":""):"Not opened yet",st.accepted?"Accepted by "+e(st.accepted.name)+" on "+when(st.accepted.at):"",st.received?"Advance received "+when(st.received):st.paidByClient?"Client says they paid "+when(st.paidByClient):""].filter(Boolean).join(" · ");
-const nudge=d.nudge?'<div class="nudge"><p><b>Needs a nudge:</b> '+e(d.nudge.title)+'</p>'+(d.nudge.message?'<q>'+e(d.nudge.message)+'</q><button class="btn" type="button" data-copy="'+e(d.nudge.message)+'">Copy message</button>':'<a class="btn" href="'+e(d.editLink)+'" target="_blank" rel="noreferrer">Mark it received</a>')+'</div>':"";
+function card(d){const i=IDX[d.stage],s=PILL[d.stage]||STEPS[i];const st=d.status;
+const detail=[st.opened?"Opened "+when(st.opened)+(st.opens>1?" · "+st.opens+" views":""):"Not opened yet",st.accepted?"Accepted by "+e(st.accepted.name)+" on "+when(st.accepted.at):"",st.delivered?"Delivered "+when(st.delivered):"",st.received?"":st.paidByClient?"Client says they paid "+when(st.paidByClient):""].filter(Boolean).join(" · ");
+const nudge=d.nudge?'<div class="nudge"><p><b>Needs a nudge:</b> '+e(d.nudge.title)+'</p>'+(d.nudge.message?'<q>'+e(d.nudge.message)+'</q><button class="btn" type="button" data-copy="'+e(d.nudge.message)+'">Copy message</button>':"")+'</div>':"";
+const act=(a,n,t)=>'<button class="btn" type="button" data-act="'+a+'" data-id="'+e(d.id)+'" data-n="'+n+'">'+t+'</button>';
+const pays=st.accepted?'<ul class="pay">'+d.payments.map(p=>'<li><span class="g"><b>'+e(p.amount)+'</b> '+e(p.title)+'<br><span class="m">'+(p.paidAt?"✓ Received "+when(p.paidAt):p.overdueDays?'<span class="late">⚠ '+p.overdueDays+(p.overdueDays===1?" day":" days")+' late</span>'+(p.interest?" · about "+e(p.interest)+" interest so far (MSMED Act estimate)":""):p.due?"Due "+when(p.due):p.afterDelivery?"Due after delivery":"Due before work starts")+'</span></span>'
++(p.paidAt?"":act("received",p.n,"Mark received"))+(p.invoice?'<a class="btn" href="/i/'+e(d.id)+'/'+p.n+'" target="_blank" rel="noreferrer">'+e(p.invoice)+'</a>':p.doc==="Receipt voucher"&&!p.paidAt?"":'<a class="btn" href="/i/'+e(d.id)+'/'+p.n+'/new#key='+e(d.key)+'" target="_blank" rel="noreferrer">Make '+e(p.doc.toLowerCase())+'</a>')+'</li>').join("")+'</ul>':"";
 return '<article class="deal fade"><div class="top"><div class="t"><h2>'+e(d.project)+'</h2><div class="m">'+(d.client?e(d.client)+" · ":"")+e(d.total)+" · sent "+when(d.sentAt)+" · valid until "+when(d.validUntil)+'</div></div><span class="pill s-'+d.stage+'"><span aria-hidden="true">'+s[2]+'</span>'+s[1]+'</span></div>'
 +'<div class="steps" aria-hidden="true">'+STEPS.map((_,k)=>'<i class="'+(k<=i?"on":"")+'"></i>').join("")+'</div><div class="lbl" aria-hidden="true">'+STEPS.map(x=>'<span>'+x[1]+'</span>').join("")+'</div>'
-+'<p class="m" style="margin:10px 0 0">'+detail+'</p>'+nudge
-+'<div class="acts"><a class="btn" href="'+e(d.editLink)+'" target="_blank" rel="noreferrer">Open proposal</a><button class="btn" type="button" data-copy="'+e(d.link)+'">Copy client link</button><a class="btn" href="/v/'+e(d.id)+'" target="_blank" rel="noreferrer">Verify record</a></div></article>'}
++'<p class="m" style="margin:10px 0 0">'+detail+'</p>'+nudge+pays
++'<div class="acts"><a class="btn" href="'+e(d.editLink)+'" target="_blank" rel="noreferrer">Open proposal</a><button class="btn" type="button" data-copy="'+e(d.link)+'">Copy client link</button><a class="btn" href="/v/'+e(d.id)+'" target="_blank" rel="noreferrer">Verify record</a>'+(st.accepted&&d.stage!=="complete"?act("delivered",0,st.delivered?"Delivered again":"Mark work delivered"):"")+'</div></article>'}
 async function load(){if(document.hidden)return;const r=await fetch("/api/me").then(x=>x.json()).catch(()=>null);
 if(!r){document.getElementById("note").textContent="Offline. Showing the last update.";return}if(!r.ok){location.href="/login";return}
 document.getElementById("note").textContent="";document.getElementById("who").textContent=r.email;
 document.getElementById("demo").innerHTML=r.demo?'<p class="demo">This is the shared demo account. Sign in with your own email to keep your real deals.</p>':"";
-const D=r.deals,c=k=>D.filter(d=>IDX[d.stage]>=IDX[k]).length,wait=D.filter(d=>d.nudge).length;
+const D=r.deals;DEALS=D;const c=k=>D.filter(d=>IDX[d.stage]>=IDX[k]).length,wait=D.filter(d=>d.nudge).length;
 document.getElementById("stats").innerHTML=[["Deals",D.length],["Opened",c("opened")],["Accepted",c("accepted")],["Need a nudge",wait]].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join("");
 document.getElementById("list").innerHTML=D.length?D.map(card).join(""):'<div class="empty"><h2 style="margin:0 0 6px">No deals yet</h2><p class="m">Check a client message, make the quote, then tap “Share proposal”. It shows up here with its live status.</p><a class="btn dark" href="/check">Check a message</a></div>'}
+const ASK={delivered:"Mark the work as delivered today? The client sees this, and the payment due date counts from today.",received:"Has this money arrived in your account? This goes on the deal's record and can't be undone."};
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-act]");if(!b)return;const d=DEALS.find(x=>x.id===b.dataset.id),a=b.dataset.act;if(!d||!confirm(ASK[a]))return;b.disabled=true;
+const r=await fetch("/api/deals/"+d.id+"/"+a,{method:"POST",headers:{"Content-Type":"application/json","x-owner-key":d.key},body:JSON.stringify(a==="received"?{key:d.key,n:Number(b.dataset.n)}:{})}).then(x=>x.json()).catch(()=>({}));
+if(r.ok)load();else{b.disabled=false;document.getElementById("note").textContent=r.error||"Couldn't save. Try again."}});
 document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-copy]");if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);const t=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=t,1500)}catch(_){prompt("Copy this:",b.dataset.copy)}});
 document.getElementById("out").addEventListener("click",async()=>{await fetch("/api/auth/logout",{method:"POST"}).catch(()=>{});location.href="/login"});
 (async()=>{await load();const n=document.querySelector(".demo")?0:await claimLocal();if(n){document.getElementById("note").textContent="Added "+n+" proposal"+(n>1?"s":"")+" made on this device.";load()}})();

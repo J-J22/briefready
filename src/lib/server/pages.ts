@@ -32,10 +32,10 @@ export function notFoundPage(): Response {
 }
 
 /** The proposal the client opens (or the customiser's preview of it). */
-export function proposalPage(id: string, data: { deal: Deal; theme: Theme; status: DealStatus }, origin: string, preview?: Theme): Response {
+export function proposalPage(id: string, data: { deal: Deal; theme: Theme; status: DealStatus; invoices?: { n: number; number: string }[] }, origin: string, preview?: Theme, razorpay = false): Response {
   const page = buildProposalHtml(data.deal, {
     theme: preview ?? data.theme,
-    hosted: { id, status: data.status, verifyUrl: `${origin}/v/${id}`, preview: Boolean(preview) },
+    hosted: { id, status: data.status, verifyUrl: `${origin}/v/${id}`, preview: Boolean(preview), razorpay, invoices: data.invoices },
   });
   const csp = preview
     ? "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
@@ -114,9 +114,9 @@ paint();pv();poll();setInterval(poll,5000);
 }
 
 /** "Verify this agreement": is the record intact, and what happened when. */
-export function verifyPage(v: { intact: boolean; project: string; parties: { from: string; to: string | null }; fingerprint: string; events: { seq: number; type: string; at: string; hash: string; name?: string }[] }): Response {
-  const what: Record<string, string> = { sent: "Proposal sent", opened: "Opened by the client", accepted: "Accepted", paid: "Client marked the advance as paid", received: "Freelancer confirmed the advance" };
-  const rows = v.events.map((e) => `<li><b>${esc(what[e.type] ?? e.type)}${e.name ? ` by ${esc(e.name)}` : ""}</b><span>${esc(formatDate(e.at))} · ${esc(new Date(e.at).toISOString().slice(11, 16))} UTC</span><code>${esc(e.hash.slice(0, 16))}…</code></li>`).join("");
+export function verifyPage(v: { intact: boolean; project: string; parties: { from: string; to: string | null }; fingerprint: string; events: { seq: number; type: string; at: string; hash: string; name?: string; n?: number; via?: string; number?: string }[] }): Response {
+  const what: Record<string, string> = { sent: "Proposal sent", opened: "Opened by the client", accepted: "Accepted", paid: "Client marked the advance as paid", received: "Freelancer confirmed the first payment", delivered: "Work marked as delivered", payment: "Payment received", invoice: "Document issued" };
+  const rows = v.events.map((e) => `<li><b>${esc(what[e.type] ?? e.type)}${e.name ? ` by ${esc(e.name)}` : ""}${e.type === "payment" ? (e.via === "razorpay" ? " (confirmed by Razorpay)" : " (confirmed by the freelancer)") : ""}${e.number ? `: ${esc(e.number)}` : ""}</b><span>${esc(formatDate(e.at))} · ${esc(new Date(e.at).toISOString().slice(11, 16))} UTC</span><code>${esc(e.hash.slice(0, 16))}…</code></li>`).join("");
   const css = `.badge{display:inline-block;padding:8px 14px;border-radius:8px;font-weight:700;margin:6px 0 18px}.ok{background:#e3f1ea;color:#2f6b4f}.bad{background:#fbe4e1;color:#b3261e}
 ol{list-style:none;padding:0;border-left:2px solid #d6d2c8;margin:18px 0 0 6px}li{padding:0 0 18px 18px;position:relative}li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:#0f5e63}
 li span{display:block;color:#5b616b;font-size:13px}code{font-size:12px;color:#5b616b}`;

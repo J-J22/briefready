@@ -5,14 +5,17 @@
 //   undecided   opened 3+ days ago, not accepted
 //   expiring    not accepted and the quote ends within 2 days
 //   unpaid      accepted 3+ days ago, advance not paid
+//   due_soon    work delivered, the balance is due within 2 days
+//   overdue     the balance is late (again every week, with the interest for Udyam-registered people)
 //   unconfirmed client says they paid a day ago, the freelancer hasn't confirmed it arrived
 // `message` is a ready-to-send line for the client (none for "unconfirmed", which is for the freelancer).
 
 import type { DealStatus } from "@/lib/api/handleDeals";
-import type { Deal } from "./deal";
+import { formatDate, formatINR, type Deal } from "./deal";
+import { formatPaise, owed } from "./payments";
 
-export type NudgeStage = "unopened" | "undecided" | "expiring" | "unpaid" | "unconfirmed";
-export type Nudge = { stage: NudgeStage; title: string; message: string | null };
+export type NudgeStage = "unopened" | "undecided" | "expiring" | "unpaid" | "unconfirmed" | "due_soon" | "overdue";
+export type Nudge = { stage: NudgeStage; title: string; message: string | null; week?: number }; // week: overdue reminders repeat weekly
 
 const DAY = 24 * 3600 * 1000;
 const days = (from: string, now: Date) => (now.getTime() - new Date(from).getTime()) / DAY;
@@ -32,8 +35,25 @@ export function nextNudge(deal: Deal, status: DealStatus, sentAt: string, link: 
       ? { stage: "unconfirmed", title: "Client says they paid. Check your account and mark it received.", message: null }
       : null;
   }
+  const late = owed(deal, status, now).find((o) => o.due && !o.paidAt);
+  if (late?.due) {
+    const amount = formatPaise(late.amountPaise), due = formatDate(late.due);
+    if (late.overdueDays > 0) {
+      const n = `${late.overdueDays} ${late.overdueDays === 1 ? "day" : "days"}`;
+      const extra = late.interestPaise ? ` As I'm a Udyam-registered business, the MSMED Act adds interest on late payments, about ${formatINR(late.interestPaise / 100)} so far.` : "";
+      return {
+        stage: "overdue", week: Math.floor((late.overdueDays - 1) / 7),
+        title: `${amount} is ${n} late (due ${due}).${late.interestPaise ? ` Estimated interest so far: ${formatINR(late.interestPaise / 100)}.` : ""}`,
+        message: `${hi}, a reminder that ${amount} for ${project} was due on ${due}, ${n} ago.${extra} Could you pay it this week? Here's the link: ${link}`,
+      };
+    }
+    if ((new Date(`${late.due}T23:59:59+05:30`).getTime() - now.getTime()) / DAY <= 2)
+      return { stage: "due_soon", title: `${amount} is due on ${due}.`, message: `${hi}, a quick reminder that ${amount} for ${project} is due on ${due}. You can pay here: ${link}` };
+    return null;
+  }
   if (status.received) return null;
   if (status.accepted) {
+    if (!deal.adv) return null; // nothing is due until the work is delivered
     return days(status.accepted.at, now) >= 3
       ? { stage: "unpaid", title: `${status.accepted.name || "The client"} accepted but hasn't paid ${advance} yet.`, message: `${hi}, thanks again for accepting the ${project} proposal. Could you send ${advance} when you get a moment, so I can start? The pay button is here: ${link}` }
       : null;

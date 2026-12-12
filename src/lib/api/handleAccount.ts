@@ -13,9 +13,11 @@
 // sessions, each only as a hash of the token. Never logs email addresses or deal contents.
 
 import { createHash, randomBytes } from "node:crypto";
-import { attachAccount, createDeal, dealSummary, type DealStatus } from "@/lib/api/handleDeals";
+import { addEvent, attachAccount, createDeal, dealSummary, markDelivered, markReceived, type DealStatus } from "@/lib/api/handleDeals";
 import { nextNudge, type Nudge } from "@/lib/engine/reminders";
-import { formatINR, type Deal } from "@/lib/engine/deal";
+import { dealTotals, formatINR, type Deal } from "@/lib/engine/deal";
+import { formatPaise, owed, type Owed } from "@/lib/engine/payments";
+import { KIND_LABEL, invoiceKind } from "@/lib/engine/invoice";
 import { demoJourney } from "@/lib/engine/demo";
 import type { Mailer } from "@/lib/server/mail";
 import type { Store } from "@/lib/server/store";
@@ -37,11 +39,13 @@ export type DealRow = {
   total: string;
   sentAt: string;
   validUntil: string;
-  stage: "sent" | "opened" | "accepted" | "paid" | "received";
+  stage: "sent" | "opened" | "accepted" | "paid" | "received" | "delivered" | "complete";
   status: DealStatus;
   nudge: Nudge | null;
   link: string;
   editLink: string;
+  key: string; // the deal's owner key, for the buttons on the dashboard
+  payments: (Owed & { amount: string; interest: string | null; doc: string; invoice: string | null })[];
 };
 type Res = { status: number; body: Record<string, unknown>; cookie?: string; redirect?: string };
 
@@ -164,28 +168,27 @@ export async function demoLogin(store: Store, now = new Date()): Promise<Res> {
   return { status: 200, body: { ok: true }, cookie: await newSession(store, uid) };
 }
 
-/** Four sample deals, from "just sent" to "advance received", so every dashboard state shows. */
+/** Five sample deals, from "just sent" to "balance overdue", so every dashboard state shows. */
 async function seedDemo(store: Store, uid: string, now: Date): Promise<void> {
   const step = demoJourney(now).find((s) => s.key === "deal");
   if (!step || step.key !== "deal") return;
   const ago = (d: number) => new Date(now.getTime() - d * 24 * 3600 * 1000);
-  const { addEvent } = await import("@/lib/api/handleDeals");
-  const samples: { p: string; to: string; made: Date; events: [string, Record<string, unknown>, Date][] }[] = [
+  // The late one is from a (made-up) Udyam-registered freelancer, so the interest shows.
+  const samples: { p: string; to: string; made: Date; delivered?: Date; events: [string, Record<string, unknown>, Date][] }[] = [
     { p: "Cafe website with menu and gallery", to: "Rohit Mehta", made: ago(6), events: [["opened", {}, ago(5)], ["accepted", { name: "Rohit Mehta" }, ago(4)], ["paid", {}, ago(3)]] },
     { p: "Logo and brand kit for a yoga studio", to: "Meera Iyer", made: ago(5), events: [["opened", {}, ago(4)]] },
     { p: "Instagram reels, 8 videos a month", to: "Kabir Shah", made: ago(3), events: [] },
     { p: "Landing page for a D2C tea brand", to: "Ananya Rao", made: ago(9), events: [["opened", {}, ago(8)], ["accepted", { name: "Ananya Rao" }, ago(7)], ["paid", {}, ago(7)]] },
+    { p: "Product photos for a candle shop", to: "Farah Khan", made: ago(40), delivered: ago(25), events: [["opened", {}, ago(39)], ["accepted", { name: "Farah Khan" }, ago(38)], ["paid", {}, ago(38)]] },
   ];
   for (const x of samples) {
-    const deal: Deal = { ...step.deal, p: x.p, to: x.to, at: x.made.toISOString().slice(0, 10) };
+    const deal: Deal = { ...step.deal, p: x.p, to: x.to, at: x.made.toISOString().slice(0, 10), ...(x.delivered ? { c: { pd: 15, ud: { n: "UDYAM-MH-00-0000000", c: "micro" as const } } } : {}) };
     const r = await createDeal({ deal, theme: { preset: "clean" } }, store, x.made, uid);
     if (!r.body.ok) continue;
     const id = r.body.id as string;
     for (const [type, extra, at] of x.events) await addEvent(id, { type, ...extra }, store, at);
-    if (x.p.startsWith("Landing")) {
-      const { markReceived } = await import("@/lib/api/handleDeals");
-      await markReceived(id, { key: r.body.ownerKey }, store, ago(6));
-    }
+    if (x.delivered || x.p.startsWith("Landing")) await markReceived(id, { key: r.body.ownerKey }, store, x.delivered ? ago(37) : ago(6));
+    if (x.delivered) await markDelivered(id, r.body.ownerKey, store, x.delivered);
     await addToAccount(store, uid, id, r.body.ownerKey as string, x.made);
   }
 }
@@ -196,7 +199,9 @@ export async function logout(store: Store, token: string | null | undefined): Pr
   return { status: 200, body: { ok: true }, cookie: "" };
 }
 
-function stageOf(s: DealStatus): DealRow["stage"] {
+function stageOf(s: DealStatus, list: Owed[]): DealRow["stage"] {
+  if (list.length && list.every((o) => o.paidAt)) return "complete";
+  if (s.delivered) return "delivered";
   if (s.received) return "received";
   if (s.paidByClient) return "paid";
   if (s.accepted) return "accepted";
@@ -204,7 +209,7 @@ function stageOf(s: DealStatus): DealRow["stage"] {
   return "sent";
 }
 
-const total = (deal: Deal) => formatINR(deal.lines.reduce((n, l) => n + l.amount, 0));
+const total = (deal: Deal) => formatINR(dealTotals(deal).total);
 
 /** The account's deals with live status and the next nudge; expired ones are dropped. */
 export async function accountDeals(store: Store, uid: string, origin: string, now = new Date()): Promise<{ email: string; deals: DealRow[] } | null> {
@@ -215,6 +220,7 @@ export async function accountDeals(store: Store, uid: string, origin: string, no
       const s = await dealSummary(id, store);
       if (!s) return null;
       const link = `${origin}/p/${id}`;
+      const list = owed(s.deal, s.status, now);
       return {
         id,
         project: s.deal.p,
@@ -222,11 +228,16 @@ export async function accountDeals(store: Store, uid: string, origin: string, no
         total: total(s.deal),
         sentAt: s.sentAt,
         validUntil: s.deal.until,
-        stage: stageOf(s.status),
+        stage: stageOf(s.status, list),
         status: s.status,
         nudge: nextNudge(s.deal, s.status, s.sentAt, link, now),
         link,
         editLink: `/p/${id}/edit#key=${key}`,
+        key,
+        payments: list.map((o) => ({
+          ...o, amount: formatPaise(o.amountPaise), interest: o.interestPaise ? formatINR(o.interestPaise / 100) : null,
+          doc: KIND_LABEL[invoiceKind(s.deal, o.n)], invoice: s.invoices.find((i) => i.n === o.n)?.number ?? null,
+        })),
       } satisfies DealRow;
     }),
   );
@@ -261,7 +272,7 @@ export async function sendReminders(store: Store, mailer: Mailer, origin: string
     if (!me || me.email === DEMO_EMAIL) continue;
     const due: DealRow[] = [];
     for (const d of me.deals) {
-      if (d.nudge && (await store.setNew(`remind:${d.id}:${d.nudge.stage}`, "1", 60 * 24 * 3600))) due.push(d);
+      if (d.nudge && (await store.setNew(`remind:${d.id}:${d.nudge.stage}${d.nudge.week ?? ""}`, "1", 60 * 24 * 3600))) due.push(d);
     }
     if (!due.length) continue;
     if ((await store.incr(`mail:day:${now.toISOString().slice(0, 10)}`, 2 * 24 * 3600)) > MAILS_PER_DAY) break;

@@ -57,7 +57,7 @@ const opt = (deal: Deal): Required<Omit<ContractOptions, "dd" | "ud" | "ay" | "a
 /** Money as whole paise (the contract code's unit). */
 const paise = (rupees: number) => Math.round(rupees * 100);
 
-function milestones(deal: Deal): { position: number; title: string; amountPaise: number }[] {
+export function milestones(deal: Deal): { position: number; title: string; amountPaise: number }[] {
   const { total, advance } = dealTotals(deal);
   if (!total) return [];
   if (!advance || advance >= total) return [{ position: 1, title: "Full fee", amountPaise: paise(total) }];
