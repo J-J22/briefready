@@ -1,0 +1,70 @@
+# Round 3 testing notes
+
+Last updated 12 Dec 2026. We say what was tested, how, and what wasn't.
+
+## Automatic tests
+
+`npm test` runs 497 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
+
+| Area | Tests | What they protect |
+| --- | --- | --- |
+| Accounts and reminders | 14 | One-time links that expire after 15 minutes, one account can't see another's deals, proposals claimed only with their private key, each reminder sent once |
+| Payments, interest, invoices | 18 | Only a correctly signed Razorpay message marks money as received; forged, altered and wrong-amount messages record nothing; interest, GST split and invoice numbering |
+| Long calls | 19 | Cutting at quiet moments, retries, missing minutes reported, the freelancer's own words count only once the client agrees, invented lines on silence dropped |
+| Indian languages | 19 | Budget, pages and dates in Indian scripts, number check, and eight good and bad translations of one clause |
+| Accuracy study | 5 | Scoring, balanced blind sheets, no hint of which tool wrote a reply |
+| Everything from Round 2, plus fixes | 422 | Quote check, vague words, change check, contract, proposal, privacy |
+
+## Accuracy on our own 32 cases
+
+Rerun 12 Dec 2026. Claude's answers vary a little between runs, so we ran it four times and give the range.
+
+| Measure | Rules only | With Claude (4 runs) | Target |
+| --- | --- | --- | --- |
+| Invented facts shown as Confirmed | 0 | 0 in every run | 0 |
+| "Ask before quoting" gaps kept open | 114/114 | 110 to 112 of 114 | 90%+ |
+| Facts the client stated, confirmed | 54/57 | 54 to 55 of 57 | |
+| Vague words caught | 45/45 | 45/45 | 90%+ |
+| Trap requests with no effect | 2/2 | 2/2 | no effect |
+
+The Round 2 code gives the same range when rerun (109 to 112), so the 113 we reported in Round 2 was one good run. These cases are made up and the answer keys are ours, so expect real messages to be harder.
+
+## Accuracy study on real messages
+
+Method: a person writes the answer key before the message is checked; BriefReady and the same Claude model used as a plain chatbot both get every message; readers who don't know our reply format compare two unnamed replies in random order. Tool: `npm run study`. Results: `testset/results/study.json` (totals only; the messages are never published).
+
+**Status: collecting messages.**
+
+## Tried by hand with the real services
+
+| What | How | Result |
+| --- | --- | --- |
+| Long call | 9-minute call with two computer voices, through the real app with Groq and Claude | 7 of 7 facts right, including a budget that changed from ₹20,000 to ₹30,000; an extra the client turned down was left out; 99% of words given to the right speaker in two runs; about 18 seconds |
+| Messages in other languages | One message each in Hindi, Tamil, Bengali, Marathi and Tamil in English letters | The main facts right in all five |
+| Agreement in the client's language | One agreement in ten languages | 15 to 17 of 17 lines passed our checks; the rest stay in English; about 10 seconds the first time |
+| Accounts, dashboard, invoice | Local copy in a desktop browser, some pages at phone size | Sign-in link works once and is refused the second time; preview and issue work |
+
+## Problems testing found, now fixed
+
+1. A long agreement could stay **blank on a phone**: sections faded in only once 35% was visible, which a tall section never reaches.
+2. The reply listed SEO as "not included" for a client who had **asked for SEO**. The agreement used the same list.
+3. Speaker labels were right for only **70%** of words; asking for every sentence instead of only the changes made it 99%.
+4. Left to guess the language, the transcriber turned Tamil into **made-up English**. The person now picks the language.
+5. During silence the transcriber invented lines, including **our own example text** ("budget 30k tak"), which would have looked like a fact.
+6. A quote could join words from two sides of a gap where the freelancer had spoken.
+7. Hindi translations guessed a person's gender from their name.
+
+## Not tested yet
+
+- Razorpay with a real test payment (only simulated messages so far), and real sign-in and reminder emails: waiting for the keys.
+- Real recordings: accents, noise, people talking over each other. Speech in Indian languages was tried only with computer voices, and those transcripts had many mistakes.
+- The translations have not been read by native speakers.
+- Safari and real phones for the new screens.
+- The invoice has not been checked by a tax professional.
+
+## Try it yourself
+
+1. Open `/login` and choose **Try the demo account**: five sample deals, one of them late with interest.
+2. On that late deal choose **Make invoice**, then **Preview**.
+3. Choose **Open proposal**, scroll to the terms and pick a language under **Explain it in**.
+4. On `/check` open **Voice note or call** and upload any recording up to an hour, or paste a message in any Indian language.

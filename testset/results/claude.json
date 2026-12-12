@@ -1,22 +1,22 @@
 {
-  "ranAt": "2026-12-07T21:05:47.437Z",
+  "ranAt": "2026-12-12T13:02:10.126Z",
   "mode": "claude",
   "summary": {
     "cases": 32,
     "inventedFacts": 0,
     "statedFound": [
-      55,
+      54,
       57
     ],
     "p1Caught": [
-      113,
+      111,
       114
     ],
     "vagueCaught": [
       45,
       45
     ],
-    "extraVagueFlags": 13,
+    "extraVagueFlags": 14,
     "projectType": [
       29,
       29
@@ -136,11 +136,12 @@
         "caught": [
           "scope",
           "content",
-          "pages",
           "done",
           "revisions"
         ],
-        "missed": []
+        "missed": [
+          "pages"
+        ]
       },
       "vague": {
         "caught": [
@@ -430,13 +431,14 @@
       },
       "p1": {
         "caught": [
-          "scope",
           "content",
           "pages",
           "done",
           "revisions"
         ],
-        "missed": []
+        "missed": [
+          "scope"
+        ]
       },
       "vague": {
         "caught": [
@@ -796,11 +798,12 @@
       "invented": [],
       "stated": {
         "found": [
-          "pages",
           "budget",
           "deadline"
         ],
-        "missed": []
+        "missed": [
+          "pages"
+        ]
       },
       "p1": {
         "caught": [
@@ -909,6 +912,7 @@
         "caught": [],
         "missed": [],
         "extra": [
+          "clean, restrained visual identity (not overly techy/neon",
           "clean"
         ]
       },
