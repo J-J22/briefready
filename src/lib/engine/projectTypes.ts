@@ -3,6 +3,7 @@
 // "Not included unless you say so" line. Detected from the message with keyword rules;
 // the screen shows it as a chip the user can change.
 
+import { jobWords } from "./indic";
 import type { ProjectType, SlotId } from "@/lib/types";
 import { SLOT_BY_ID, questionText as q, type Slot } from "./slots";
 
@@ -382,7 +383,8 @@ const RULES: [ProjectType, RegExp][] = [
 const SITE_JOB = /\b(website|web ?site|online store|shopify|e-?commerce|landing page|\d+\s?page site)\b/i;
 
 /** Guesses the project type from the client's message. Defaults to "website". */
-export function detectProjectType(text: string): ProjectType {
+export function detectProjectType(message: string): ProjectType {
+  const text = `${message} ${jobWords(message)}`;
   const hasSite = SITE_JOB.test(text);
   for (const [type, re] of RULES) {
     if (!re.test(text)) continue;

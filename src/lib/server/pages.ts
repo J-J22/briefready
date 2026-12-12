@@ -6,6 +6,7 @@ import { formatDate, formatINR, dealTotals, type Deal } from "@/lib/engine/deal"
 import type { DealStatus } from "@/lib/api/handleDeals";
 import type { DemoStep } from "@/lib/engine/demo";
 import { brandHtml } from "@/lib/engine/brand";
+import { clientLanguage } from "@/lib/engine/explain";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -32,10 +33,10 @@ export function notFoundPage(): Response {
 }
 
 /** The proposal the client opens (or the customiser's preview of it). */
-export function proposalPage(id: string, data: { deal: Deal; theme: Theme; status: DealStatus; invoices?: { n: number; number: string }[] }, origin: string, preview?: Theme, razorpay = false): Response {
+export function proposalPage(id: string, data: { deal: Deal; theme: Theme; status: DealStatus; invoices?: { n: number; number: string }[] }, origin: string, preview?: Theme, razorpay = false, accept = ""): Response {
   const page = buildProposalHtml(data.deal, {
     theme: preview ?? data.theme,
-    hosted: { id, status: data.status, verifyUrl: `${origin}/v/${id}`, preview: Boolean(preview), razorpay, invoices: data.invoices },
+    hosted: { id, status: data.status, verifyUrl: `${origin}/v/${id}`, preview: Boolean(preview), razorpay, invoices: data.invoices, lang: clientLanguage(data.deal, accept) },
   });
   const csp = preview
     ? "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"

@@ -15,12 +15,14 @@ export async function POST(req: Request): Promise<Response> {
       (await hit(store, `rl:stt:${today()}`, LIMITS.transcribePerDay, 2 * 86400))) {
     return Response.json({ ok: false, error: "Too many recordings right now. Wait a minute, or paste the text instead." }, { status: 429, headers: { "Cache-Control": "no-store" } });
   }
-  let file: unknown = null;
+  let file: unknown = null, lang: unknown;
   try {
-    file = (await req.formData()).get("file");
+    const form = await req.formData();
+    file = form.get("file");
+    lang = form.get("lang");
   } catch {
     // falls through to "choose a file"
   }
-  const res = await handleTranscribe(file, { transcriber });
+  const res = await handleTranscribe(file, { transcriber }, lang);
   return Response.json(res.body, { status: res.status, headers: { "Cache-Control": "no-store" } });
 }

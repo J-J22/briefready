@@ -21,6 +21,8 @@ export const LIMITS = {
   aiPerDay: 3000, // whole server; over it, rules only
   transcribePerMinute: 20, // per visitor: a long call is sent in pieces of about 2 minutes
   speakersPerMinute: 5, // per visitor
+  explainPerMinute: 4, // per visitor; only new translations count, saved ones are free
+  explainPerDay: 300, // whole server
   transcribePerDay: 800, // whole server
 };
 

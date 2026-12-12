@@ -3,14 +3,19 @@
 //
 // Audio is sent once for transcription and never stored by us. Never log the transcript.
 
+import type { SpeechLang } from "@/lib/engine/languages";
+
 export type Transcript = { text: string; seconds: number | null; lines?: string[] }; // lines: one per stretch of speech
 
 export interface Transcriber {
-  transcribe(file: Blob, filename: string): Promise<Transcript | null>; // null = failed
+  transcribe(file: Blob, filename: string, lang?: SpeechLang): Promise<Transcript | null>; // null = failed
 }
 
 export const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 export const GROQ_MODEL = "whisper-large-v3-turbo";
+// Other languages: the person picks one. Left to guess, Whisper took Tamil and Telugu for English and
+// made sentences up; told the language, the bigger model got closest (our test, 12 Dec 2026).
+export const GROQ_MODEL_INDIC = "whisper-large-v3";
 const TIMEOUT_MS = 30_000;
 
 // Whisper follows the style of the prompt: a Roman-script Hinglish example keeps Hindi words in
@@ -43,13 +48,14 @@ export function spokenLines(segments: Segment[]): string[] {
 
 export function createGroqTranscriber(apiKey: string, fetchImpl: typeof fetch = fetch): Transcriber {
   return {
-    async transcribe(file, filename) {
+    async transcribe(file, filename, lang) {
       const form = new FormData();
       form.append("file", file, filename);
-      form.append("model", GROQ_MODEL);
+      form.append("model", lang ? GROQ_MODEL_INDIC : GROQ_MODEL);
       form.append("response_format", "verbose_json");
       form.append("temperature", "0");
-      form.append("prompt", STYLE_PROMPT);
+      if (lang) form.append("language", lang);
+      else form.append("prompt", STYLE_PROMPT);
       try {
         const res = await fetchImpl(GROQ_URL, {
           method: "POST",
