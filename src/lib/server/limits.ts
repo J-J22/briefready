@@ -19,8 +19,9 @@ export function visitor(req: Request): string {
 export const LIMITS = {
   reviewPerMinute: 20, // per visitor; over it, the check still runs, rules only
   aiPerDay: 3000, // whole server; over it, rules only
-  transcribePerMinute: 6, // per visitor
-  transcribePerDay: 400, // whole server
+  transcribePerMinute: 20, // per visitor: a long call is sent in pieces of about 2 minutes
+  speakersPerMinute: 5, // per visitor
+  transcribePerDay: 800, // whole server
 };
 
 export const minute = () => new Date().toISOString().slice(0, 16);

@@ -3,7 +3,7 @@
 //
 // Audio is sent once for transcription and never stored by us. Never log the transcript.
 
-export type Transcript = { text: string; seconds: number | null };
+export type Transcript = { text: string; seconds: number | null; lines?: string[] }; // lines: one per stretch of speech
 
 export interface Transcriber {
   transcribe(file: Blob, filename: string): Promise<Transcript | null>; // null = failed
@@ -17,6 +17,28 @@ const TIMEOUT_MS = 30_000;
 // Latin letters (what people type in chats) instead of switching to Devanagari.
 const STYLE_PROMPT =
   "Client call about a freelance project. Hinglish in Roman script, like: haan bhai, website chahiye, budget 30k tak, deadline 20 January, logo bhi banana hai.";
+
+type Segment = { text?: unknown; no_speech_prob?: unknown; avg_logprob?: unknown };
+const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+
+/**
+ * Drops what Whisper makes up when nobody is talking: likely-silence segments, our own style prompt
+ * read back (its "budget 30k tak" would look like a fact), and one line repeated over and over.
+ */
+export function spokenLines(segments: Segment[]): string[] {
+  const out: string[] = [];
+  const prompt = plain(STYLE_PROMPT);
+  for (const s of segments) {
+    const text = typeof s.text === "string" ? s.text.trim() : "";
+    const p = plain(text);
+    if (!p) continue;
+    if (Number(s.no_speech_prob) > 0.6 && Number(s.avg_logprob) < -0.8) continue;
+    if (p.split(" ").length >= 4 && prompt.includes(p)) continue;
+    if (out.length >= 2 && plain(out.at(-1)!) === p && plain(out.at(-2)!) === p) continue;
+    out.push(text);
+  }
+  return out;
+}
 
 export function createGroqTranscriber(apiKey: string, fetchImpl: typeof fetch = fetch): Transcriber {
   return {
@@ -38,10 +60,13 @@ export function createGroqTranscriber(apiKey: string, fetchImpl: typeof fetch = 
           console.warn(`[stt] Groq error ${res.status}`);
           return null;
         }
-        const json = (await res.json()) as { text?: unknown; duration?: unknown };
+        const json = (await res.json()) as { text?: unknown; duration?: unknown; segments?: unknown };
         if (typeof json.text !== "string") return null;
         console.info(`[stt] ok seconds=${typeof json.duration === "number" ? Math.round(json.duration) : "?"}`);
-        return { text: json.text.trim(), seconds: typeof json.duration === "number" ? json.duration : null };
+        const seconds = typeof json.duration === "number" ? json.duration : null;
+        if (!Array.isArray(json.segments)) return { text: json.text.trim(), seconds };
+        const lines = spokenLines(json.segments as Segment[]);
+        return { text: lines.join(" "), seconds, lines };
       } catch (err) {
         console.warn("[stt] failed:", err instanceof Error ? err.name : "unknown");
         return null;

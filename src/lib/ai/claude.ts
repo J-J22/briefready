@@ -24,6 +24,7 @@ export interface Extractor {
 
 export const MODEL = "claude-sonnet-5-5"; // as named in the Round 1 plan
 const TIMEOUT_MS = 10_000;
+const LONG_TIMEOUT_MS = 50_000; // a long call
 
 export function createClaudeExtractor(client?: Anthropic): Extractor {
   const anthropic = client ?? new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 1 });
@@ -39,7 +40,7 @@ export function createClaudeExtractor(client?: Anthropic): Extractor {
           output_config: { effort: "low", format: betaZodOutputFormat(ExtractionSchema) },
           system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: userMessage(text, opts?.openSlots, opts?.call) }],
-        });
+        }, text.length > 4000 ? { timeout: LONG_TIMEOUT_MS } : undefined);
         if (res.stop_reason === "refusal" || !res.parsed_output) {
           console.warn(`[ai] no usable output (stop_reason=${res.stop_reason})`);
           return null;

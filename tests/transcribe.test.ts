@@ -61,7 +61,7 @@ describe("call origin", () => {
     expect(buildReadback(r, { format: "email" })).toContain("Thanks for the call!");
     expect(buildReadback(buildReview({ request: call }))).toMatch(/^\*What I heard:\*/);
   });
-  it("API: calls may be up to 20,000 characters; typed messages stay at 4,000", async () => {
+  it("API: calls may be up to 60,000 characters; typed messages stay at 4,000", async () => {
     const long = `${call}. `.repeat(80); // ~8,000 chars
     const deps = { extractor: createFakeExtractor(null) };
     expect((await handleReview({ mode: "request", request: long }, deps)).status).toBe(413);

@@ -36,7 +36,17 @@ const FOLD: Record<string, string> = {
   "“": '"', "”": '"',
 };
 
+// The vague-word check looks for dozens of phrases in the same text: keep the last long one, so an
+// hour-long call isn't worked through again for every phrase.
+let last: { text: string; result: Normalised } | null = null;
+
 export function normalise(text: string): Normalised {
+  if (text.length < 500) return work(text);
+  if (last?.text !== text) last = { text, result: work(text) };
+  return last.result;
+}
+
+function work(text: string): Normalised {
   let norm = "";
   const map: number[] = [];
   let pendingSpace = -1; // original index where the current run of separators started

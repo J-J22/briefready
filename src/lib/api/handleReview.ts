@@ -2,7 +2,7 @@
 // with a fake Claude. The route only parses JSON and returns what this returns.
 //
 // Three modes:
-//   { mode: "request", request, projectType?, origin? }  → a new Review ("call" = transcribed audio, up to 20,000 chars)
+//   { mode: "request", request, projectType?, origin? }  → a new Review ("call" = transcribed audio, up to 60,000 chars)
 //   { mode: "reply", review, reply }            → the same Review with the client's reply applied
 //   { mode: "change", locked, ask }             → a ChangeCheck: is the new ask in the agreed scope?
 // The AI only proposes; buildReview / applyReply decide. If the AI is off or fails, the answer is

@@ -7,6 +7,7 @@ import { handleReview } from "@/lib/api/handleReview";
 import { serverStore } from "@/lib/server/store";
 import { hit, LIMITS, minute, today, visitor } from "@/lib/server/limits";
 
+export const maxDuration = 120; // an hour-long call takes the AI longer than a message
 const extractor = process.env.ANTHROPIC_API_KEY ? createClaudeExtractor() : null;
 
 export async function POST(req: Request): Promise<Response> {

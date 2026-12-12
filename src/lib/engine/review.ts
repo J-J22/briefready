@@ -7,6 +7,7 @@
 import type { By, Item, ProjectType, Question, Quote, Review, SlotId } from "@/lib/types";
 import { cleanChat } from "./normalise";
 import { findQuote } from "./match";
+import { agreedText, clientText, isLabelled } from "./call";
 import { findVague } from "./vague";
 import { findCodeFacts } from "./codeFacts";
 import { SLOTS } from "./slots";
@@ -22,6 +23,7 @@ export type ReviewInput = {
   origin?: "message" | "call"; // "call" = a transcribed voice note or call recording
 };
 
+const LONG = 4000; // over this (a long call), leftovers aren't listed: there would be hundreds
 const MAX_QUESTIONS = 5;
 const DEFAULT_INCLUDED = 4;
 const PRIORITY_ORDER = { P1: 0, P2: 1, P3: 2 } as const;
@@ -42,15 +44,25 @@ export function buildReview(input: ReviewInput): Review {
   const quoteOf = (m: { text: string; start: number; end: number }): Quote =>
     ({ text: m.text, start: m.start, end: m.end, source: "client" });
 
+  // A call with speaker labels: the freelancer's own words count only once the client agreed.
+  const labelled = input.origin === "call" && isLabelled(request);
+  const agreed = labelled ? agreedText(request) : request;
+
   // 1. AI items through the quote check ("quote or drop").
   (input.aiItems ?? []).forEach((a, k) => {
-    const m = findQuote(request, a.quote);
+    const sure = findQuote(agreed, a.quote);
+    const m = sure ?? findQuote(request, a.quote);
     if (!m) {
       dropped.push({ claim: a.claim, quote: a.quote });
       return;
     }
     const slot = usable(a.slot);
     if (slot && settled.has(slot)) return; // one confirmed fact per decision
+    if (!sure) {
+      items.push({ id: `ai${k}`, slot, claim: a.claim, label: "unclear", by: "code", quote: quoteOf(m), why: "Only you said this on the call: check that the client agrees" });
+      if (slot) touched.add(slot);
+      return;
+    }
     const vagueInQuote = findVague(m.text)[0];
     if (m.ambiguous) {
       // A short quote said more than once: ask the person instead of confirming.
@@ -77,7 +89,7 @@ export function buildReview(input: ReviewInput): Review {
   }
 
   // 2. Facts the code finds word for word (amounts, dates, counts), for decisions still open.
-  for (const f of findCodeFacts(request)) {
+  for (const f of findCodeFacts(agreed)) {
     const slot = usable(f.slot);
     if (!slot || touched.has(slot)) continue;
     if (findVague(f.text).length) continue; // vague words never confirm; step 3 marks them Unclear
@@ -88,9 +100,10 @@ export function buildReview(input: ReviewInput): Review {
 
   // 3. Vague words → Unclear. The first vague word on an open decision represents it;
   //    any others are listed as loose vague words (slot null) so nothing is hidden.
-  for (const v of findVague(request)) {
+  for (const v of findVague(labelled ? clientText(request) : request)) {
     const slot = usable(v.slot);
     const owns = slot !== null && !touched.has(slot);
+    if (!owns && request.length > LONG) continue;
     items.push({
       id: `v${v.start}`,
       slot: owns ? slot : null,
@@ -123,7 +136,7 @@ export function buildReview(input: ReviewInput): Review {
     notIncluded: PROJECT_TYPES[projectType].notIncluded,
     items,
     dropped,
-    notUsed: rulesOnly ? [] : findNotUsed(request, items),
+    notUsed: rulesOnly || request.length > LONG ? [] : findNotUsed(labelled ? clientText(request) : request, items),
     questions: buildQuestions(items, projectType, request),
     risk: riskOf(items),
     mode: rulesOnly ? "rules-only" : "claude",

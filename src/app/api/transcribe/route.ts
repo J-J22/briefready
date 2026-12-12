@@ -6,6 +6,7 @@ import { handleTranscribe } from "@/lib/api/handleTranscribe";
 import { serverStore } from "@/lib/server/store";
 import { hit, LIMITS, minute, today, visitor } from "@/lib/server/limits";
 
+export const maxDuration = 60;
 const transcriber = process.env.GROQ_API_KEY ? createGroqTranscriber(process.env.GROQ_API_KEY) : null;
 
 export async function POST(req: Request): Promise<Response> {

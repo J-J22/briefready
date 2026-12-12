@@ -1,6 +1,7 @@
 // The fixed instructions and worked examples Claude sees. Kept byte-for-byte stable so the
 // prompt cache can reuse it on every request (nothing per-request goes in here).
 
+import { isLabelled } from "@/lib/engine/call";
 import { SLOTS } from "@/lib/engine/slots";
 
 const slotList = SLOTS.map((s) => `- ${s.id}: ${s.name} (${s.desc})`).join("\n");
@@ -55,10 +56,11 @@ export function asData(text: string): string {
   return text.replace(/<(\/?)\s*client_message/gi, "‹$1client_message");
 }
 
-const CALL_NOTE = "This is a transcript of a call between the freelancer and the client (no speaker names). Count a fact only when it was clearly agreed, not just suggested and left open. Quotes are exact words from the transcript.\n";
+const CALL_NOTE = "This is a transcript of a call between the freelancer and the client (no speaker names). Count a fact only when it was clearly agreed, not just suggested and left open. If a point changed during the call, list only the final version. Quotes are exact words from the transcript.\n";
+const LABELLED_NOTE = "This is a transcript of a call. Each line starts with who spoke (worked out automatically, so it can be wrong). Count a fact when the client said it, or when the freelancer said it and the client clearly agreed, not when it was just suggested and left open. If a point changed during the call, list only the final version. Quotes are exact words from one line, without the speaker name.\n";
 
 export function userMessage(text: string, openSlots?: string[], call?: boolean): string {
-  const head = (openSlots ? `Reply mode. Open questions: ${openSlots.join(", ") || "none"}\n` : "Request mode.\n") + (call ? CALL_NOTE : "");
+  const head = (openSlots ? `Reply mode. Open questions: ${openSlots.join(", ") || "none"}\n` : "Request mode.\n") + (call ? (isLabelled(text) ? LABELLED_NOTE : CALL_NOTE) : "");
   return `${head}<client_message>${asData(text)}</client_message>`;
 }
 
