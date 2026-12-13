@@ -44,6 +44,8 @@ Method: a person writes the answer key before the message is checked; BriefReady
 | Messages in other languages | One message each in Hindi, Tamil, Bengali, Marathi and Tamil in English letters | The main facts right in all five |
 | Agreement in the client's language | One agreement in ten languages | 15 to 17 of 17 lines passed our checks; the rest stay in English; about 10 seconds the first time |
 | Saved briefs and scopes | Two separate browser profiles signed in to one account, local copy | Nothing sent before saving is turned on; a brief and a locked scope opened on the second one; an answer added there reached the first; deleted items did not come back; another account saw nothing |
+| Razorpay payment | One ₹1,000 advance on the live site with Razorpay's test bank (13 Dec) | The deal showed the advance as received within seconds, from Razorpay's signed message; the client came back to a page saying so |
+| Live site, judge path | Desktop browser (13 Dec) | Demo account, invoice preview, agreement in Hindi, Verify and a Hindi message all worked |
 | Accounts, dashboard, invoice | Local copy in a desktop browser, some pages at phone size | Sign-in link works once and is refused the second time; preview and issue work |
 
 ## Problems testing found, now fixed
@@ -59,7 +61,7 @@ Method: a person writes the answer key before the message is checked; BriefReady
 
 ## Not tested yet
 
-- Razorpay with a real test payment (only simulated messages so far), and real sign-in and reminder emails: waiting for the keys.
+- Real sign-in and reminder emails: waiting for the sending domain to be verified.
 - Real recordings: accents, noise, people talking over each other. Speech in Indian languages was tried only with computer voices, and those transcripts had many mistakes.
 - The translations have not been read by native speakers.
 - Safari and real phones for the new screens.
