@@ -13,21 +13,25 @@ export const labelPage = (setup: LabelSetup) => page("Answer keys", `<h1>Answer 
 <p>Paste one real client message, then mark what the client settled. Do this <b>before</b> checking the message in BriefReady, or the test isn't fair.</p>
 <p class="small">Everything stays on this computer in <code>testset/real/</code>, which never goes to GitHub. Phone numbers and emails are hidden when you save. Change people's and business names yourself.</p>
 <p id="count" class="row"></p><div id="list" class="small"></div>
-<form class="card" id="f"><label for="request"><b>The client's message</b></label><textarea id="request" required></textarea>
-<div class="two" style="margin-top:12px"><label>Kind of project<select id="type"></select></label><label>Language<select id="language"><option>English</option><option>Hinglish</option><option>Hindi</option><option>Marathi</option><option>Bengali</option><option>Tamil</option><option>Telugu</option><option>Other</option></select></label><label>Where it came from<input type="text" id="source" placeholder="email, freelancing site, message…" required></label></div>
+<form class="card" id="f" novalidate><label for="request"><b>The client's message</b></label><textarea id="request" required></textarea>
+<div class="two" style="margin-top:12px"><label>Kind of project<select id="type"></select></label><label>Language<select id="language"><option>English</option><option>Hinglish</option><option>Hindi</option><option>Marathi</option><option>Bengali</option><option>Tamil</option><option>Telugu</option><option>Other</option></select></label><label>Where it came from (optional)<input type="text" id="source" placeholder="email, freelancing site, message…"></label></div>
 <h2>What did the client settle?</h2><p class="small"><b>Settled:</b> you could put it in a contract as it is. <b>Open:</b> not mentioned, or vague ("modern", "ASAP", "low budget"). <b>Arguable:</b> two sensible people would disagree; it isn't scored.</p><div id="marks"></div>
 <p class="opts"><label><input type="checkbox" id="consent"> The sender agreed to this message being used for testing: with AI services, and read by our test readers with names removed</label></p>
-<p class="err" id="err" role="alert"></p><div class="row"><button>Save message</button><button class="light" type="button" id="clear">Clear</button></div></form>`,
+<p class="err" id="err" role="alert"></p><div class="row"><button>Save message</button><button class="light" type="button" id="clear">Clear</button><b id="saved" role="status"></b></div></form>`,
 `const S=${data(setup)},$=i=>document.getElementById(i);let cases=[],editing=null;
 S.types.forEach(t=>$("type").append(new Option(t.label,t.id)));
 const marks=()=>Object.fromEntries([...document.querySelectorAll("#marks input:checked")].map(x=>[x.name,x.value]));
 function draw(m){$("marks").replaceChildren(...S.types.find(t=>t.id===$("type").value).slots.map(s=>{const f=document.createElement("fieldset"),l=document.createElement("legend"),o=document.createElement("div");l.textContent=s.name+": "+s.desc;o.className="opts";["settled","open","arguable"].forEach(v=>{const a=document.createElement("label"),i=document.createElement("input");i.type="radio";i.name=s.id;i.value=v;i.checked=m[s.id]===v;a.append(i,v[0].toUpperCase()+v.slice(1));o.append(a)});f.append(l,o);return f}))}
 $("type").onchange=()=>draw(marks());
-function reset(){editing=null;$("f").reset();draw({});$("err").textContent=""}$("clear").onclick=reset;
+const KEEP="briefready-label-draft",form=()=>({id:editing,request:$("request").value,type:$("type").value,language:$("language").value,source:$("source").value,consent:$("consent").checked,marks:marks()});
+const fill=d=>{editing=d.id||null;$("request").value=d.request;$("type").value=d.type;$("language").value=d.language;$("source").value=d.source;$("consent").checked=!!d.consent;draw(d.marks||{})};
+const keep=()=>{$("saved").textContent="";try{localStorage.setItem(KEEP,JSON.stringify(form()))}catch{}};$("f").addEventListener("input",keep);$("f").addEventListener("change",keep);
+function reset(){editing=null;$("f").reset();draw({});$("err").textContent="";try{localStorage.removeItem(KEEP)}catch{}}$("clear").onclick=reset;
 async function load(){cases=await (await fetch("/cases")).json();$("count").textContent=cases.length+" of 30 messages labelled"+(cases.length?": "+Object.entries(cases.reduce((a,c)=>(a[c.language]=(a[c.language]||0)+1,a),{})).map(([k,n])=>n+" "+k).join(", "):"");
 $("list").replaceChildren(...cases.map(c=>{const p=document.createElement("p"),b=document.createElement("button");b.type="button";b.className="light";b.textContent="Edit "+c.id;b.onclick=()=>{editing=c.id;$("request").value=c.request;$("type").value=c.type;$("language").value=c.language;$("source").value=c.source;$("consent").checked=true;draw(c.marks);$("f").scrollIntoView()};p.append(b," ",c.request.slice(0,90));return p}))}
-$("f").onsubmit=async e=>{e.preventDefault();const r=await fetch("/cases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:editing,request:$("request").value,type:$("type").value,language:$("language").value,source:$("source").value,consent:$("consent").checked,marks:marks()})});const j=await r.json();if(!j.ok){$("err").textContent=j.error;return}reset();await load();scrollTo(0,0)};
-draw({});load();`);
+$("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="";let j;try{const r=await fetch("/cases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form())});j=await r.json()}catch{j={ok:false,error:"NOT saved: the study tool isn't running. Start it again with: npm run study label. Your text is kept on this page."}}
+if(!j.ok){$("err").textContent=j.error;return}reset();await load();$("saved").textContent="Saved ✓ "+cases.length+" so far";scrollTo(0,0)};
+draw({});load();try{const d=JSON.parse(localStorage.getItem(KEEP)||"null");if(d)fill(d)}catch{}`);
 
 export const sheetPage = (sheet: string, pairs: Pair[]) => page("Which reply would you send?", `<h1>Which reply would you send?</h1>
 <p>You're a freelancer. For each client message there are two replies, A and B, written by two different tools. Pick as you would in real life. There are no right answers, and we don't tell you which tool is which.</p>
