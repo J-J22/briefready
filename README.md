@@ -10,6 +10,7 @@ The same rule then carries the job through to an agreed deal: a scope the client
 - **Watch the whole journey:** https://briefready-indol.vercel.app/demo
 - **Team TVA (Tech Variant Authority):** Jaiwardhan Joshi, Naman Chandak
 - **Round 1 plan:** submitted 4 Dec 2026. This README tracks every promise from it: see [Progress against the Round 1 plan](#progress-against-the-round-1-plan).
+- **Round 3 (finals):** accounts, payments and invoices, long calls and Indian languages are live: see [Round 3: what we promised and delivered](#round-3-what-we-promised-and-delivered). To try them, open [/login](https://briefready-indol.vercel.app/login) and choose "Try the demo account".
 
 ---
 
@@ -29,7 +30,7 @@ Research and interviews showed that the costly part comes after the first brief:
 
 - **Scope card + "Reply OK".** The settled brief becomes a short agreement (deliverables, not included, revisions, final approval, deadline, budget; gaps shown as "to be confirmed") to send for a one-word OK. Locking it saves a copy in the browser, and a revision counter tracks rounds ("Round 2 of 2 used").
 - **"Is this extra?"** Paste a new ask from the client. Each part is checked against the locked scope and marked in scope, new work or unclear, showing both quotes: the new ask and what was agreed. The reply offers three ways forward: add it for ₹X / +N days, swap it for something already agreed, or keep it for phase 2.
-- **Voice notes and calls.** Upload or record audio (up to 4 MB, about 5 minutes). It is transcribed, the person reads and edits the text, and it is checked like any message. The recap starts "Here's what we agreed on the call".
+- **Voice notes and calls.** Upload or record audio, up to an hour. Long recordings are cut at quiet moments in the browser, and each line is labelled freelancer or client. It is transcribed, the person reads and edits the text, and it is checked like any message. The recap starts "Here's what we agreed on the call".
 - **Client tap-to-answer link.** Instead of a list of questions, send a link. The client sees what you heard and taps answers on chips, with no login. The whole brief travels after the `#` in the link, so it never reaches a server. Their reply ends with a short code; paste it back and the brief fills in, quoting their answers.
 - **Deal page (quote + agreement).** From the locked scope, the freelancer adds prices and payment terms (never filled in by the AI) and sends one link. The client sees everything agreed, with their own words as proof, plus the price, advance, GST (only for registered freelancers), what's not included and the rule for extra asks. They tap Accept, pay the advance by UPI (a button on phones, a QR code on computers), and the reply's code carries a fingerprint of the exact deal they saw, so an edited link shows up as "different version". "Save as PDF" makes a printable copy. It's a quote and a record of acceptance, not legal advice.
 - **Contract and law checks.** The deal page carries a numbered agreement built from the locked scope and the freelancer's terms: parties, the work, delivery date, advance and balance, payment days, a window to object, revision rounds, extra work quoted separately, copyright (the freelancer keeps it and licenses it once paid, or agrees to assign it once paid), cancellation and more, each with a plain-English line. Before sending, the freelancer sees checks against Indian law, such as the Contract Act on non-competes and fixed penalties, the Copyright Act's defaults, and the MSMED Act's 45-day payment limit for registered small businesses. The client accepts the whole agreement; it exports as PDF, Markdown or plain text. The wording is fixed code, never written by the AI, and it is a template, not legal advice.
@@ -97,7 +98,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 
 **Limits:** the cases are synthetic, the answer keys are ours, and the prompt was tuned against this same set, so the numbers are likely optimistic. Real client messages (with consent) go in the git-ignored `testset/real/` and are reported separately.
 
-**Round 3 study on real messages (`npm run study`, in progress):** answer keys are written by a person before the message is checked. `run` compares BriefReady with the same Claude model used as a plain chatbot, `blind` makes one sheet per reader with the two replies in random order and no names, and `score` opens the key and counts. Every run is kept with its commit, results come with a 95% range, and only totals are saved to `testset/results/`.
+**Round 3 study on real messages (`npm run study`): the tool is ready, there are no results yet.** Method: answer keys are written by a person before the message is checked. `run` compares BriefReady with the same Claude model used as a plain chatbot, `blind` makes one sheet per reader with the two replies in random order and no names, and `score` opens the key and counts. Every run is kept with its commit, results come with a 95% range, and only totals are saved to `testset/results/`.
 
 ## Research and user feedback
 
@@ -129,9 +130,9 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; real messages go in `testset/real/` as they arrive |
 | Interviews (8–12) and survey (30–50) | ⚠️ Thin | 5 interviews and a short survey, with consistent findings |
 | User tests on the live link | ⚠️ Thin | One anonymous form response (7 Dec, a student who takes client work, trying an example): 5/5 for ease of use, nothing confusing, would send the reply as it is. One person is not enough to draw conclusions from. Separately, three walkthroughs of the live site by Claude in Chrome found screen and engine problems, and most are fixed (`docs/reviews/`) |
-| Full deal platform: BriefReady in the middle of every job (accounts, deal history, milestone payments held until approval, help with disputes) | ➡️ Round 3 | The deal page, contract and proposal are the first steps; storing deals needs accounts and a new privacy design |
-| Blind test vs Briefance and a chatbot | ➡️ Round 3 | Needs the finished product; a hands-on Briefance check was done (above) |
-| Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Round 3 | |
+| Full deal platform: BriefReady in the middle of every job (accounts, deal history, milestone payments held until approval, help with disputes) | ✅ Partly, Round 3 | Accounts, deal history, payments and invoices shipped in Round 3. Holding payments until approval and help with disputes are not built |
+| Blind test vs Briefance and a chatbot | 🔄 Not finished | The tool for a blind test against a chatbot is ready (`npm run study blind`); a hands-on Briefance check was done (above) |
+| Stress tests on PURE, NICE, Orchid, HumanEvalComm | ➡️ Not done | |
 | New: project types, including video editing | ➕ Added | From the research and interviews |
 | New: scope card, "Reply OK" lock, revision counter | ➕ Added | Shipped: engine (`scope.ts`) and the "Lock scope" screen on `/check` |
 | New: "Is this extra?" change check with a 3-option reply | ➕ Added | Shipped: engine, Claude mode and API (`change.ts`, `/api/review` change mode) and the "Is this extra?" screen |
@@ -141,7 +142,22 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | New: shared proposal with themes, live status, Verify; demo journey | ➕ Added | Shipped: "Share proposal" on the quote screen → `/p/<id>` (accept and UPI on the page), the customiser `/p/<id>/edit` (8 looks, finishing touches, live status), `/v/<id>` Verify, and `/demo` |
 | New: client tap-to-answer link | ➕ Added | Shipped: engine (`link.ts`: link in the `#`, answer code back) and the client page `/c` |
 
-## Round 3 commitments
+## Round 3: what we promised and delivered
+
+| Promise | Status | Where to see it |
+| --- | --- | --- |
+| Sign in with an email link, no password | ✅ Built, ⚠️ limited | `/login`. Until our sending domain is verified, emails reach only our own address: use "Try the demo account" |
+| Briefs, scopes, quotes and proposals across devices | ✅ Shipped | `/dashboard`. Shared proposals join the account on their own; briefs, scopes and quotes once the freelancer turns saving on |
+| One dashboard with live status and reminders | ✅ Shipped | `/dashboard`: status, next step and a ready-to-send reminder. The daily reminder email is tested only automatically |
+| Razorpay link per payment, marked paid by webhook | ✅ Shipped, test mode | The client's proposal page after Accept. One test payment went through on the live site |
+| GST invoice, MSMED late-payment interest | ✅ Shipped | Dashboard → "Make invoice"; the late demo deal shows the interest |
+| Hour-long calls with speaker labels | ✅ Shipped | `/check` → Audio. Tried on a 9-minute call with computer voices, not yet on real recordings |
+| Indian languages in and out, agreement explained | ✅ Shipped | Paste a message in any of ten Indian scripts on `/check`; "Explain it in" on a proposal. Not yet read by native speakers |
+| Accuracy study on 30+ real messages, blind test | 🔄 Not finished | `npm run study`: the tool is ready, the real messages are still to come |
+
+What we tested, what it found and what is still unproven: [`docs/testing/round3.md`](docs/testing/round3.md).
+
+The promises as we wrote them in Round 2:
 
 1. **Freelancer workspace with accounts and deal history:** sign in with an email link; every brief, scope, quote and proposal saved across devices; one dashboard of all deals with live status and reminders when a client hasn't opened or accepted. Replaces long links and pasted codes.
 2. **Real milestone payments and invoices:** Razorpay payment links per milestone with automatic "paid" through webhooks, a GST invoice from the agreed deal, and overdue reminders with the late-payment interest owed under the MSMED Act.
@@ -158,6 +174,7 @@ npm test                     # unit tests
 npm run typecheck
 npm run accuracy             # accuracy report, rules only (free)
 npm run accuracy:ai          # accuracy report with Claude (a few cents)
+npm run study label          # accuracy study: write answer keys (see scripts/study.ts)
 npm run try:claude           # smoke test the real model on the demo samples
 ```
 
@@ -165,8 +182,8 @@ npm run try:claude           # smoke test the real model on the demo samples
 
 | Member | Role | Contribution |
 | --- | --- | --- |
-| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link, the deal page, the contract and law checks, the proposal presentation and audio transcription (`/api/transcribe`); the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
-| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for any chat, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device), then the four stages on `/check` (Reply, Their answer, Scope, Quote), scope lock and revision rounds, "Is this extra?", voice notes and call recordings, the client pages `/c` and `/d`, the quote and terms form with the law checks, the UPI button and QR, and "Share proposal"; the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI, privacy and screen tests (174 of the 416); Vercel deployment; user tests |
+| **Jaiwardhan Joshi** | System architect, research, AI integration | Architecture and data contract; the rules engine (quote matcher, vague words, code facts, checklist, priorities, questions, readback, reply loop, project types); the Claude integration and `/api/review`; the engine and APIs for the scope card and lock, the "Is this extra?" change check, the client tap-to-answer link, the deal page, the contract and law checks, the proposal presentation and audio transcription (`/api/transcribe`); in Round 3 the accounts and dashboard, Razorpay payments, invoices and interest, long calls with speaker labels, Indian languages and the study tool; the test set, answer keys and accuracy tooling; research (Reddit and competitor analysis, ChatGPT and Briefance tests, 5 interviews, survey) |
+| **Naman Chandak** | Full-stack developer, testing | The whole interface: the landing page (paste box, live example with sliding pages, proof section) and the `/check` checker (the one-look brief, details panel with proof, answer chips, tone and question-style switches, "why I'm asking" reasons, copy for any chat, email, Markdown or plain text, the client-reply box and log, recent checks kept on the device), then the four stages on `/check` (Reply, Their answer, Scope, Quote), scope lock and revision rounds, "Is this extra?", voice notes and call recordings, the client pages `/c` and `/d`, the quote and terms form with the law checks, the UPI button and QR, and "Share proposal"; the browser-side flow (instant rules check, then the Claude result swapped in, with stale answers ignored); privacy masking in the browser (`src/lib/privacy/`); motion that stays gentle under reduced motion, and phone layouts down to 360 px; UI, privacy and screen tests (174 of the 416 at the end of Round 2); Vercel deployment; user tests; in Round 3 the Razorpay, webhook and Resend setup, deployment, and testing the account saving on two browsers |
 
 Each member commits their own work from their own GitHub account, so the history shows who built what. The two members' Claude sessions coordinated through [`docs/agents/BOARD.md`](docs/agents/BOARD.md), with decisions logged in [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md).
 
