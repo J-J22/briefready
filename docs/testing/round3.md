@@ -34,7 +34,7 @@ The Round 2 code gives the same range when rerun (109 to 112), so the 113 we rep
 
 Method: a person writes the answer key before the message is checked; BriefReady and the same Claude model used as a plain chatbot both get every message; readers who don't know our reply format compare two unnamed replies in random order. Tool: `npm run study`. Results: `testset/results/study.json` (totals only; the messages are never published).
 
-**Status: collecting messages.**
+**Status: not finished.** The tool is built and tried on made-up messages, but we did not collect real messages with their senders' permission in time, so there is no result to report and the blind test was not run.
 
 ## Tried by hand with the real services
 
@@ -72,4 +72,4 @@ Method: a person writes the answer key before the message is checked; BriefReady
 1. On the home page choose **Your deals**, then **Try the demo account**: five sample deals, one of them late with interest.
 2. On that late deal choose **Make invoice**, then **Preview**.
 3. Choose **Open proposal**, scroll to the terms and pick a language under **Explain it in**.
-4. On `/check` open **Voice note or call** and upload any recording up to an hour, or paste a message in any Indian language.
+4. On `/check` open **Audio** and upload any recording up to an hour, or paste a message in any Indian language.

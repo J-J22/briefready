@@ -127,7 +127,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Per-visitor rate limit | ✅ Shipped | `src/lib/server/limits.ts`: 20 checks and 6 transcriptions a minute per visitor, plus daily caps for the whole server, counted in Upstash; over the limit the check still runs, rules only |
 | Claude Sonnet 5.5 behind one interface | ✅ Shipped | `Extractor` interface; a fake is used in tests |
 | Accuracy test + trap request on every change | ✅ Shipped | 32 cases, CI guard |
-| Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; real messages go in `testset/real/` as they arrive |
+| Test set of 15–20 consented real messages | ⚠️ Thin | Synthetic set (32 cases) built from public patterns and interviews; no real messages with permission were collected in time |
 | Interviews (8–12) and survey (30–50) | ⚠️ Thin | 5 interviews and a short survey, with consistent findings |
 | User tests on the live link | ⚠️ Thin | One anonymous form response (7 Dec, a student who takes client work, trying an example): 5/5 for ease of use, nothing confusing, would send the reply as it is. One person is not enough to draw conclusions from. Separately, three walkthroughs of the live site by Claude in Chrome found screen and engine problems, and most are fixed (`docs/reviews/`) |
 | Full deal platform: BriefReady in the middle of every job (accounts, deal history, milestone payments held until approval, help with disputes) | ✅ Partly, Round 3 | Accounts, deal history, payments and invoices shipped in Round 3. Holding payments until approval and help with disputes are not built |
@@ -153,7 +153,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | GST invoice, MSMED late-payment interest | ✅ Shipped | Dashboard → "Make invoice"; the late demo deal shows the interest |
 | Hour-long calls with speaker labels | ✅ Shipped | `/check` → Audio. Tried on a 9-minute call with computer voices, not yet on real recordings |
 | Indian languages in and out, agreement explained | ✅ Shipped | Paste a message in any of ten Indian scripts on `/check`; "Explain it in" on a proposal. Not yet read by native speakers |
-| Accuracy study on 30+ real messages, blind test | 🔄 Not finished | `npm run study`: the tool is ready, the real messages are still to come |
+| Accuracy study on 30+ real messages, blind test | 🔄 Not finished | `npm run study`: the tool is ready, but we did not collect real messages with permission in time, so there are no results |
 
 What we tested, what it found and what is still unproven: [`docs/testing/round3.md`](docs/testing/round3.md).
 
