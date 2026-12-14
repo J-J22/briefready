@@ -15,6 +15,7 @@ import { Logo, Wordmark, useReduced } from "../parts";
 const LINKS = [
   { href: "#try", label: "See it work" },
   { href: "#proof", label: "Proof" },
+  { href: "#after", label: "Deals" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -75,7 +76,7 @@ export function Nav() {
                     key={l.href}
                     href={l.href}
                     aria-current={on ? "location" : undefined}
-                    className={`relative whitespace-nowrap rounded-full px-4 py-2 text-[15px] max-lg:px-2.5 max-lg:text-[14px] font-medium no-underline transition-colors duration-300 ${on ? "text-white" : "text-haze2 hover:text-white"}`}
+                    className={`relative whitespace-nowrap rounded-full px-4 py-2 text-[15px] max-lg:px-2.5 max-lg:text-[14px] font-medium no-underline transition-colors duration-300 ${l.href === "#after" ? "max-[860px]:hidden" : ""} ${on ? "text-white" : "text-haze2 hover:text-white"}`}
                   >
                     {on && (
                       <motion.span

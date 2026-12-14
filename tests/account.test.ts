@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { applyAnswer, buildReview } from "@/lib/engine/review";
 import { lockScope } from "@/lib/engine/scope";
@@ -127,6 +128,16 @@ describe("workspace: saved deals with live status", () => {
     expect(mineNow.some((d) => d.stage === "complete")).toBe(true);
     expect(theirs).toHaveLength(5);
     expect(theirs.some((d) => d.stage === "complete")).toBe(false);
+    // A copy from before the demo deals changed is not opened again.
+    const first = await demoLogin(store);
+    const token = first.cookie!, firstUid = (await sessionAccount(store, token))!;
+    expect(firstUid).toMatch(/^demo-v\d+-/);
+    await store.set(`sess:${createHash("sha256").update(token).digest("hex")}`, "demo-0123456789abcdef0123", 1000);
+    await store.set("acct:demo-0123456789abcdef0123", JSON.stringify({ email: "demo@briefready.app", created: "2026-12-14T05:00:00Z", deals: [] }), 1000);
+    expect(await sessionAccount(store, token)).toBeNull();
+    const fresh = await demoLogin(store, new Date(), token);
+    expect(fresh.cookie).toBeTruthy();
+    expect((await getMe(store, await sessionAccount(store, fresh.cookie), "https://x.test")).body.deals).toHaveLength(5);
   });
   it("demo deals are valid, different from each other, and quote their own client", () => {
     const list = demoDeals(new Date("2026-12-14T08:00:00Z"));

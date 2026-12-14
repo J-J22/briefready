@@ -1,3 +1,4 @@
+import { interestRate } from "@/lib/engine/payments";
 import { describe, expect, it } from "vitest";
 import { addToAccount, demoLogin, finishLogin, getMe, sessionAccount, startLogin, type DealRow } from "@/lib/api/handleAccount";
 import { createDeal, markReceived, type DealStatus } from "@/lib/api/handleDeals";
@@ -42,6 +43,10 @@ describe("the sentence for each stage", () => {
     expect(late).toMatchObject({ at: 5, loose: true, tone: "late", status: "1 day late" });
     expect(late.why).not.toMatch(/interest/);
     const udyam = { ...base, c: { ...base.c, ud: { n: "UDYAM-MH-00-0000000", c: "micro" as const } } };
+    // The line names the rate it used: one rate, today's rate, or a range.
+    expect(interestRate("2026-12-03", "2026-12-14")).toBe("17.25% a year");
+    expect(interestRate("2026-12-04", "2026-12-14")).toBe("now 18.75% a year");
+    expect(interestRate("2026-11-20", "2027-01-05")).toBe("17.25% to 18.75% a year");
     expect(line({ ...work, delivered: ago(25) }, udyam).why).toMatch(/^About ₹\d+ interest so far: 3 times the RBI bank rate \(now 18\.75% a year\)/);
     expect(line({ ...work, delivered: ago(16), paid: [...advance.paid, { n: 2, at: ago(0), via: "manual" }] })).toMatchObject({ at: 6, loose: false, status: "Paid in full" });
   });

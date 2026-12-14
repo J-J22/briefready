@@ -24,9 +24,13 @@ describe("what the client asked for is never listed as left out", () => {
     for (const tone of ["formal", "casual", "hinglish"] as const) for (const style of ["open", "withDefault"] as const) {
       for (const site of ["a website", "a redesign of my old website"]) {
         const scopeLine = (extra: string) => out(`I need ${site} with ${extra}`, tone, style).split("\n").find((l) => /^1\./.test(l))!;
-        expect(scopeLine("SEO")).not.toMatch(/SEO/);
+        // SEO is never offered as "left out", and they get a straight question about it.
+        const about = /(You also mentioned SEO|Aapne SEO bhi bola tha): .*$/;
+        expect(scopeLine("SEO")).toMatch(about);
+        expect(scopeLine("SEO").replace(about, "")).not.toMatch(/SEO/);
+        expect(scopeLine("a blog")).not.toMatch(about);
         expect(scopeLine("a blog")).not.toMatch(/blog/i);
-        expect(scopeLine("SEO and a blog")).not.toMatch(/SEO|blog/i);
+        expect(scopeLine("SEO and a blog").replace(about, "")).not.toMatch(/SEO|blog/i);
         expect(scopeLine("photos")).toMatch(/SEO.*blog/i);
       }
     }

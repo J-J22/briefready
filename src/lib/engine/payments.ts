@@ -50,6 +50,15 @@ export function lateInterest(amountPaise: number, due: string, today: string): n
   return Math.round(balance - amountPaise);
 }
 
+/** The yearly rate (or range) lateInterest used, in words. */
+export function interestRate(due: string, today: string): string {
+  const used = [3 * bankRateOn(due)];
+  for (let k = 1; addMonths(due, k) <= today; k++) used.push(3 * bankRateOn(addMonths(due, k)));
+  const low = Math.min(...used), high = Math.max(...used), pct = (n: number) => `${n.toFixed(2)}%`;
+  if (low !== high) return `${pct(low)} to ${pct(high)} a year`;
+  return `${low === 3 * bankRateOn(today) ? "now " : ""}${pct(low)} a year`;
+}
+
 export type Paid = { n: number; at: string; via: "razorpay" | "manual" };
 export type Owed = {
   n: number; // milestone number: 1 = advance (or the full fee), 2 = balance

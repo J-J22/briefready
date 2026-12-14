@@ -124,7 +124,8 @@ async function newSession(store: Store, uid: string): Promise<string> {
 export async function sessionAccount(store: Store, token: string | null | undefined): Promise<string | null> {
   if (!token || token.length < 20 || token.length > 64) return null;
   try {
-    return await store.get(`sess:${sha(token)}`);
+    const uid = await store.get(`sess:${sha(token)}`);
+    return uid?.startsWith(DEMO_UID) && !uid.startsWith(DEMO_NOW) ? null : uid;
   } catch {
     return null;
   }
@@ -165,6 +166,8 @@ export async function finishLogin(token: string | null, store: Store, now = new 
 
 /** Demo accounts: a copy for each visitor, so nobody can spoil it for the next one. */
 const DEMO_UID = "demo-"; // real account ids are hex, so they can never start like this
+/** Raise the number when the demo deals change: visitors with an older copy are signed out of it and get the new one. */
+const DEMO_NOW = `${DEMO_UID}v2-`;
 const DEMO_TTL = 7 * 24 * 3600;
 export const MAX_DEMOS_PER_DAY = 250; // after that, visitors share one copy
 const accountTtl = (uid: string) => (uid.startsWith(DEMO_UID) ? DEMO_TTL : ACCOUNT_TTL);
@@ -175,7 +178,7 @@ export async function demoLogin(store: Store, now = new Date(), current: string 
   const had = await sessionAccount(store, current);
   if (had?.startsWith(DEMO_UID) && (await loadAccount(store, had))) return { status: 200, body: { ok: true } };
   const full = (await store.incr(`demos:${now.toISOString().slice(0, 10)}`, 2 * 24 * 3600)) > MAX_DEMOS_PER_DAY;
-  const uid = DEMO_UID + (full ? `shared-${now.toISOString().slice(0, 10)}` : randomBytes(10).toString("hex"));
+  const uid = DEMO_NOW + (full ? `shared-${now.toISOString().slice(0, 10)}` : randomBytes(10).toString("hex"));
   if (!full || !(await loadAccount(store, uid))) {
     const deals = (await Promise.all(demoDeals(now).map((x) => seedDeal(store, uid, x)))).filter((d) => d !== null);
     if (!deals.length) return err(503, "Couldn't open the demo. Try again in a minute.");

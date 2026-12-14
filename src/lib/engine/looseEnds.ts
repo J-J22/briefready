@@ -4,7 +4,7 @@
 // Every deal is a line with six stations. A loose end is a tangle on the track ahead of it.
 
 import { dealTotals, formatDate, formatINR, type Deal } from "./deal";
-import { bankRateOn, formatPaise, istDay, type Owed } from "./payments";
+import { formatPaise, interestRate, istDay, type Owed } from "./payments";
 import type { Nudge } from "./reminders";
 import type { DealStatus } from "@/lib/api/handleDeals";
 
@@ -46,7 +46,7 @@ export function dealLine(deal: Deal, s: DealStatus, sentAt: string, list: Owed[]
       const late = plural(due.overdueDays, "day");
       return {
         at: 5, loose: true, tone: "late", status: `${late} late`, next: `Collect ${amount}`, say: [`${who} is ${late} late`, ` with ${amount}.`],
-        why: due.interestPaise ? `About ${formatINR(due.interestPaise / 100)} interest so far: 3 times the RBI bank rate (now ${(3 * bankRateOn(istDay(now))).toFixed(2)}% a year) under the MSMED Act.` : `It was due on ${on}.`,
+        why: due.interestPaise ? `About ${formatINR(due.interestPaise / 100)} interest so far: 3 times the RBI bank rate (${interestRate(due.due, istDay(now))}) under the MSMED Act.` : `It was due on ${on}.`,
       };
     }
     return { at: 5, loose: nudge !== null, tone: nudge ? "wait" : "ok", status: `Due ${on.replace(/ \d{4}$/, "")}`, next: `${amount} due ${on}`, say: [`${amount} is due`, ` on ${on}.`], why: "The work is delivered. The payment isn't late yet." };

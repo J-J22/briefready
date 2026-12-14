@@ -199,12 +199,21 @@ const SWAPS: { when: (ctx: string) => boolean; from: string; to: string }[] = [
   ...asked("jaise SEO ya blog", "jaise blog", "jaise SEO", "jaise koi extra cheez"),
   ...asked("jaise SEO, blog ya purana", "jaise blog ya purana", "jaise SEO ya purana", "jaise purana"),
 ];
+const ABOUT_SEO = {
+  formal: "You also mentioned SEO: shall I include basic SEO in this quote, or price it separately?",
+  casual: "You also mentioned SEO: should I include the basics in this quote, or price it separately?",
+  hinglish: "Aapne SEO bhi bola tha: basic SEO isi quote mein rakhun, ya alag se price karun?",
+};
 export function fitText(text: Question["text"], ctx: string): Question["text"] {
   const swaps = SWAPS.filter((x) => x.when(ctx));
   if (!swaps.length) return text;
-  const fit = (t: string) => swaps.reduce((acc, x) => acc.split(x.from).join(x.to), t);
+  // They asked about SEO, so it can't just vanish from the question: offer them the choice.
+  const fit = (t: string, tone: string) => {
+    const out = swaps.reduce((acc, x) => acc.split(x.from).join(x.to), t);
+    return ctx.includes("s") && t.includes("SEO") && !out.includes("SEO") ? `${out} ${ABOUT_SEO[tone as keyof typeof ABOUT_SEO]}` : out;
+  };
   return Object.fromEntries(Object.entries(text).map(([tone, v]) =>
-    [tone, { open: fit(v.open), withDefault: fit(v.withDefault) }])) as Question["text"];
+    [tone, { open: fit(v.open, tone), withDefault: fit(v.withDefault, tone) }])) as Question["text"];
 }
 
 /** One question per open decision, most important first (max 5); the top few ticked to send. */

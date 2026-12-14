@@ -25,7 +25,7 @@ export function demoDeals(now: Date): DemoDeal[] {
         a: [{ c: "Farah sends the candles by courier", q: "I will courier the candles to you" }],
         ni: ["models", "video", "printing"], dl: "Within 2 weeks",
         lines: [{ label: "36 product photos on white", amount: 14400 }, { label: "4 styled photos", amount: 5600 }],
-        c: { pd: 15, dd: ymd(ago(25)), ud: { n: "UDYAM-MH-00-0000000", c: "micro" } },
+        c: { pd: 15, dd: ymd(ago(25)), ud: { n: "UDYAM-MH-00-1234567", c: "micro" } },
       }),
     },
     {
