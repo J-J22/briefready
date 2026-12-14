@@ -146,16 +146,16 @@ function acceptSlide(deal: Deal, hosted: Hosted, s: Palette): string {
     : `<p class="big">Please send ${esc(formatINR(due))}${deal.pay ? ` (${esc(deal.pay)})` : ""} to ${esc(deal.from)}.</p><button class="ghost" id="paid" type="button">I've paid</button>`);
   const verify = hosted.verifyUrl ? `<p class="m"><a href="${esc(hosted.verifyUrl)}" target="_blank" rel="noopener noreferrer" style="color:${s.accent}">Verify this agreement</a> · the record shows if anything is changed later</p>` : "";
   let inner: string;
-  const by = `<p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
+  const by = `<p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted ? istDay(st.accepted.at) : ""))}.</p>`;
   if (st.accepted && list.length && list.every((o) => o.paidAt)) inner = `<p class="stamp">Paid in full ✓</p><h2>Thank you! Everything is paid.</h2>${by}`;
   else if (st.delivered && next && next.n > 1) {
     const rest = upiLink(deal, next.amountPaise / 100), amt = esc(formatPaise(next.amountPaise));
     inner = `<p class="stamp">Delivered ✓</p><h2>The work is delivered. ${amt} is left to pay.</h2><p class="lead">${next.overdueDays ? "It was due" : "Due"} on ${esc(formatDate(next.due ?? ""))}.</p>${online(next.n, `Pay ${amt} online`)}${rest ? `<a class="cta" href="${esc(rest)}">Pay ${amt} by UPI</a>` : `<p class="big">Please send ${amt}${deal.pay ? ` (${esc(deal.pay)})` : ""} to ${esc(deal.from)}.</p>`}<p class="m">Paying by UPI or bank? ${esc(deal.from)} will confirm when it arrives.</p>`;
-  } else if (st.received) inner = `<p class="stamp">Accepted ✓</p><h2>All set. ${esc(deal.from)} has your advance.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
-  else if (st.paidByClient) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks! ${esc(deal.from)} will confirm your payment.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted?.at ?? ""))}.</p>`;
+  } else if (st.received) inner = `<p class="stamp">Accepted ✓</p><h2>All set. ${esc(deal.from)} has your advance.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted ? istDay(st.accepted.at) : ""))}.</p>`;
+  else if (st.paidByClient) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks! ${esc(deal.from)} will confirm your payment.</h2><p class="m">Accepted by ${esc(st.accepted?.name ?? "")} on ${esc(formatDate(st.accepted ? istDay(st.accepted.at) : ""))}.</p>`;
   else if (st.accepted) inner = `<p class="stamp">Accepted ✓</p><h2>Thanks, ${esc(st.accepted.name)}. One last step.</h2>${pay}`;
   else inner = `<form id="acc" autocomplete="name"><h2>Happy with this?</h2><label class="m" for="nm">Type your full name to accept the proposal and the agreement</label><div class="row"><input id="nm" name="nm" required minlength="2" maxlength="60" placeholder="Your full name"><button class="cta" type="submit">Accept</button></div><p class="err" id="err" role="alert"></p></form><div id="after" hidden><p class="stamp">Accepted ✓</p><h2>Thanks! One last step.</h2>${pay}</div>`;
-  return `<p class="k">Next step</p><p class="note" id="back" hidden></p>${inner}${docs}${verify}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>`;
+  return `<p class="k">Next step</p><p class="note" id="back" hidden></p>${inner}${docs}${verify}<p class="m made">Made with ${brandHtml(16, s.ink)}</p><p class="m" style="margin-top:4px">A quote and agreement template, not legal advice.</p>`;
 }
 
 /**
@@ -199,7 +199,7 @@ export function buildProposalHtml(
     cards.push({ cls: "wide", body: `<p class="k">The agreement</p><h2>All ${clauses.length} terms</h2>${hosted.preview ? "" : languagePicker(hosted.lang)}<p class="lead">Tap a term for the exact wording.</p><ol class="clauses">${clauses.map((c) => `<li data-c="${c.number}"><details><summary><em>${String(c.number).padStart(2, "0")}</em><div><b>${esc(c.heading)}</b><span>${esc(termLines(c.plain))}</span></div></summary><p>${esc(termLines(c.text))}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p>` });
     cards.push({ cls: "center", id: "accept", body: acceptSlide(deal, hosted, s) });
   } else {
-    cards.push({ cls: "center", body: `<p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="lead">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>` });
+    cards.push({ cls: "center", body: `<p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="lead">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m made">Made with ${brandHtml(16, s.ink)}</p><p class="m" style="margin-top:4px">A quote and agreement template, not legal advice.</p>` });
   }
   const n = cards.length;
   const slides = cards.map((c, i) => `<section${c.id ? ` id="${c.id}"` : ""}><div class="card ${c.cls}">${c.body}<footer class="sf"><span>${esc(deal.from)} · Proposal</span><span class="sfb">${logoSvg(14, s.ink)} BriefReady</span><span>${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}</span></footer></div></section>`);

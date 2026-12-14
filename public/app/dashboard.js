@@ -12,7 +12,7 @@ const X = [0, 250, 405, 560, 715, 870];
 function point(k, rows) {
   const y = rowY(k), mid = (rowY(0) + rowY(rows - 1)) / 2;
   return (u) => {
-    if (small) return [lerp(18, 330, (u - 1) / 5), y];
+    if (small) return [lerp(38, 336, (u - 1) / 5), y];
     if (u <= 5) { const i = Math.min(4, Math.floor(u)); return [lerp(X[i], X[i + 1], u - i), y]; }
     const t = u - 5, q = 1 - t, e = mid + (k - (rows - 1) / 2) * 7, c = (a, b, g, d) => q * q * q * a + 3 * q * q * t * b + 3 * q * t * t * g + t * t * t * d;
     return [c(870, 950, 975, 1072), c(y, y, e, e)];

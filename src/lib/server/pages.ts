@@ -6,6 +6,7 @@ import { formatDate, formatINR, dealTotals, type Deal } from "@/lib/engine/deal"
 import type { DealStatus } from "@/lib/api/handleDeals";
 import type { DemoStep } from "@/lib/engine/demo";
 import { brandHtml } from "@/lib/engine/brand";
+import { istDay } from "@/lib/engine/payments";
 import { clientLanguage } from "@/lib/engine/explain";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -28,11 +29,12 @@ export function html(body: string, status = 200, csp?: string): Response {
 export const darkBar = (right: string, toDeals = true) => `<style>.dbar{background:#070b1a;color:#fff}.dbar>div{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:14px}.dbar .sp{flex:1}.dbar a:not(.btn){color:#d5dcec;text-decoration:none;font-size:14px;font-weight:500}.dbar a:not(.btn):hover{color:#fff}.dbar .btn{white-space:nowrap;background:transparent;border-color:#3a4560;color:#fff}.dbar .btn:hover{background:#1a2238}@media(max-width:600px){.dbar>div{gap:8px;padding:12px 14px}.dbar .btn{padding:8px 11px}}@media print{.dbar{display:none}}</style><header class="dbar"><div><a href="/" aria-label="BriefReady home">${brandHtml(20, "#ffffff")}</a><span class="sp"></span>${toDeals ? `<a href="/dashboard">← Your deals</a>` : ""}${right}</div></header>`;
 
 const shell = (title: string, body: string, css = "") => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>
+@font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}@font-face{font-family:Inter;src:url(/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}h1,h2{font-family:Manrope,Inter,system-ui,sans-serif;letter-spacing:-.02em}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#faf8f4;color:#1d2330;line-height:1.55}a{color:#0f5e63}
 .wrap{max-width:760px;margin:0 auto;padding:40px 22px}h1{font-size:30px;line-height:1.2;margin:0 0 10px}.m{color:#5b616b;font-size:14px}${css}</style></head><body>${body}</body></html>`;
 
 export function notFoundPage(): Response {
-  return html(shell("Link expired", `<div class="wrap"><h1>This link has expired or doesn't exist</h1><p class="m">Shared proposals are kept for 30 days. Ask for a new link.</p></div>`), 404, "default-src 'none'; style-src 'unsafe-inline'");
+  return html(shell("Link expired", `${darkBar("", false)}<main class="wrap" style="padding-top:12vh"><h1>This link has expired or doesn't exist</h1><p class="m" style="font-size:16px;margin:0 0 22px">Shared proposals are kept for 30 days. Ask the person who sent it for a new link.</p><a href="/" style="display:inline-block;padding:11px 18px;border-radius:10px;background:#101828;color:#fff;font-weight:600;font-size:15px;text-decoration:none">Go to BriefReady</a></main>`), 404, "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'");
 }
 
 /** The proposal the client opens (or the customiser's preview of it). */
@@ -114,20 +116,20 @@ document.getElementById("recv").hidden=!(s.accepted&&!s.received)}
 document.getElementById("recv").addEventListener("click",async()=>{await fetch("/api/deals/"+ID+"/received",{method:"POST",headers:H,body:JSON.stringify({key:KEY})});poll()});
 paint();pv();poll();setInterval(poll,5000);
 </script>`;
-  return html(shell(`Customise: ${data.deal.p}`, body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-src 'self'; img-src data:; form-action 'none'; base-uri 'none'");
+  return html(shell(`Customise: ${data.deal.p}`, body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; script-src 'unsafe-inline'; connect-src 'self'; frame-src 'self'; img-src data:; form-action 'none'; base-uri 'none'");
 }
 
 /** "Verify this agreement": is the record intact, and what happened when. */
 export function verifyPage(v: { intact: boolean; project: string; parties: { from: string; to: string | null }; fingerprint: string; events: { seq: number; type: string; at: string; hash: string; name?: string; n?: number; via?: string; number?: string }[] }): Response {
   const what: Record<string, string> = { sent: "Proposal sent", opened: "Opened by the client", accepted: "Accepted", paid: "Client marked the advance as paid", received: "Freelancer confirmed the first payment", delivered: "Work marked as delivered", payment: "Payment received", invoice: "Document issued" };
-  const rows = v.events.map((e) => `<li><b>${esc(what[e.type] ?? e.type)}${e.name ? ` by ${esc(e.name)}` : ""}${e.type === "payment" ? (e.via === "razorpay" ? " (confirmed by Razorpay)" : " (confirmed by the freelancer)") : ""}${e.number ? `: ${esc(e.number)}` : ""}</b><span>${esc(formatDate(e.at))} · ${esc(new Date(e.at).toISOString().slice(11, 16))} UTC</span><code>${esc(e.hash.slice(0, 16))}…</code></li>`).join("");
+  const rows = v.events.map((e) => `<li><b>${esc(what[e.type] ?? e.type)}${e.name ? ` by ${esc(e.name)}` : ""}${e.type === "payment" ? (e.via === "razorpay" ? " (confirmed by Razorpay)" : " (confirmed by the freelancer)") : ""}${e.number ? `: ${esc(e.number)}` : ""}</b><span>${esc(formatDate(istDay(e.at)))} · ${esc(new Date(new Date(e.at).getTime() + 5.5 * 3_600_000).toISOString().slice(11, 16))} IST</span><code>${esc(e.hash.slice(0, 16))}…</code></li>`).join("");
   const css = `.badge{display:inline-block;padding:8px 14px;border-radius:8px;font-weight:700;margin:6px 0 18px}.ok{background:#e3f1ea;color:#2f6b4f}.bad{background:#fbe4e1;color:#b3261e}
 ol{list-style:none;padding:0;border-left:2px solid #d6d2c8;margin:18px 0 0 6px}li{padding:0 0 22px 18px;position:relative}li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:#0f5e63}
 li span{display:block;color:#5b616b;font-size:13px}code{font-size:12px;color:#5b616b}`;
   const body = `<div class="wrap"><p style="margin:0 0 18px">${brandHtml(24, "#101828")}</p><p class="m">Verify this agreement</p><h1>${esc(v.project)}</h1><p class="m">${esc(v.parties.from)}${v.parties.to ? ` and ${esc(v.parties.to)}` : ""}</p>
 <div class="badge ${v.intact ? "ok" : "bad"}">${v.intact ? "✓ Record intact: nothing has been changed since it was written" : "✗ Changed after it was written: don't rely on this record"}</div>
 <ol>${rows}</ol><p class="m">Each step carries a fingerprint (SHA-256) of itself and of the step before it, so editing any step, or the agreed terms, shows up here. Tamper-evident, not tamper-proof. Terms fingerprint: <code>${esc(v.fingerprint)}</code>.</p><p class="m">A record of acceptance made with BriefReady. Not legal advice.</p></div>`;
-  return html(shell(`Verify: ${v.project}`, body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'");
+  return html(shell(`Verify: ${v.project}`, body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'");
 }
 
 // ---------- "Watch the whole journey" (/demo) ----------
@@ -183,7 +185,7 @@ export function demoPage(steps: DemoStep[]): Response {
 body{background:radial-gradient(1200px 600px at 80% -10%,#12305a55,transparent),radial-gradient(900px 500px at -10% 110%,#0b3b2e55,transparent),var(--night);color:var(--snow);font-family:Inter,ui-sans-serif,system-ui,sans-serif;min-height:100vh}
 .top{display:flex;align-items:center;gap:18px;padding:16px 28px}.brand{margin-right:auto;display:flex;align-items:center;text-decoration:none}
 .top a{color:var(--haze);text-decoration:none;font-size:14px}.top a:hover{color:#fff}
-.pills{display:flex;gap:6px;list-style:none;margin:0;padding:6px 28px 0;overflow-x:auto}.pills button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #1d2a47;background:#0d1530;color:var(--haze);border-radius:999px;padding:7px 12px 7px 7px;font:inherit;font-size:13px;cursor:pointer}
+.pills{display:flex;gap:6px;list-style:none;margin:0;padding:6px 28px 0;overflow-x:auto;scrollbar-width:none}.pills button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #1d2a47;background:#0d1530;color:var(--haze);border-radius:999px;padding:7px 12px 7px 7px;font:inherit;font-size:13px;cursor:pointer}
 .pills button span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16213f;font-size:12px}.pills button.on{color:#fff;border-color:var(--mint)}.pills button.on span{background:var(--mint);color:var(--night)}.pills button.done span{background:#14453a;color:var(--mint)}
 .bar{height:2px;background:#16213f;margin:14px 28px 0;border-radius:2px;overflow:hidden}.bar i{display:block;height:2px;width:0;background:var(--mint)}
 .stage{max-width:1200px;margin:0 auto;padding:28px 28px 120px}.step{display:grid;grid-template-columns:minmax(260px,.8fr) 1.4fr;gap:44px;align-items:start}@media(max-width:900px){.step{grid-template-columns:1fr;gap:20px}}
@@ -223,5 +225,5 @@ document.getElementById("again").onclick=()=>{on=true;play.textContent="Pause";s
 play.onclick=()=>{on=!on;play.textContent=on?"Pause":"Play";play.setAttribute("aria-pressed",String(on));show(i)};if(!on)play.textContent="Play";
 addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(i+1);if(e.key==="ArrowLeft")show(i-1)});show(0);
 </script>`;
-  return html(shell("BriefReady: the whole journey", body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'");
+  return html(shell("BriefReady: the whole journey", body, css), 200, "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'");
 }
