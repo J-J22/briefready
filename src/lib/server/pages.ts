@@ -24,6 +24,9 @@ export function html(body: string, status = 200, csp?: string): Response {
   });
 }
 
+/** The site's dark top bar for the sign-in, dashboard and invoice pages. `right` is trusted HTML. */
+export const darkBar = (right: string, toDeals = true) => `<style>.dbar{background:#070b1a;color:#fff}.dbar>div{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:14px}.dbar .sp{flex:1}.dbar a:not(.btn){color:#d5dcec;text-decoration:none;font-size:14px;font-weight:500}.dbar a:not(.btn):hover{color:#fff}.dbar .btn{white-space:nowrap;background:transparent;border-color:#3a4560;color:#fff}.dbar .btn:hover{background:#1a2238}@media(max-width:600px){.dbar>div{gap:8px;padding:12px 14px}.dbar .btn{padding:8px 11px}}@media print{.dbar{display:none}}</style><header class="dbar"><div><a href="/" aria-label="BriefReady home">${brandHtml(20, "#ffffff")}</a><span class="sp"></span>${toDeals ? `<a href="/dashboard">← Your deals</a>` : ""}${right}</div></header>`;
+
 const shell = (title: string, body: string, css = "") => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#faf8f4;color:#1d2330}a{color:#0f5e63}
 .wrap{max-width:760px;margin:0 auto;padding:40px 22px}h1{font-size:30px;margin:0 0 10px}.m{color:#5b616b;font-size:14px}${css}</style></head><body>${body}</body></html>`;

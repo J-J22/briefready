@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyAnswer, buildReview } from "@/lib/engine/review";
 import { lockScope } from "@/lib/engine/scope";
-import { buildDeal } from "@/lib/engine/deal";
-import { addEvent, createDeal } from "@/lib/api/handleDeals";
-import { accountId, addToAccount, claimDeal, demoLogin, finishLogin, getMe, logout, normalizeEmail, sendReminders, sessionAccount, startLogin, DEMO_EMAIL, type DealRow } from "@/lib/api/handleAccount";
+import { buildDeal, dealTotals, validateDeal } from "@/lib/engine/deal";
+import { buildContract } from "@/lib/engine/contract";
+import { demoDeals } from "@/lib/engine/demoDeals";
+import { addEvent, createDeal, markReceived } from "@/lib/api/handleDeals";
+import { accountId, addToAccount, claimDeal, demoLogin, finishLogin, getMe, logout, normalizeEmail, sendReminders, sessionAccount, startLogin, MAX_DEMOS_PER_DAY, type DealRow } from "@/lib/api/handleAccount";
 import { nextNudge } from "@/lib/engine/reminders";
 import { createMemoryStore } from "@/lib/server/store";
 import type { Mail, Mailer } from "@/lib/server/mail";
@@ -108,15 +110,39 @@ describe("workspace: saved deals with live status", () => {
     const store = createMemoryStore();
     const r = await demoLogin(store);
     const uid = await sessionAccount(store, r.cookie);
-    expect(uid).toBe(accountId(DEMO_EMAIL));
     const me = await getMe(store, uid, ORIGIN);
     const stages = (me.body.deals as DealRow[]).map((d) => d.stage).sort();
     expect(stages).toEqual(["delivered", "opened", "paid", "received", "sent"]);
     expect(me.body.demo).toBe(true);
     const mine = await createDeal({ deal }, store);
     expect((await claimDeal({ id: mine.body.id, ownerKey: mine.body.ownerKey }, store, uid)).status).toBe(403); // own deals stay private
-    await demoLogin(store); // a second visitor doesn't add duplicates
-    expect((await getMe(store, uid, ORIGIN)).body.deals).toHaveLength(5);
+    // coming back keeps the same copy; another visitor gets their own, so nobody can spoil it
+    expect((await demoLogin(store, new Date(), r.cookie)).cookie).toBeUndefined();
+    const other = await sessionAccount(store, (await demoLogin(store)).cookie);
+    expect(other).not.toBe(uid);
+    const late = (me.body.deals as DealRow[]).find((d) => d.stage === "delivered")!;
+    expect(late.payments[1]).toMatchObject({ overdueDays: 10 });
+    await markReceived(late.id, { key: late.key, n: 2 }, store);
+    const mineNow = (await getMe(store, uid, ORIGIN)).body.deals as DealRow[], theirs = (await getMe(store, other, ORIGIN)).body.deals as DealRow[];
+    expect(mineNow.some((d) => d.stage === "complete")).toBe(true);
+    expect(theirs).toHaveLength(5);
+    expect(theirs.some((d) => d.stage === "complete")).toBe(false);
+  });
+  it("demo deals are valid, different from each other, and quote their own client", () => {
+    const list = demoDeals(new Date("2026-12-14T08:00:00Z"));
+    for (const { deal: d } of list) {
+      expect(validateDeal(JSON.parse(JSON.stringify(d)))).not.toBeNull();
+      expect(buildContract(d).findings.filter((f) => f.severity !== "info")).toEqual([]);
+    }
+    expect(new Set(list.map((x) => dealTotals(x.deal).total)).size).toBeGreaterThan(3);
+    expect(JSON.stringify(list[0].deal)).not.toMatch(/website|page|domain/i);
+  });
+  it("past the daily limit, visitors share one copy", async () => {
+    const store = createMemoryStore(), now = new Date("2026-12-14T08:00:00Z");
+    for (let i = 0; i < MAX_DEMOS_PER_DAY; i++) await store.incr("demos:2026-12-14", 1000);
+    const a = await sessionAccount(store, (await demoLogin(store, now)).cookie), b = await sessionAccount(store, (await demoLogin(store, now)).cookie);
+    expect(a).toBe(b);
+    expect((await getMe(store, a, ORIGIN, now)).body.deals).toHaveLength(5);
   });
 });
 

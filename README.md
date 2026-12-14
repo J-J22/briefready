@@ -49,7 +49,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. `/api/deals` (create, events, status, received, theme, verify): shared proposals, kept in Upstash Redis for 30 days after their last activity. Rate limits on the AI and audio routes. `/api/me/work`: briefs and scopes saved to an account, only if turned on. Client text is never logged |
 | Scope, links, deals, contracts | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts`, `contract.ts`, `proposal.ts`; `src/lib/contract/` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint), agreement clauses and Indian-law checks, proposal and mockup. The engine runs in the browser; the shared proposal (`/p/<id>`), customiser (`/p/<id>/edit`), Verify (`/v/<id>`) and demo (`/demo`) pages are rendered on the server (`src/lib/server/`) |
-| Tests | `tests/`, `testset/` | 507 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Tests | `tests/`, `testset/` | 509 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -104,7 +104,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 
 - **Interviews:** 5 freelancers (video editing, web and app development), anonymous by choice. All described vague first messages that turn into extra, underpaid work, and all currently sort it out on phone calls. Specific causes: a new person changing direction, hidden extra requests, endless revisions, no agreed "done". Summary: [`docs/research/interviews-2026-12-06.md`](docs/research/interviews-2026-12-06.md).
 - **Survey:** a short survey shared in freelancer groups; early answers show the same pattern.
-- **What we changed because of it:** "Final approval" is now always asked when it's open (two interviewees were burned by a late stakeholder), and we added a **video editing** project type.
+- **What we changed because of it:** "Final approval" is now asked when it's open (two interviewees were burned by a late stakeholder; since 14 Dec a vague deadline such as "ASAP" comes first when there's room for only one), and we added a **video editing** project type.
 - **ChatGPT test (4 Dec):** given only "Build a modern website quickly", ChatGPT produced a brief with 8 features, a tech stack and a timeline the client never mentioned, with nothing marking fact vs guess.
 - **Competitor test (Briefance, 5 Dec):** it gave a 0–100 score, a 9-slot checklist and questions, but kept the client's message collapsed at the bottom with no highlights linking items to the client's words. It needs an account and has no Hindi/Hinglish.
 - **Public evidence:** Ignition's 2025 agency survey (57% of 273 agencies lose $1,000–5,000 a month to unbilled work); Reddit hiring posts that state no deadline or definition of done.
@@ -116,7 +116,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | Quote-or-drop gate (three passes) | ✅ Shipped | Quote match, vague-word block, empty slots → Missing. Plus code-confirmed amounts, dates and counts |
 | Two-pane workspace (client's words ↔ brief, proof on tap) | ✅ Shipped | On `/check`: the client's message stays on the left, and the right side walks through four stages (Reply, Their answer, Scope, Quote). Every fact in the reply is tappable and lights up the client's exact words; each question has "I know this" (saved as your assumption) or "Skip". A step bar shows the one main action at each stage |
 | P1–P3 priorities and risk meter | ✅ Shipped | Fixed impact × urgency table; plain words on screen ("Ask before quoting") |
-| Client questions (3–5, one decision each) | ✅ Shipped | Final approval always asked when open (from interviews) |
+| Client questions (3–5, one decision each) | ✅ Shipped | Final approval asked when open (from interviews), unless a vague deadline needs the last place |
 | Readback message | ✅ Shipped | Built only from confirmed facts; the user's own choices are listed as assumptions |
 | Edit and copy (chat, email, Markdown, plain text) | ✅ Shipped | Edits labelled "Confirmed by you" |
 | Rules-only mode | ✅ Shipped | Built first; also the fallback when Claude fails |

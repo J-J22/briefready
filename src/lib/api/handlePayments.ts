@@ -98,7 +98,7 @@ export async function makeInvoice(id: string, raw: unknown, ownerKey: unknown, s
     const d = readDetails(s.deal, b.details);
     if (!d.ok) return err(400, d.error);
     const date = istDay(now), day = (t: string | null) => (t ? istDay(t) : null);
-    const build = (number: string) => buildInvoice(s.deal, item.n, d.details, { number, date, paidOn: day(item.paidAt), advancePaidOn: day(list[0].paidAt) })!;
+    const build = (number: string) => buildInvoice(s.deal, item.n, d.details, { number, date, paidOn: day(item.paidAt), advancePaidOn: day(list[0].paidAt), payBy: item.due })!;
     if (b.preview) {
       invoice = build("PREVIEW");
       return { status: 200, body: { ok: true } };

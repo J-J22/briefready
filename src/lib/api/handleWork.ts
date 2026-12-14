@@ -7,7 +7,7 @@
 // Only people who turned saving on send anything here. Phones and emails are already hidden by the
 // browser. Kept for a year after the last change. Never logged.
 
-import { ACCOUNT_TTL, accountId, DEMO_EMAIL, err, loadAccount, locked, type Res } from "@/lib/api/handleAccount";
+import { ACCOUNT_TTL, DEMO_EMAIL, err, loadAccount, locked, type Res } from "@/lib/api/handleAccount";
 import { demoJourney } from "@/lib/engine/demo";
 import { workKey, type WorkItem, type WorkKind, type WorkRow } from "@/lib/engine/work";
 import { maskPersonalInfo } from "@/lib/privacy/mask";
@@ -105,8 +105,9 @@ export async function saveWork(raw: unknown, store: Store, uid: string | null, n
 }
 
 export async function deleteWork(raw: unknown, store: Store, uid: string | null): Promise<Res> {
-  if (!uid || !(await loadAccount(store, uid))) return err(401, "Please sign in.");
-  if (uid === accountId(DEMO_EMAIL)) return err(403, "These are samples, so they stay.");
+  const a = uid && (await loadAccount(store, uid));
+  if (!uid || !a) return err(401, "Please sign in.");
+  if (a.email === DEMO_EMAIL) return err(403, "These are samples, so they stay.");
   const b = (raw ?? {}) as { kind?: unknown; id?: unknown; all?: unknown };
   if (b.all !== true && !(isKind(b.kind) && isId(b.id))) return err(400, "Unknown item.");
   return locked(store, index(uid), async () => {

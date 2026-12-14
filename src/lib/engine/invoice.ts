@@ -53,6 +53,10 @@ export type Invoice = {
   advance: number; // already received, taken off
   due: number;
   paidOn: string | null;
+  payBy?: string; // due date, once known
+  upi?: string;
+  payNote?: string;
+  udyam?: string; // the freelancer's registration, when they gave one
 };
 export const KIND_LABEL: Record<InvoiceKind, string> = { invoice: "Invoice", receipt: "Receipt voucher", tax: "Tax invoice" };
 
@@ -93,11 +97,11 @@ export function readDetails(deal: Deal, raw: unknown): { ok: true; details: Bill
 }
 
 /** The document. `advancePaidOn` = the day the advance arrived (null: not received, so nothing is taken off). */
-export function buildInvoice(deal: Deal, n: number, d: BillDetails, o: { number: string; date: string; paidOn: string | null; advancePaidOn: string | null }): Invoice | null {
+export function buildInvoice(deal: Deal, n: number, d: BillDetails, o: { number: string; date: string; paidOn: string | null; advancePaidOn: string | null; payBy?: string | null }): Invoice | null {
   const ms = milestones(deal), m = ms.find((x) => x.position === n);
   if (!m) return null;
   const kind = invoiceKind(deal, n);
-  const base = { kind, n, number: o.number, date: o.date, project: deal.p, paidOn: o.paidOn };
+  const base = { kind, n, number: o.number, date: o.date, project: deal.p, paidOn: o.paidOn, ...(o.payBy ? { payBy: o.payBy } : {}), ...(deal.upi ? { upi: deal.upi } : {}), ...(deal.pay ? { payNote: deal.pay } : {}), ...(deal.c?.ud ? { udyam: deal.c.ud.n } : {}) };
   if (!deal.gst) {
     const label = ms.length > 1 ? `${deal.p}: ${m.title.split(",")[0].toLowerCase()}` : deal.p;
     const lines = ms.length > 1 ? [{ label, paise: m.amountPaise }] : deal.lines.map((l) => ({ label: l.label, paise: l.amount * 100 }));

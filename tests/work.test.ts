@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountId, demoLogin, DEMO_EMAIL, finishLogin, startLogin } from "@/lib/api/handleAccount";
+import { accountId, demoLogin, DEMO_EMAIL, finishLogin, sessionAccount, startLogin } from "@/lib/api/handleAccount";
 import { deleteWork, listWork, MAX_ITEM_CHARS, MAX_WORK, saveWork } from "@/lib/api/handleWork";
 import { localWork, print, toFetch, toSend, type WorkItem, type WorkRow } from "@/lib/engine/work";
 import { createMemoryStore } from "@/lib/server/store";
@@ -89,9 +89,8 @@ describe("saved briefs and scopes", () => {
 
   it("the demo account shows samples and keeps nothing of a visitor's", async () => {
     const store = createMemoryStore();
-    await demoLogin(store, NOW);
-    const uid = accountId(DEMO_EMAIL);
-    const before = await rows(store, DEMO_EMAIL);
+    const uid = await sessionAccount(store, (await demoLogin(store, NOW)).cookie);
+    const before = (await listWork(store, uid)).body.items as WorkRow[];
     expect(before.map((r) => r.kind)).toEqual(["brief", "scope"]);
     for (const r of before) expect((await listWork(store, uid, r)).status).toBe(200);
     expect((await saveWork({ who: DEMO_EMAIL, items: [brief("b1")] }, store, uid)).status).toBe(403);

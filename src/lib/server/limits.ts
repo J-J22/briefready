@@ -23,6 +23,7 @@ export const LIMITS = {
   speakersPerMinute: 5, // per visitor
   explainPerMinute: 4, // per visitor; only new translations count, saved ones are free
   explainPerDay: 300, // whole server
+  demoPerMinute: 5, // per visitor: each one gets a fresh set of sample deals
   workPerMinute: 60, // per account: saved briefs and scopes
   transcribePerDay: 800, // whole server
 };

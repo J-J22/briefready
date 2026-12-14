@@ -4,7 +4,7 @@ Last updated 12 Dec 2026. We say what was tested, how, and what wasn't.
 
 ## Automatic tests
 
-`npm test` runs 507 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
+`npm test` runs 509 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
 
 | Area | Tests | What they protect |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Method: a person writes the answer key before the message is checked; BriefReady
 
 ## Try it yourself
 
-1. On the home page choose **Your deals**, then **Try the demo account**: five sample deals, one of them late with interest.
+1. On the home page choose **Your deals**, then **Try the demo account**: your own copy of five sample deals, one of them late with interest.
 2. On that late deal choose **Make invoice**, then **Preview**.
 3. Choose **Open proposal**, scroll to the terms and pick a language under **Explain it in**.
 4. On `/check` open **Audio** and upload any recording up to an hour, or paste a message in any Indian language.

@@ -150,7 +150,7 @@ export function buildReview(input: ReviewInput): Review {
 
 /** Decisions that always get a ticked question when open, even though their priority is lower.
  *  "Final approval": in our interviews (6 Dec), 2 of 5 freelancers were burned by a new person
- *  changing direction late. It stays P2 ("ask before starting") but is always asked. */
+ *  changing direction late. It stays P2 ("ask before starting") but is always asked (one exception: see vagueDate). */
 const ALWAYS_ASK: SlotId[] = ["approver"];
 
 // Fit template wording to the request: a cafe gets a Menu page, and "moving old content" is only
@@ -210,8 +210,13 @@ export function fitText(text: Question["text"], ctx: string): Question["text"] {
 /** One question per open decision, most important first (max 5); the top few ticked to send. */
 export function buildQuestions(items: Item[], projectType: ProjectType, request = ""): Question[] {
   const open = openDecisions(items);
-  const forced = open.filter((i) => ALWAYS_ASK.includes(i.slot as SlotId));
-  const rest = open.filter((i) => !ALWAYS_ASK.includes(i.slot as SlotId)).slice(0, MAX_QUESTIONS - forced.length);
+  let forced = open.filter((i) => ALWAYS_ASK.includes(i.slot as SlotId));
+  const others = open.filter((i) => !ALWAYS_ASK.includes(i.slot as SlotId));
+  const rest = others.slice(0, MAX_QUESTIONS - forced.length);
+  // "Need it fast" must be asked about: when there's no room left, a vague deadline takes the place
+  // of "who approves?", which the client never brought up (dry run, 14 Dec).
+  const vagueDate = others.find((i) => i.slot === "deadline" && i.label === "unclear" && !rest.includes(i));
+  if (vagueDate) forced = [vagueDate];
   // Ticked: every "ask before quoting" (P1) point, plus final approval, then the next ones up to
   // DEFAULT_INCLUDED. A P1 question is never left out of what gets sent.
   const p1 = rest.filter((i) => i.priority === "P1");
@@ -228,7 +233,7 @@ export function buildQuestions(items: Item[], projectType: ProjectType, request 
         text: request ? fitText(s.question, questionContext(request)) : s.question,
         options: [...s.options],
         reason: { ...s.reason },
-        included: ALWAYS_ASK.includes(s.id) || restTicked.has(it.id),
+        included: forced.includes(it) || restTicked.has(it.id),
         aboutQuote: it.quote?.text,
         wordedBy: "template" as const,
       };

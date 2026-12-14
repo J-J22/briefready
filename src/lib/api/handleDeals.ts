@@ -37,6 +37,9 @@ export type Stored = {
   links?: Record<string, { id: string; url: string; paise: number }>; // Razorpay link per payment
   invoices?: Record<string, Invoice>; // issued documents per payment, never edited
 };
+/** Demo copies (handleAccount.ts) go after a week. */
+const keepFor = (acct?: string) => (!acct ? TTL_SECONDS : acct.startsWith("demo-") ? 7 * 24 * 3600 : ACCOUNT_DEAL_TTL);
+
 export type DealStatus = {
   opened: string | null; // first time the client opened it
   opens: number;
@@ -98,7 +101,7 @@ export async function load(store: Store, id: string): Promise<Stored | null> {
 }
 
 export const save = (store: Store, id: string, s: Stored) =>
-  store.set(key(id), JSON.stringify(s), s.acct ? ACCOUNT_DEAL_TTL : TTL_SECONDS);
+  store.set(key(id), JSON.stringify(s), keepFor(s.acct));
 
 /**
  * Read-change-save under a short lock, so two taps at the same moment (two "Accept"s) can't both be
@@ -182,14 +185,14 @@ export async function createDeal(
       theme: validateTheme((raw as { theme?: unknown } | null)?.theme),
       ...(acct ? { acct } : {}),
     };
-    if (await store.setNew(key(id), JSON.stringify(s), acct ? ACCOUNT_DEAL_TTL : TTL_SECONDS)) {
+    if (await store.setNew(key(id), JSON.stringify(s), keepFor(acct))) {
       return {
         status: 201,
         body: {
           ok: true,
           id,
           ownerKey,
-          expires: new Date(now.getTime() + (acct ? ACCOUNT_DEAL_TTL : TTL_SECONDS) * 1000).toISOString(),
+          expires: new Date(now.getTime() + keepFor(acct) * 1000).toISOString(),
         },
       };
     }

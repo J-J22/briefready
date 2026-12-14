@@ -3,7 +3,7 @@
 //
 //   POST /api/auth/start   { email }        → emails a one-time sign-in link (15 minutes)
 //   GET  /api/auth/verify?t=…               → sets the session cookie, opens /dashboard
-//   POST /api/auth/demo                      → signs in to the shared demo account (sample deals)
+//   POST /api/auth/demo                      → signs in to a demo account of their own (sample deals)
 //   POST /api/auth/logout                    → ends the session
 //   GET  /api/me                             → { email, deals: [...] } with live status + nudges
 //   POST /api/me/deals     { id, ownerKey }  → adds a deal made on this device to the account
@@ -20,7 +20,7 @@ import { nextNudge, type Nudge } from "@/lib/engine/reminders";
 import { dealTotals, formatINR, type Deal } from "@/lib/engine/deal";
 import { formatPaise, owed, type Owed } from "@/lib/engine/payments";
 import { KIND_LABEL, invoiceKind } from "@/lib/engine/invoice";
-import { demoJourney } from "@/lib/engine/demo";
+import { demoDeals, type DemoDeal } from "@/lib/engine/demoDeals";
 import type { Mailer } from "@/lib/server/mail";
 import type { Store } from "@/lib/server/store";
 
@@ -108,7 +108,7 @@ export async function addToAccount(store: Store, uid: string, id: string, key: s
     const a = await loadAccount(store, uid);
     if (!a) return;
     a.deals = [{ id, key, added: now.toISOString() }, ...a.deals.filter((d) => d.id !== id)].slice(0, MAX_DEALS_PER_ACCOUNT);
-    await store.set(acctKey(uid), JSON.stringify(a), ACCOUNT_TTL);
+    await store.set(acctKey(uid), JSON.stringify(a), accountTtl(uid));
   });
 }
 
@@ -161,38 +161,36 @@ export async function finishLogin(token: string | null, store: Store, now = new 
   return { status: 302, body: {}, redirect: "/dashboard", cookie: await newSession(store, uid) };
 }
 
-/** POST /api/auth/demo : the shared demo account, with sample deals at every stage. */
-export async function demoLogin(store: Store, now = new Date()): Promise<Res> {
-  const uid = await ensureAccount(store, DEMO_EMAIL, now);
-  const a = await loadAccount(store, uid);
-  const live = a ? (await Promise.all(a.deals.map((d) => dealSummary(d.id, store)))).filter(Boolean).length : 0;
-  if (live < 3) await seedDemo(store, uid, now);
+/** Demo accounts: a copy for each visitor, so nobody can spoil it for the next one. */
+const DEMO_UID = "demo-"; // real account ids are hex, so they can never start like this
+const DEMO_TTL = 7 * 24 * 3600;
+export const MAX_DEMOS_PER_DAY = 250; // after that, visitors share one copy
+const accountTtl = (uid: string) => (uid.startsWith(DEMO_UID) ? DEMO_TTL : ACCOUNT_TTL);
+
+/** POST /api/auth/demo : a demo account of their own, with sample deals at every stage. `current` =
+ *  the session they already have: coming back keeps the same copy. */
+export async function demoLogin(store: Store, now = new Date(), current: string | null = null): Promise<Res> {
+  const had = await sessionAccount(store, current);
+  if (had?.startsWith(DEMO_UID) && (await loadAccount(store, had))) return { status: 200, body: { ok: true } };
+  const full = (await store.incr(`demos:${now.toISOString().slice(0, 10)}`, 2 * 24 * 3600)) > MAX_DEMOS_PER_DAY;
+  const uid = DEMO_UID + (full ? `shared-${now.toISOString().slice(0, 10)}` : randomBytes(10).toString("hex"));
+  if (!full || !(await loadAccount(store, uid))) {
+    const deals = (await Promise.all(demoDeals(now).map((x) => seedDeal(store, uid, x)))).filter((d) => d !== null);
+    if (!deals.length) return err(503, "Couldn't open the demo. Try again in a minute.");
+    const a: Account = { email: DEMO_EMAIL, created: now.toISOString(), deals };
+    await store.set(acctKey(uid), JSON.stringify(a), DEMO_TTL);
+  }
   return { status: 200, body: { ok: true }, cookie: await newSession(store, uid) };
 }
 
-/** Five sample deals, from "just sent" to "balance overdue", so every dashboard state shows. */
-async function seedDemo(store: Store, uid: string, now: Date): Promise<void> {
-  const step = demoJourney(now).find((s) => s.key === "deal");
-  if (!step || step.key !== "deal") return;
-  const ago = (d: number) => new Date(now.getTime() - d * 24 * 3600 * 1000);
-  // The late one is from a (made-up) Udyam-registered freelancer, so the interest shows.
-  const samples: { p: string; to: string; made: Date; delivered?: Date; events: [string, Record<string, unknown>, Date][] }[] = [
-    { p: "Cafe website with menu and gallery", to: "Rohit Mehta", made: ago(6), events: [["opened", {}, ago(5)], ["accepted", { name: "Rohit Mehta" }, ago(4)], ["paid", {}, ago(3)]] },
-    { p: "Logo and brand kit for a yoga studio", to: "Meera Iyer", made: ago(5), events: [["opened", {}, ago(4)]] },
-    { p: "Instagram reels, 8 videos a month", to: "Kabir Shah", made: ago(3), events: [] },
-    { p: "Landing page for a D2C tea brand", to: "Ananya Rao", made: ago(9), events: [["opened", {}, ago(8)], ["accepted", { name: "Ananya Rao" }, ago(7)], ["paid", {}, ago(7)]] },
-    { p: "Product photos for a candle shop", to: "Farah Khan", made: ago(40), delivered: ago(25), events: [["opened", {}, ago(39)], ["accepted", { name: "Farah Khan" }, ago(38)], ["paid", {}, ago(38)]] },
-  ];
-  for (const x of samples) {
-    const deal: Deal = { ...step.deal, p: x.p, to: x.to, at: x.made.toISOString().slice(0, 10), ...(x.delivered ? { c: { pd: 15, ud: { n: "UDYAM-MH-00-0000000", c: "micro" as const } } } : {}) };
-    const r = await createDeal({ deal, theme: { preset: "clean" } }, store, x.made, uid);
-    if (!r.body.ok) continue;
-    const id = r.body.id as string;
-    for (const [type, extra, at] of x.events) await addEvent(id, { type, ...extra }, store, at);
-    if (x.delivered || x.p.startsWith("Landing")) await markReceived(id, { key: r.body.ownerKey }, store, x.delivered ? ago(37) : ago(6));
-    if (x.delivered) await markDelivered(id, r.body.ownerKey, store, x.delivered);
-    await addToAccount(store, uid, id, r.body.ownerKey as string, x.made);
-  }
+async function seedDeal(store: Store, uid: string, x: DemoDeal): Promise<Account["deals"][number] | null> {
+  const r = await createDeal({ deal: x.deal, theme: { preset: "clean" } }, store, x.made, uid);
+  if (!r.body.ok) return null;
+  const id = r.body.id as string, key = r.body.ownerKey as string;
+  for (const [type, extra, at] of x.events) await addEvent(id, { type, ...extra }, store, at);
+  if (x.received) await markReceived(id, { key }, store, x.received);
+  if (x.delivered) await markDelivered(id, key, store, x.delivered);
+  return { id, key, added: x.made.toISOString() };
 }
 
 /** POST /api/auth/logout */
@@ -257,7 +255,7 @@ export async function getMe(store: Store, uid: string | null, origin: string, no
 /** POST /api/me/deals { id, ownerKey } : brings a deal made before signing in into the account. */
 export async function claimDeal(raw: unknown, store: Store, uid: string | null, now = new Date()): Promise<Res> {
   if (!uid) return err(401, "Please sign in.");
-  if (uid === accountId(DEMO_EMAIL)) return err(403, "The demo account doesn't keep your own proposals. Sign in with your email.");
+  if (uid.startsWith(DEMO_UID)) return err(403, "The demo account doesn't keep your own proposals. Sign in with your email.");
   const b = (raw ?? {}) as { id?: unknown; ownerKey?: unknown };
   if (typeof b.id !== "string" || typeof b.ownerKey !== "string") return err(400, "Missing deal.");
   if (!(await attachAccount(b.id, b.ownerKey, uid, store))) return err(403, "This deal can't be added.");

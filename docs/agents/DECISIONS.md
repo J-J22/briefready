@@ -12,6 +12,7 @@ Approved decisions only, newest at the bottom. Format: date · decision · appro
 - 2026-12-05 · Tones restored: formal English · WhatsApp English · polite Hinglish; each question has an open and a suggested-default wording (Improvements 2 and 3 as promised in Round 1) · Jaiwardhan
 - 2026-12-05 · P3 final wording (from hands-on test, team folder research/briefance-2026-12-05): "In our test, Briefance gave a 0–100 score, a 9-slot checklist and questions, but kept the client's message collapsed at the bottom with no highlights linking items to the client's words. It needs an account and has no Hindi/Hinglish." Don't claim more than that · Jaiwardhan
 - 2026-12-06 · From 5 interviews (docs/research/interviews-2026-12-06.md): "Final approval" stays P2 but is always asked (ticked) when open · Jaiwardhan
+- 2026-12-14 · From the Round 3 dry run: a vague deadline ("ASAP", "fast") takes the place of "Final approval" when five questions are already full · Jaiwardhan
 - 2026-12-06 · New project type "video" (Video editing): length/versions, footage, style references, export specs; hosting doesn't apply · Jaiwardhan
 - 2026-12-06 · No dashboard and no accounts: the product is one working screen; history = last 5 checks on the user's device only. Keeps "no sign-up, nothing stored" · Jaiwardhan
 - 2026-12-06 · The product gets its own page, `/check` (full width, no marketing copy); the landing page `/` gets shorter (hero with paste box + proof + trust + FAQ) and sends every paste/sample/CTA to `/check` · Jaiwardhan

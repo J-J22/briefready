@@ -8,6 +8,7 @@ import { CheckProvider } from "../check/CheckProvider";
 import { FadePage } from "../check/Transitions";
 import { Nav } from "./Nav";
 import { Hero } from "./Hero";
+import { Beyond } from "./Beyond";
 import { Proof } from "./Story";
 import { Faq, Footer } from "./Closing";
 import { Sheet } from "./Sheet";
@@ -24,6 +25,7 @@ export function Landing() {
             {/* dark hero, then one light sheet (proof + questions), then the dark footer */}
             <Sheet under="#0A1126">
               <Proof />
+              <Beyond />
               <Faq />
             </Sheet>
           </main>

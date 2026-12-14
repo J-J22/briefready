@@ -1,7 +1,6 @@
 // Sign-in page and the freelancer's dashboard (deal list, live status, nudges). Server only.
 // Plain server-rendered pages like the proposal and Verify pages; data comes from /api/me.
-import { brandHtml } from "@/lib/engine/brand";
-import { html } from "./pages";
+import { darkBar, html } from "./pages";
 
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'self'; base-uri 'none'";
 
@@ -16,18 +15,18 @@ ${css}</style></head><body>${body}</body></html>`;
 
 /** GET /login */
 export function loginPage(error: string | null): Response {
-  const css = `.card{max-width:420px;margin:12vh auto 0;background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:32px;box-shadow:0 1px 2px rgb(16 24 40/.05),0 12px 32px -16px rgb(16 24 40/.18)}
+  const css = `.card{max-width:420px;margin:9vh auto 0;background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:32px;box-shadow:0 1px 2px rgb(16 24 40/.05),0 12px 32px -16px rgb(16 24 40/.18)}
 h1{font-size:24px;margin:22px 0 6px;font-family:Manrope,Inter,sans-serif}label{display:block;font-weight:600;font-size:14px;margin:20px 0 6px}
 input{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:10px;font-size:15px}.full{width:100%;margin-top:12px}
 .or{display:flex;align-items:center;gap:10px;color:#98a2b3;font-size:13px;margin:22px 0 10px}.or:before,.or:after{content:"";flex:1;height:1px;background:#e4e7ec}
 .msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px}.bad{background:#fef0c7;color:#b54708}.good{background:#dcfae6;color:#067647}`;
-  const body = `<main class="card fade"><a href="/" aria-label="BriefReady home">${brandHtml(22, "#101828")}</a>
-<h1>Sign in to your deals</h1><p class="m" style="margin:0">We email you a link. No password to remember.</p>
+  const body = `${darkBar("", false)}<main class="card fade">
+<h1 style="margin-top:0">Sign in to your deals</h1><p class="m" style="margin:0">We email you a link. No password to remember.</p>
 <form id="f" novalidate><label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
 <button class="btn dark full" id="go" type="submit">Email me a sign-in link</button></form>
 <div id="msg" role="status" aria-live="polite">${error ? `<p class="msg bad">${error}</p>` : ""}</div>
 <div class="or">or</div><button class="btn full" id="demo" type="button">Try the demo account</button>
-<p class="m" style="margin-top:12px">The demo has sample deals at every stage, shared by everyone trying it.</p></main>
+<p class="m" style="margin-top:12px">Your own copy, with made-up deals at every stage. No email needed.</p></main>
 <script>
 const msg=(t,ok)=>{document.getElementById("msg").innerHTML='<p class="msg '+(ok?"good":"bad")+'"></p>';document.querySelector("#msg p").textContent=t};
 document.getElementById("f").addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("go"),em=document.getElementById("email").value.trim();
@@ -41,7 +40,7 @@ document.getElementById("demo").addEventListener("click",async e=>{e.target.disa
 
 /** GET /dashboard (the page itself; signed-out visitors are sent to /login by the route). */
 export function dashboardPage(): Response {
-  const css = `header{background:#fff;border-bottom:1px solid #e4e7ec}.bar{max-width:1040px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:14px}.bar .sp{flex:1}.bar .btn{white-space:nowrap}@media(max-width:600px){#who{display:none}.bar{gap:8px}.bar .btn{padding:8px 11px}}
+  const css = `@media(max-width:600px){#who{display:none}}
 .wrap{max-width:1040px;margin:0 auto;padding:28px 22px 60px}h1{font-family:Manrope,Inter,sans-serif;font-size:26px;margin:0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 26px}@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
 .stat{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:14px 16px}.stat b{display:block;font-size:24px;font-family:Manrope,Inter,sans-serif}.stat span{color:#5b6576;font-size:13px}
@@ -59,7 +58,7 @@ export function dashboardPage(): Response {
 .h{font-family:Manrope,Inter,sans-serif;font-size:20px;margin:30px 0 0}#worklist{max-height:420px;overflow-y:auto}#worklist .g{overflow-wrap:anywhere}
 .skel{height:120px;border-radius:14px;background:linear-gradient(90deg,#eef2f6,#f9fafb,#eef2f6);background-size:200% 100%;margin-bottom:12px}
 @media (prefers-reduced-motion:no-preference){.skel{animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}}`;
-  const body = `<header><div class="bar"><a href="/" aria-label="BriefReady home">${brandHtml(20, "#101828")}</a><span class="sp"></span><span class="m" id="who"></span><a class="btn dark" href="/check">New check</a><button class="btn" id="out" type="button">Sign out</button></div></header>
+  const body = `${darkBar(`<span class="m" id="who" style="color:#a9b4cc"></span><a class="btn" href="/check">New check</a><button class="btn" id="out" type="button">Sign out</button>`, false)}
 <main class="wrap"><h1>Your deals</h1><p class="m" style="margin:4px 0 0">Live status of every proposal you've shared. Updates on its own.</p><div id="demo"></div>
 <div class="stats" id="stats" aria-live="polite"></div><div id="list"><div class="skel"></div><div class="skel"></div></div><p class="m" id="note" role="status"></p>
 <section id="work" hidden><h2 class="h">Briefs and scopes</h2><div class="deal" style="margin-top:10px"><div class="top"><p class="t" id="worksay" style="margin:0"></p><button class="btn" id="workbtn" type="button"></button></div><ul class="pay" id="worklist" hidden></ul><div class="acts"><button class="btn" id="workall" type="button" hidden>Delete all from my account</button></div></div><p class="m" id="worknote" role="status"></p></section></main>
@@ -86,7 +85,7 @@ return '<article class="deal fade"><div class="top"><div class="t"><h2>'+e(d.pro
 async function load(){if(document.hidden)return;const r=await fetch("/api/me").then(x=>x.json()).catch(()=>null);
 if(!r){document.getElementById("note").textContent="Offline. Showing the last update.";return}if(!r.ok){location.href="/login";return}
 document.getElementById("note").textContent="";document.getElementById("who").textContent=r.email;
-document.getElementById("demo").innerHTML=r.demo?'<p class="demo">This is the shared demo account. Sign in with your own email to keep your real deals.</p>':"";
+document.getElementById("demo").innerHTML=r.demo?'<p class="demo">This is your own demo copy with made-up deals, so try any button. Sign in with your email to keep real ones.</p>':"";
 const D=r.deals;DEALS=D;const c=k=>D.filter(d=>IDX[d.stage]>=IDX[k]).length,wait=D.filter(d=>d.nudge).length;
 document.getElementById("stats").innerHTML=[["Deals",D.length],["Opened",c("opened")],["Accepted",c("accepted")],["Need a nudge",wait]].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join("");
 document.getElementById("list").innerHTML=D.length?D.map(card).join(""):'<div class="empty"><h2 style="margin:0 0 6px">No deals yet</h2><p class="m">Check a client message, make the quote, then tap “Share proposal”. It shows up here with its live status.</p><a class="btn dark" href="/check">Check a message</a></div>'}
