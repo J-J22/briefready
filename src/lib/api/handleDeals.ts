@@ -387,9 +387,9 @@ export async function ownerCheck(id: string, ownerKey: unknown, store: Store): P
 }
 
 /** For the account dashboard: the deal, its status and when it was sent. Null when expired or unknown. */
-export async function dealSummary(id: string, store: Store): Promise<{ deal: Deal; status: DealStatus; sentAt: string; acct?: string; invoices: { n: number; number: string }[] } | null> {
+export async function dealSummary(id: string, store: Store): Promise<{ deal: Deal; status: DealStatus; sentAt: string; acct?: string; invoices: { n: number; number: string }[]; events: ChainEvent[] } | null> {
   const s = await load(store, id);
-  return s ? { deal: s.deal, status: statusOf(s), sentAt: s.events[0]?.at ?? s.deal.at, acct: s.acct, invoices: invoiceList(s) } : null;
+  return s ? { deal: s.deal, status: statusOf(s), sentAt: s.events[0]?.at ?? s.deal.at, acct: s.acct, invoices: invoiceList(s), events: s.events } : null;
 }
 
 /** Attaches an existing deal to an account, if the owner key is right (deals made before signing in). */

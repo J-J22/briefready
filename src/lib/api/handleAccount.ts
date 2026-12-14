@@ -213,39 +213,40 @@ function stageOf(s: DealStatus, list: Owed[]): DealRow["stage"] {
 
 const total = (deal: Deal) => formatINR(dealTotals(deal).total);
 
+export async function dealRow(store: Store, { id, key }: { id: string; key: string }, origin: string, now: Date) {
+  const s = await dealSummary(id, store);
+  if (!s) return null;
+  const link = `${origin}/p/${id}`;
+  const list = owed(s.deal, s.status, now);
+  const nudge = nextNudge(s.deal, s.status, s.sentAt, link, now);
+  const row: DealRow = {
+    id,
+    project: s.deal.p,
+    client: s.deal.to ?? null,
+    total: total(s.deal),
+    sentAt: s.sentAt,
+    validUntil: s.deal.until,
+    stage: stageOf(s.status, list),
+    status: s.status,
+    nudge,
+    line: dealLine(s.deal, s.status, s.sentAt, list, nudge, now),
+    link,
+    editLink: `/p/${id}/edit#key=${key}`,
+    key,
+    payments: list.map((o) => ({
+      ...o, amount: formatPaise(o.amountPaise), interest: o.interestPaise ? formatINR(o.interestPaise / 100) : null,
+      doc: KIND_LABEL[invoiceKind(s.deal, o.n)], invoice: s.invoices.find((i) => i.n === o.n)?.number ?? null,
+    })),
+  };
+  return { row, deal: s.deal, events: s.events };
+}
+
 /** The account's deals with live status and the next nudge; expired ones are dropped. */
 export async function accountDeals(store: Store, uid: string, origin: string, now = new Date()): Promise<{ email: string; deals: DealRow[] } | null> {
   const a = await loadAccount(store, uid);
   if (!a) return null;
-  const rows = await Promise.all(
-    a.deals.map(async ({ id, key }) => {
-      const s = await dealSummary(id, store);
-      if (!s) return null;
-      const link = `${origin}/p/${id}`;
-      const list = owed(s.deal, s.status, now);
-      const nudge = nextNudge(s.deal, s.status, s.sentAt, link, now);
-      return {
-        id,
-        project: s.deal.p,
-        client: s.deal.to ?? null,
-        total: total(s.deal),
-        sentAt: s.sentAt,
-        validUntil: s.deal.until,
-        stage: stageOf(s.status, list),
-        status: s.status,
-        nudge,
-        line: dealLine(s.deal, s.status, s.sentAt, list, nudge, now),
-        link,
-        editLink: `/p/${id}/edit#key=${key}`,
-        key,
-        payments: list.map((o) => ({
-          ...o, amount: formatPaise(o.amountPaise), interest: o.interestPaise ? formatINR(o.interestPaise / 100) : null,
-          doc: KIND_LABEL[invoiceKind(s.deal, o.n)], invoice: s.invoices.find((i) => i.n === o.n)?.number ?? null,
-        })),
-      } satisfies DealRow;
-    }),
-  );
-  return { email: a.email, deals: rows.filter((r): r is DealRow => r !== null) };
+  const rows = await Promise.all(a.deals.map(async (d) => (await dealRow(store, d, origin, now))?.row));
+  return { email: a.email, deals: rows.filter((r): r is DealRow => r !== undefined) };
 }
 
 /** GET /api/me */

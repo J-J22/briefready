@@ -49,7 +49,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. `/api/deals` (create, events, status, received, theme, verify): shared proposals, kept in Upstash Redis for 30 days after their last activity. Rate limits on the AI and audio routes. `/api/me/work`: briefs and scopes saved to an account, only if turned on. Client text is never logged |
 | Scope, links, deals, contracts | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts`, `contract.ts`, `proposal.ts`; `src/lib/contract/` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint), agreement clauses and Indian-law checks, proposal and mockup. The engine runs in the browser; the shared proposal (`/p/<id>`), customiser (`/p/<id>/edit`), Verify (`/v/<id>`) and demo (`/demo`) pages are rendered on the server (`src/lib/server/`) |
-| Tests | `tests/`, `testset/` | 509 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Tests | `tests/`, `testset/` | 516 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
@@ -148,7 +148,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 | --- | --- | --- |
 | Sign in with an email link, no password | ✅ Shipped | `/login`, tested with two different inboxes. "Try the demo account" needs no email |
 | Briefs, scopes, quotes and proposals across devices | ✅ Shipped | `/dashboard`. Shared proposals join the account on their own; briefs, scopes and quotes once the freelancer turns saving on |
-| One dashboard with live status and reminders | ✅ Shipped | `/dashboard`: status, next step and a ready-to-send reminder. The daily reminder email is tested only automatically |
+| One dashboard with live status and reminders | ✅ Shipped | `/dashboard`: every deal is a line to "Paid in full", and a tangle marks a loose end (something waiting on someone), with the next step and a ready-to-send reminder. `/dashboard/<deal>`: the full story of one deal, from the first message to the last payment. The daily reminder email is tested only automatically |
 | Razorpay link per payment, marked paid by webhook | ✅ Shipped, test mode | The client's proposal page after Accept. One test payment went through on the live site |
 | GST invoice, MSMED late-payment interest | ✅ Shipped | Dashboard → "Make invoice"; the late demo deal shows the interest |
 | Hour-long calls with speaker labels | ✅ Shipped | `/check` → Audio. Tried on a 9-minute call with computer voices, not yet on real recordings |

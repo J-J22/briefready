@@ -51,6 +51,16 @@ export function dashboardPage(): Response {
 <div class="empty" id="empty" hidden><h1>No deals yet</h1><p>Check a client message, make the quote, then choose “Share proposal”. The deal shows up here and moves by itself when your client opens, accepts and pays.</p><a class="btn mt" href="/check">Check a message</a></div>
 <div id="full" hidden><div class="hd"><h1><span id="n"></span> <span id="w">loose ends</span></h1><div class="nums" id="nums"><span><b class="fig" id="received"></b>received</span><span><b class="fig" id="coming"></b>still to come</span><span><b class="fig" id="late"></b>late</span></div></div>
 <svg id="map" aria-hidden="true"></svg><section id="pan" aria-live="polite" aria-label="What to do now"><div id="pin"><div><h2 id="say"></h2><p id="why"></p></div><div id="btn"></div></div></section></div>`,
-    `<div class="two" id="board" hidden><section class="card rows" id="rows" aria-label="All deals"></section><section class="card" id="det" aria-label="Payments and links"></section></div><p class="m" id="note" role="status"></p>
+    `<div class="two" id="board" hidden><section class="card rows" id="rows" aria-label="All deals"></section></div><p class="m" id="note" role="status"></p>
 <section id="work" hidden><h2 class="h">Briefs and scopes</h2><div class="card" style="margin:12px 0"><div class="top"><p class="t" id="worksay"></p><button class="btn" id="workbtn" type="button"></button></div><ul class="pay" id="worklist" hidden></ul><div class="acts"><button class="btn" id="workall" type="button" hidden>Delete all from my account</button></div></div><p class="m" id="worknote" role="status" style="padding-bottom:40px"></p></section>`);
+}
+
+/** GET /dashboard/:id : one deal in full. Data from /api/me/deals/:id. */
+export function dealPage(): Response {
+  return appPage("Deal", ["deal.js"],
+    `<nav class="cr"><a href="/dashboard">← All deals</a><a id="nx" hidden></a></nav><p id="load">Loading…</p><noscript><p class="demo">This page needs JavaScript.</p></noscript>
+<div id="full" hidden><div class="who"><span id="av" aria-hidden="true"></span><div><h1 id="nm"></h1><p id="pj"></p></div><div class="am"><b id="tt"></b><span id="st"></span></div></div><svg id="trk" aria-hidden="true"></svg>
+<section id="pan" aria-live="polite" aria-label="What to do now"><div id="pin"><div><h2 id="say"></h2><p id="why"></p></div><div id="btn"></div></div></section></div>`,
+    `<p class="m" id="note" role="status"></p><div class="gd" id="board" hidden><div><section class="card"><h2>The full story</h2><div id="start"></div><ol id="log"></ol></section></div>
+<div><section class="card"><h2>Payments</h2><div id="pay"></div></section><section class="card" id="msgw" hidden><h2>Reminder, ready to send</h2><p id="msg"></p></section><section class="card"><h2 id="ah"></h2><div id="agreed"></div></section><section class="card"><h2>Everything you sent</h2><div id="docs"></div></section></div></div>`);
 }

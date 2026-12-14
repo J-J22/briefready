@@ -4,7 +4,7 @@ import { PROJECT_TYPES } from "./projectTypes";
 import type { Deal } from "./deal";
 import type { ProjectType } from "@/lib/types";
 
-export type DemoDeal = { deal: Deal; made: Date; delivered?: Date; received?: Date; events: [string, Record<string, unknown>, Date][] };
+export type DemoDeal = { deal: Deal; made: Date; delivered?: Date; received?: Date; events: [string, Record<string, unknown>, Date][]; brief: { request: string; replies: string[] } };
 const DAY = 86_400_000;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -17,6 +17,7 @@ export function demoDeals(now: Date): DemoDeal[] {
   return [
     {
       made: ago(40), delivered: ago(25), received: ago(37),
+      brief: { request: "Hi, need product photos for my candle shop. 12 candles hain, har ek ki 3 photos chahiye. white background, and 4 styled ones for Instagram. How much will it cost?", replies: ["I will courier the candles to you. 2 weeks is fine, 2 rounds of changes ok. No video needed."] },
       events: [["opened", {}, ago(39)], ["accepted", { name: "Farah Khan" }, ago(38)], ["paid", {}, ago(38)]],
       deal: make("other", ago(40), 10, {
         p: "Product photos for a candle shop", to: "Farah Khan",
@@ -29,6 +30,7 @@ export function demoDeals(now: Date): DemoDeal[] {
     },
     {
       made: ago(9), received: ago(6),
+      brief: { request: "Hello! I'm launching a tea brand and need one page with an order form. most people will open it on mobile. Can it be live before 5 January?", replies: ["I have all the text and photos ready. Payment gateway can wait, just the form for now."] },
       events: [["opened", {}, ago(8)], ["accepted", { name: "Ananya Rao" }, ago(7)], ["paid", {}, ago(7)]],
       deal: make("landing", ago(9), 10, {
         p: "Landing page for a tea brand", to: "Ananya Rao",
@@ -40,7 +42,8 @@ export function demoDeals(now: Date): DemoDeal[] {
       }),
     },
     {
-      made: ago(3), events: [],
+      made: ago(3), brief: { request: "bro gym ke liye reels chahiye. 8 reels a month, 30 sec max. budget around 12k", replies: ["raw clips main bhej dunga. captions zaroori hai. 2 reels every week works"] },
+      events: [],
       deal: make("video", ago(3), 10, {
         p: "Instagram reels for a gym, 8 a month", to: "Kabir Shah",
         d: [{ c: "8 reels, up to 30 seconds each", q: "8 reels a month, 30 sec max" }, { c: "Captions on every reel", q: "captions zaroori hai" }],
@@ -50,7 +53,8 @@ export function demoDeals(now: Date): DemoDeal[] {
       }),
     },
     {
-      made: ago(5), events: [["opened", {}, ago(4)]],
+      made: ago(5), brief: { request: "Hi, I'm opening a yoga studio and need a logo. show me 3 ideas for the logo", replies: ["yes, colours, fonts and a visiting card too. End of the month is fine, I will approve it myself"] },
+      events: [["opened", {}, ago(4)]],
       deal: make("branding", ago(5), 14, {
         p: "Logo and brand kit for a yoga studio", to: "Meera Iyer",
         d: [{ c: "One logo, 3 first ideas", q: "show me 3 ideas for the logo" }, { c: "Colours, fonts and a visiting card", q: "colours, fonts and a visiting card too" }],
@@ -59,7 +63,8 @@ export function demoDeals(now: Date): DemoDeal[] {
       }),
     },
     {
-      made: ago(6), events: [["opened", {}, ago(5)], ["accepted", { name: "Rohit Mehta" }, ago(4)], ["paid", {}, ago(3)]],
+      made: ago(6), brief: { request: "bhai cafe ke liye website chahiye. 5 pages, menu aur gallery zaroor. New Year se pehle live ho jaye", replies: ["photos aur text main bhej dunga", "ek contact form bhi. online ordering abhi nahi chahiye"] },
+      events: [["opened", {}, ago(5)], ["accepted", { name: "Rohit Mehta" }, ago(4)], ["paid", {}, ago(3)]],
       deal: make("website", ago(6), 10, {
         p: "Website for a cafe, with menu and gallery", to: "Rohit Mehta",
         d: [{ c: "5 pages: Home, About, Menu, Gallery, Contact", q: "5 pages, menu aur gallery zaroor" }, { c: "Contact form", q: "ek contact form bhi" }],

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { demoLogin, getMe, sessionAccount, type DealRow } from "@/lib/api/handleAccount";
-import { markReceived, type DealStatus } from "@/lib/api/handleDeals";
+import { addToAccount, demoLogin, finishLogin, getMe, sessionAccount, startLogin, type DealRow } from "@/lib/api/handleAccount";
+import { createDeal, markReceived, type DealStatus } from "@/lib/api/handleDeals";
 import type { Deal } from "@/lib/engine/deal";
 import { demoDeals } from "@/lib/engine/demoDeals";
 import { dealLine } from "@/lib/engine/looseEnds";
+import { getDealPage, type Step } from "@/lib/api/handleDealPage";
+import { saveWork } from "@/lib/api/handleWork";
 import { owed } from "@/lib/engine/payments";
 import { nextNudge } from "@/lib/engine/reminders";
 import { createMemoryStore } from "@/lib/server/store";
@@ -61,5 +63,44 @@ describe("the demo account on the map", () => {
     const b = await me();
     expect(b.deals.filter((d) => d.line.loose)).toHaveLength(3);
     expect(b.money).toEqual({ received: 2_825_000, coming: 3_325_000, late: 0 });
+  });
+});
+
+describe("the full page for one deal", () => {
+  type Page = { steps: Step[]; briefing?: { request: string; replies: string[]; quotes: string[]; open: string | null } | null; more: { work: unknown[]; terms: unknown[]; price: [string, string][] } };
+  it("demo: the story runs from the first message to the last payment, and every quote is in it", async () => {
+    const store = createMemoryStore(), uid = await sessionAccount(store, (await demoLogin(store, NOW)).cookie);
+    const deals = (await getMe(store, uid, "https://x", NOW)).body.deals as DealRow[];
+    for (const d of deals) {
+      const p = (await getDealPage(store, uid, d.id, "https://x", true, NOW)).body as unknown as Page;
+      const said = [p.briefing!.request, ...p.briefing!.replies].join("\n");
+      for (const q of p.briefing!.quotes) expect(said).toContain(q);
+      expect(p.more.terms.length).toBeGreaterThan(8);
+      expect(p.more.price.at(-1)).toEqual(["Total", d.total]);
+    }
+    await markReceived(deals[0].id, { key: deals[0].key, n: 2 }, store, NOW);
+    const p = (await getDealPage(store, uid, deals[0].id, "https://x", false, NOW)).body as unknown as Page;
+    expect(p.steps.map((s) => s.text)).toEqual(["You sent the proposal", "Farah opened it", "Farah Khan accepted the agreement", "Farah said ₹10,000 is paid", "₹10,000 advance received", "You delivered the work", "₹10,000 balance received"]);
+    expect(p.briefing).toBeUndefined();
+  });
+  it("own account: finds the saved brief of that deal, and nobody else can open it", async () => {
+    const store = createMemoryStore();
+    const signIn = async (email: string) => {
+      const sent: string[] = [];
+      await startLogin({ email }, store, { enabled: true, send: async (m) => { sent.push(m.text); return true; } }, "https://x", NOW);
+      return (await sessionAccount(store, (await finishLogin(sent[0].match(/t=([\w-]+)/)![1], store, NOW)).cookie))!;
+    };
+    const uid = await signIn("a@example.com"), other = await signIn("b@example.com");
+    const made = await createDeal({ deal: base }, store, NOW, uid), id = made.body.id as string;
+    await addToAccount(store, uid, id, made.body.ownerKey as string, NOW);
+    expect((await getDealPage(store, uid, id, "https://x", true, NOW)).body.briefing).toBeNull(); // saving is off
+    const at = NOW.toISOString(), scope = { id: "s1", lockedAt: at, request: "one page please", card: { project: "Tea page" }, items: [{ quote: { text: "one page" } }], revisionsAllowed: 2, revisionsUsed: 1 };
+    const r = await saveWork({ who: "a@example.com", items: [{ kind: "brief", id: "c1", at, data: { id: "c1", request: "one page please, call 98765 43210", replies: ["by Friday"] } }, { kind: "scope", id: "s1", at, data: { scope, check: "c1", deal: { shared: { id, ownerKey: "k" } } } }] }, store, uid, NOW);
+    expect(r.status).toBe(200);
+    const b = (await getDealPage(store, uid, id, "https://x", true, NOW)).body.briefing;
+    expect(b).toMatchObject({ replies: ["by Friday"], quotes: ["one page"], revisions: { used: 1, allowed: 2 }, open: "/check#open=scope:s1" });
+    expect(JSON.stringify(b)).not.toContain("98765");
+    expect((await getDealPage(store, other, id, "https://x", true, NOW)).status).toBe(404);
+    expect((await getDealPage(store, null, id, "https://x", true, NOW)).status).toBe(401);
   });
 });

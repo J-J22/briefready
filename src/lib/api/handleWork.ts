@@ -11,6 +11,7 @@ import { ACCOUNT_TTL, DEMO_EMAIL, err, loadAccount, locked, type Res } from "@/l
 import { demoJourney } from "@/lib/engine/demo";
 import { workKey, type WorkItem, type WorkKind, type WorkRow } from "@/lib/engine/work";
 import { maskPersonalInfo } from "@/lib/privacy/mask";
+import type { LockedScope } from "@/lib/types";
 import type { Store } from "@/lib/server/store";
 
 export const MAX_WORK = { brief: 100, scope: 100 } as const;
@@ -73,6 +74,38 @@ export async function listWork(store: Store, uid: string | null, pick: { kind: s
   return { status: 200, body: { ok: true, who: a.email, demo, items } };
 }
 
+/** The shared proposal a scope belongs to, if it has one. */
+function sharedDeal(x: WorkItem): string | null {
+  const id = (x.data.deal as { shared?: { id?: unknown } } | undefined)?.shared?.id;
+  return x.kind === "scope" && typeof id === "string" && /^[a-z2-9]{8}$/.test(id) ? id : null;
+}
+
+export type Briefing = { request: string; replies: string[]; call: boolean; quotes: string[]; lockedAt: string | null; revisions: { used: number; allowed: number | null } | null; open: string | null };
+
+/** How a deal started: the client's message and replies, from the brief and scope saved to the
+ *  account. null when saving was off. Same data as "Briefs and scopes"; nothing new is stored. */
+export async function briefingOf(store: Store, uid: string, dealId: string): Promise<Briefing | null> {
+  const get = async (k: string) => { const raw = await store.get(itemKey(uid, k)); return raw ? (JSON.parse(raw) as WorkItem) : null; };
+  const list = (await rows(store, uid)).filter((r) => r.kind === "scope");
+  const row = list.find((r) => r.deal === dealId);
+  let item = row ? await get(workKey(row)) : null;
+  // Scopes saved before 14 Dec have no deal id in the list: look inside the latest few.
+  if (!item) for (const r of list.filter((x) => !x.deal).slice(0, 20)) { const x = await get(workKey(r)); if (x && sharedDeal(x) === dealId) { item = x; break; } }
+  if (!item) return null;
+  const scope = item.data.scope as Partial<LockedScope>;
+  const check = typeof item.data.check === "string" ? await get(workKey({ kind: "brief", id: item.data.check })) : null;
+  const replies = check?.data.replies;
+  return {
+    request: String(check?.data.request ?? scope.request ?? ""),
+    replies: Array.isArray(replies) ? replies.filter((r): r is string => typeof r === "string") : [],
+    call: check?.data.origin === "call",
+    quotes: (scope.items ?? []).flatMap((i) => (i.quote?.text ? [i.quote.text] : [])),
+    lockedAt: scope.lockedAt ?? null,
+    revisions: typeof scope.revisionsUsed === "number" ? { used: scope.revisionsUsed, allowed: scope.revisionsAllowed ?? null } : null,
+    open: `/check#open=scope:${item.id}`,
+  };
+}
+
 export async function saveWork(raw: unknown, store: Store, uid: string | null, now = new Date()): Promise<Res> {
   const a = uid && (await loadAccount(store, uid));
   if (!uid || !a) return err(401, "Please sign in.");
@@ -92,7 +125,8 @@ export async function saveWork(raw: unknown, store: Store, uid: string | null, n
       if (deleted.includes(k) && b.again !== true) { gone.push(k); continue; }
       if (had && had.at > x.at) { newer.push(k); continue; }
       await store.set(itemKey(uid, k), JSON.stringify(x), ACCOUNT_TTL);
-      list = [{ kind: x.kind, id: x.id, at: x.at, title: title(x) }, ...list.filter((r) => r !== had)];
+      const deal = sharedDeal(x);
+      list = [{ kind: x.kind, id: x.id, at: x.at, title: title(x), ...(deal ? { deal } : {}) }, ...list.filter((r) => r !== had)];
       saved.push(k);
     }
     list.sort((p, q) => (p.at < q.at ? 1 : -1));

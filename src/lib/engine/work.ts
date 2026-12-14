@@ -9,7 +9,8 @@ import type { LockedScope } from "@/lib/types";
 
 export type WorkKind = "brief" | "scope";
 export type WorkItem = { kind: WorkKind; id: string; at: string; data: Record<string, unknown> };
-export type WorkRow = { kind: WorkKind; id: string; at: string; title: string };
+/** deal: for a scope whose proposal was shared, that deal's id (so the deal page finds its briefing). */
+export type WorkRow = { kind: WorkKind; id: string; at: string; title: string; deal?: string };
 /** What this device last sent or fetched, per item: a fingerprint of the content, and when. */
 export type Marks = Record<string, { h: string; at: string }>;
 /** who = the account this device saves to. Another account signed in here gets nothing. */

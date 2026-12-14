@@ -1,6 +1,6 @@
 // /dashboard: every deal is a line to "Paid in full"; a loose end is a tangle that stops its train.
 // The words, stages and money come from /api/me (worked out in src/lib/engine/looseEnds.ts).
-import { $, COL, actions, api, esc, inOut, lerp, links, out, payList, short, still, el, track, tween, when, wireButtons } from "./line.js";
+import { $, COL, actions, api, esc, inOut, lerp, out, short, still, el, track, tween, wireButtons } from "./line.js";
 
 const ON_MAP = 5;
 let deals = [], order = [], picked = null, trains = new Map(), small = innerWidth < 760, money = { received: 0, coming: 0, late: 0 }, shown = null, last = "", nudged = new Set();
@@ -122,10 +122,9 @@ function words(animate) {
   $("pan").style.setProperty("--c", COL[d.line.tone]);
   $("say").innerHTML = `<mark>${esc(d.line.say[0])}</mark>${esc(d.line.say[1])}`;
   $("why").textContent = nudged.has(d.id) && d.line.loose ? `Reminder copied. This stays a loose end until ${d.client?.split(" ")[0] || "the client"} acts.` : d.line.why;
-  $("btn").innerHTML = actions(d).join("");
-  $("det").innerHTML = `<h2>${esc(d.project)}</h2><p class="m">${d.client ? esc(d.client) + " · " : ""}${esc(d.total)} · sent ${when(d.sentAt)}</p>${payList(d)}${links(d)}`;
+  $("btn").innerHTML = actions(d).join("") + `<a class="btn" href="/dashboard/${esc(d.id)}">Full page →</a>`;
   $("rows").innerHTML = order.map(byId).filter(Boolean).map((x) => `<button type="button" class="br" data-pick="${esc(x.id)}" aria-pressed="${x.id === picked}"><i style="background:${COL[x.line.tone]}"></i><span><b>${esc(x.client || x.project)}</b><small>${x.client ? esc(x.project) : ""}</small></span><span class="nx">${esc(x.line.next)}</span><span class="pill p-${x.line.tone}">${esc(x.line.status)}</span><span class="fig">${esc(x.total)}</span></button>`).join("");
-  if (animate && !still) for (const id of ["pin", "det"]) $(id).animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+  if (animate && !still) $("pin").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
 }
 function pick(id) {
   if (id === picked) return;
