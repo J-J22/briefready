@@ -69,9 +69,11 @@ function marked(text, quotes) {
   return html + esc(text.slice(i));
 }
 const said = (label, text, quotes) => {
-  const long = text.length > 420, body = `<q>${marked(text, quotes)}</q>`;
-  return `<li class="cl"><b>${label}</b>${long ? `<details><summary>${esc(text.slice(0, 160).trim())}… <u>Read it all</u></summary>${body}</details>` : body}</li>`;
+  const body = `<p>${marked(text, quotes)}</p>`;
+  return `<div class="say"><b>${label}</b>${text.length > 420 ? `<details><summary>${esc(text.slice(0, 160).trim())}… <u>Read it all</u></summary>${body}</details>` : body}</div>`;
 };
+/** One thing that happened: the day, a dot for who did it, what, and where to see it. */
+const step = (kind, day, text, href, label, blank = true) => `<li class="${kind}"><time>${day}</time><span>${text}</span>${href ? `<a href="${esc(href)}"${blank ? ' target="_blank" rel="noreferrer"' : ""}>${esc(label)}</a>` : ""}</li>`;
 /** With saving off, the brief may still be in this browser: read it from there, send it nowhere. */
 function fromThisBrowser() {
   const ls = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) || v; } catch { return v; } };
@@ -82,14 +84,14 @@ function fromThisBrowser() {
   return { request: check?.request || scope.request, replies: check?.replies || [], call: check?.origin === "call", quotes: (scope.items || []).flatMap((i) => (i.quote?.text ? [i.quote.text] : [])), lockedAt: scope.lockedAt, revisions: { used: scope.revisionsUsed, allowed: scope.revisionsAllowed }, open: `/check#open=scope:${scopeId}`, local: true };
 }
 function story() {
-  const b = briefing;
-  const start = !b?.request ? "" : said(b.call ? `The call with ${esc(first())}` : `${esc(d.client ? first() + "’s" : "The client’s")} first message`, b.request, b.quotes)
-    + b.replies.map((r, i) => said(b.replies.length > 1 ? `Reply ${i + 1}` : `${esc(d.client ? first() + "’s" : "Their")} reply`, r, b.quotes)).join("")
-    + (b.lockedAt ? `<li class="yo"><time>${when(b.lockedAt)}</time>You agreed the scope${b.revisions?.allowed ? ` · ${b.revisions.used} of ${b.revisions.allowed} rounds of changes used` : ""}${b.open ? ` <a href="${esc(b.open)}">Open the scope</a>` : ""}</li>` : "");
-  $("start").innerHTML = b?.request ? (b.local ? '<p class="m tip">The messages below are only in this browser. <a href="/dashboard#work">Save them to your account</a> to see them on any device.</p>' : "")
+  const b = briefing, told = b?.request;
+  const talk = !told ? "" : said(b.call ? `The call with ${esc(first())}` : `${esc(d.client ? first() + "’s" : "The client’s")} first message`, b.request, b.quotes)
+    + b.replies.map((r, i) => said(b.replies.length > 1 ? `Reply ${i + 1}` : `${esc(d.client ? first() + "’s" : "Their")} reply`, r, b.quotes)).join("");
+  $("start").innerHTML = told ? `${b.local ? '<p class="m tip">These messages are only in this browser. <a href="/dashboard#work">Save them to your account</a> to see them on any device.</p>' : ""}${talk}${talk.includes("<mark>") ? '<p class="m key"><mark>Green</mark> marks the words used in your agreement.</p>' : ""}`
     : '<p class="m tip">The first message isn’t saved in your account, so the story starts at the proposal. Turn on <a href="/dashboard#work">Save my briefs and scopes</a> to keep it here next time.</p>';
-  $("log").innerHTML = start + data.steps.map((s) => `<li class="${{ you: "yo", client: "cl", money: "mo" }[s.kind]}"><time>${when(s.at)}</time>${esc(s.text)}${s.link ? ` <a href="${esc(s.link.href)}" target="_blank" rel="noreferrer">${esc(s.link.label)}</a>` : ""}</li>`).join("")
-    + (d.line.at < 6 ? `<li class="nxt"><time>Next</time>${esc(d.line.next)}</li>` : "");
+  $("log").innerHTML = (told && b.lockedAt ? step("yo", when(b.lockedAt), `You agreed the scope${b.revisions?.allowed ? `<small>${b.revisions.used} of ${b.revisions.allowed} rounds of changes used</small>` : ""}`, b.open, "Open scope", false) : "")
+    + data.steps.map((x) => step({ you: "yo", client: "cl", money: "mo" }[x.kind], when(x.at), esc(x.text), x.link?.href, x.link?.label)).join("")
+    + (d.line.at < 6 ? step("nxt", "Next", esc(d.line.next)) : "");
 }
 function words() {
   const m = data.more, yes = Boolean(d.status.accepted), open = new Set([...document.querySelectorAll("details[open][id]")].map((x) => x.id));
@@ -106,14 +108,14 @@ function words() {
   $("btn").innerHTML = actions(d).join("");
   $("pay").innerHTML = payList(d);
   $("msgw").hidden = !(d.line.loose && d.nudge?.message);
-  $("msg").textContent = d.nudge?.message || "";
+  $("msg").textContent = $("cp").dataset.copy = d.nudge?.message || "";
   $("ah").textContent = yes ? "What you agreed" : "What you offered";
-  const item = (x) => `<li><b>${esc(x.c)}</b>${x.q ? `<q>${esc(x.q)}</q>` : ""}</li>`;
-  $("agreed").innerHTML = `<ul class="sc">${m.work.map(item).join("")}${m.also.map(item).join("")}</ul><dl>${m.facts.concat(m.notIncluded.length ? [["Not included", m.notIncluded.join(", ")]] : []).map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl>
-<details id="price"><summary>Price: ${esc(d.total)}</summary><dl>${m.price.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl></details><details id="terms"><summary>All ${m.terms.length} terms, in plain words</summary><ol>${m.terms.map((t) => `<li><b>${esc(t.heading)}.</b> ${esc(t.plain)}</li>`).join("")}</ol></details>`;
+  const item = (x) => `<li><b>${esc(x.c)}</b>${x.q ? `<q title="The client's own words">${esc(x.q)}</q>` : ""}</li>`;
+  $("agreed").innerHTML = `<div class="ag"><ul class="sc">${m.work.map(item).join("")}${m.also.map(item).join("")}</ul><dl>${m.facts.concat(m.notIncluded.length ? [["Not included", m.notIncluded.join(", ")]] : []).map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl></div>
+<div class="ag"><details id="price"><summary>Price: ${esc(d.total)}</summary><dl>${m.price.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl></details><details id="terms"><summary>All ${m.terms.length} terms, in plain words</summary><ol>${m.terms.map((t) => `<li><b>${esc(t.heading)}.</b> ${esc(t.plain)}</li>`).join("")}</ol></details></div>`;
   for (const k of open) if ($(k)) $(k).open = true;
   const made = d.payments.filter((p) => p.invoice);
-  $("docs").innerHTML = links(d) + (made.length ? `<ul class="pay">${made.map((p) => `<li><span class="g"><b>${esc(p.invoice)}</b><br><span class="m">${esc(p.doc)} for ${esc(p.amount)}</span></span><a class="btn" href="/i/${esc(d.id)}/${p.n}" target="_blank" rel="noreferrer">Open or save as PDF</a></li>`).join("")}</ul>` : '<p class="m" style="margin-top:12px">Invoices you make appear here, ready to open or save as PDF.</p>');
+  $("docs").innerHTML = links(d) + (made.length ? `<ul class="pm">${made.map((p) => `<li><div class="ph"><b>${esc(p.invoice)}</b><span class="m">${esc(p.doc)}, ${esc(p.amount)}</span><a href="/i/${esc(d.id)}/${p.n}" target="_blank" rel="noreferrer">Open or save as PDF</a></div></li>`).join("")}</ul>` : "");
   story();
 }
 

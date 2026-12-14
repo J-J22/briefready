@@ -98,14 +98,15 @@ export function actions(d) {
 /** The payment list, with the invoice for each part. */
 export function payList(d) {
   if (!d.status.accepted) return `<p class="m">Nothing to pay until ${esc(d.client?.split(" ")[0] || "the client")} accepts${d.payments.length ? `. Then: ${d.payments.map((p) => `${esc(p.amount)} ${p.afterDelivery ? "after delivery" : "before work starts"}`).join(", ")}` : ""}.</p>`;
-  return `<ul class="pay">${d.payments.map((p) => {
-    const state = p.paidAt ? `<span class="good">Received ${when(p.paidAt)}</span>`
-      : p.overdueDays ? `<span class="late">${p.overdueDays} ${p.overdueDays === 1 ? "day" : "days"} late</span>${p.interest ? ` · about ${esc(p.interest)} interest so far (MSMED Act estimate)` : ""}`
-      : p.due ? `Due ${when(p.due)}` : p.afterDelivery ? "Due after delivery" : "Due before work starts";
-    const doc = p.invoice ? `<a class="btn" href="/i/${esc(d.id)}/${p.n}" target="_blank" rel="noreferrer">${esc(p.invoice)}</a>`
+  return `<ul class="pm">${d.payments.map((p) => {
+    const [name, ...rest] = p.title.split(", "), late = !p.paidAt && p.overdueDays > 0;
+    const state = p.paidAt ? ["ok", `Received ${when(p.paidAt)}`] : late ? ["late", `${p.overdueDays} ${p.overdueDays === 1 ? "day" : "days"} late`]
+      : ["none", p.due ? `Due ${when(p.due)}` : p.afterDelivery ? "After delivery" : "Before work starts"];
+    const note = late && p.interest ? `About ${esc(p.interest)} interest so far (MSMED Act estimate)` : late ? esc(rest.join(", ").replace(/^./, (c) => c.toUpperCase())) : "";
+    const doc = p.invoice ? `<a class="btn" href="/i/${esc(d.id)}/${p.n}" target="_blank" rel="noreferrer">Open ${esc(p.invoice)}</a>`
       : p.doc === "Receipt voucher" && !p.paidAt ? ""
       : `<a class="btn" href="/i/${esc(d.id)}/${p.n}/new#key=${esc(d.key)}" target="_blank" rel="noreferrer">Make ${esc(p.doc.toLowerCase())}</a>`;
-    return `<li><span class="g"><b class="fig">${esc(p.amount)}</b><span class="m">${esc(p.title)} · ${state}</span></span>${!p.paidAt ? act(d, "received", p.n, "Mark received") : ""}${doc}</li>`;
+    return `<li><div class="ph"><b>${esc(name)}</b><span class="pill p-${state[0]}">${state[1]}</span><b class="fig">${esc(p.amount)}</b></div>${note ? `<p class="m">${note}</p>` : ""}<div class="acts">${p.paidAt ? "" : act(d, "received", p.n, "Mark received")}${doc}</div></li>`;
   }).join("")}</ul>`;
 }
 
