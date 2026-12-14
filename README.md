@@ -146,7 +146,7 @@ A CI test fails the build if any change shows an invented fact as Confirmed or l
 
 | Promise | Status | Where to see it |
 | --- | --- | --- |
-| Sign in with an email link, no password | ✅ Built, ⚠️ limited | `/login`. Until our sending domain is verified, emails reach only our own address: use "Try the demo account" |
+| Sign in with an email link, no password | ✅ Shipped | `/login`, tested with two different inboxes. "Try the demo account" needs no email |
 | Briefs, scopes, quotes and proposals across devices | ✅ Shipped | `/dashboard`. Shared proposals join the account on their own; briefs, scopes and quotes once the freelancer turns saving on |
 | One dashboard with live status and reminders | ✅ Shipped | `/dashboard`: status, next step and a ready-to-send reminder. The daily reminder email is tested only automatically |
 | Razorpay link per payment, marked paid by webhook | ✅ Shipped, test mode | The client's proposal page after Accept. One test payment went through on the live site |
