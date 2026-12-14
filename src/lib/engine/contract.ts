@@ -181,6 +181,16 @@ export function buildContract(deal: Deal): { clauses: Clause[]; findings: Findin
 
 export type ExportFormat = "md" | "txt";
 
+/**
+ * A term as it is shown on screen: each part of a list ("(1) …; (2) …", "in 2 parts: …; …") starts
+ * on its own line. Only spaces become line breaks, so the wording stays exactly what was agreed.
+ * Show it with `white-space: pre-line`.
+ */
+export function termLines(text: string): string {
+  const numbered = text.replace(/([:;]) (?=\(\d+\) )/g, "$1\n");
+  return numbered.replace(/(\d parts:) ([^.]+)/, (_, head: string, parts: string) => `${head}\n${parts.replace(/; /g, ";\n")}`);
+}
+
 /** The whole agreement as Markdown or plain text: scope with proof, price, clauses, acceptance. */
 export function exportContract(deal: Deal, format: ExportFormat = "md", accepted?: { name: string; at: string }): string {
   const md = format === "md";

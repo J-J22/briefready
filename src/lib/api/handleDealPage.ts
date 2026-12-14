@@ -4,7 +4,7 @@
 
 import { DEMO_EMAIL, dealRow, err, loadAccount, type DealRow, type Res } from "@/lib/api/handleAccount";
 import { briefingOf, type Briefing } from "@/lib/api/handleWork";
-import { buildContract } from "@/lib/engine/contract";
+import { buildContract, termLines } from "@/lib/engine/contract";
 import { dealTotals, formatDate, formatINR, type Deal } from "@/lib/engine/deal";
 import { demoDeals } from "@/lib/engine/demoDeals";
 import { formatPaise } from "@/lib/engine/payments";
@@ -49,7 +49,7 @@ function more(deal: Deal): DealMore {
     work: deal.d, also: deal.a, notIncluded: deal.ni,
     facts: [...opt("Delivery", deal.c?.dd ? formatDate(deal.c.dd) : deal.dl), ...opt("Changes", deal.rev), ...opt("Approved by", deal.ap), ...opt("Still open", deal.open.join(", "))],
     price: [...deal.lines.map((l): [string, string] => [l.label, formatINR(l.amount)]), ...(deal.gst ? [[`GST ${deal.gst.pct}%`, formatINR(t.gst)] as [string, string]] : []), ["Total", formatINR(t.total)]],
-    terms: buildContract(deal).clauses.map((c) => ({ heading: c.heading, plain: c.plain })),
+    terms: buildContract(deal).clauses.map((c) => ({ heading: c.heading, plain: termLines(c.plain) })),
   };
 }
 

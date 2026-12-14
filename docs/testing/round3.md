@@ -4,7 +4,7 @@ Last updated 12 Dec 2026. We say what was tested, how, and what wasn't.
 
 ## Automatic tests
 
-`npm test` runs 516 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
+`npm test` runs 517 tests without network or keys (416 at the end of Round 2). Before every push we also run the type check, the linter and a production build.
 
 | Area | Tests | What they protect |
 | --- | --- | --- |

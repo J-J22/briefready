@@ -10,7 +10,7 @@
 
 import type { Deal } from "./deal";
 import { dealTotals, formatDate, formatINR } from "./deal";
-import { buildContract } from "./contract";
+import { buildContract, termLines } from "./contract";
 import { resolveTheme, validateTheme, type Palette, type PresetId, type Theme } from "./theme";
 import { upiLink } from "./deal";
 import { formatPaise, owed, payable } from "./payments";
@@ -196,7 +196,7 @@ export function buildProposalHtml(
   cards.push({ cls: "split price", body: `<div class="num"><p class="k">Price</p><p class="hero">${esc(formatINR(t.total))}</p><p class="lead">${deal.gst ? `including GST ${deal.gst.pct}%` : "all in"}</p>${t.advance ? `<p class="call"><b>${esc(formatINR(t.advance))}</b> to start (${deal.adv}%), the rest on delivery</p>` : ""}</div><div><table>${deal.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${esc(formatINR(l.amount))}</td></tr>`).join("")}${deal.gst ? `<tr><td>GST ${deal.gst.pct}%</td><td>${esc(formatINR(t.gst))}</td></tr>` : ""}<tr class="tot"><td>Total</td><td>${esc(formatINR(t.total))}</td></tr></table>${deal.ni.length ? `<p class="note">Not included: ${esc(deal.ni.join(", "))}</p>` : ""}</div>` });
   if (keyTerms.length) cards.push({ cls: "", body: `<p class="k">Key terms</p><h2>The short version</h2><ul class="tg">${keyTerms.map((c, i) => `<li style="--i:${i}"><span class="ic">${icon(c.heading)}</span><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></li>`).join("")}</ul><p class="m">${hosted ? "The full agreement is on the next page." : `The full agreement (${clauses.length} clauses) is on the deal page.`}</p>` });
   if (hosted) {
-    cards.push({ cls: "wide", body: `<p class="k">The agreement</p><h2>All ${clauses.length} terms</h2>${hosted.preview ? "" : languagePicker(hosted.lang)}<p class="lead">Tap a term for the exact wording.</p><ol class="clauses">${clauses.map((c) => `<li data-c="${c.number}"><details><summary><em>${String(c.number).padStart(2, "0")}</em><div><b>${esc(c.heading)}</b><span>${esc(c.plain)}</span></div></summary><p>${esc(c.text)}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p>` });
+    cards.push({ cls: "wide", body: `<p class="k">The agreement</p><h2>All ${clauses.length} terms</h2>${hosted.preview ? "" : languagePicker(hosted.lang)}<p class="lead">Tap a term for the exact wording.</p><ol class="clauses">${clauses.map((c) => `<li data-c="${c.number}"><details><summary><em>${String(c.number).padStart(2, "0")}</em><div><b>${esc(c.heading)}</b><span>${esc(termLines(c.plain))}</span></div></summary><p>${esc(termLines(c.text))}</p></details></li>`).join("")}</ol><p class="m">Tap a term to read its exact wording. The exact wording governs; the short lines are a guide.</p>` });
     cards.push({ cls: "center", id: "accept", body: acceptSlide(deal, hosted, s) });
   } else {
     cards.push({ cls: "center", body: `<p class="k">Next step</p><h2>Happy with this?</h2>${link ? `<a class="cta" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the deal page and accept</a>` : `<p class="lead">Reply to ${esc(deal.from)} to go ahead.</p>`}<p class="m made">Made with ${brandHtml(16, s.ink)} · A quote and agreement template, not legal advice.</p>` });
@@ -223,7 +223,7 @@ const r=await fetch("/api/deals/"+ID+"/explain",{method:"POST",headers:{"Content
 if(!r.ok){N.textContent=r.error||"Couldn't translate this right now.";L.value="";if(G)G.hidden=false;return}N.textContent="";
 const put=(box,x)=>{const b=document.createElement("b"),p=document.createElement("span");b.textContent=x.question;p.textContent=x.plain;box.lang=l;box.append(b,p)};
 const top=r.lines.find(x=>x.n===0);if(top)put(N,top);const e=document.createElement("small");e.lang="en";e.textContent="Translated by AI to help you read. The English agreement is the one you accept."+(r.missing.filter(Boolean).length?" Terms "+r.missing.filter(Boolean).join(", ")+" stay in English: their translation didn't pass our check.":"");N.append(e);
-r.lines.forEach(x=>{const li=document.querySelector('[data-c="'+x.n+'"]');if(!li)return;const d=document.createElement("div");d.className="tr";d.dataset.t="1";put(d,x);li.append(d)})}
+r.lines.forEach(x=>{const li=document.querySelector('[data-c="'+x.n+'"]');if(!li)return;const d=document.createElement("div");d.className="tr";d.dataset.t="1";put(d,x);const en=li.querySelector("summary span"),tx=d.querySelector("span");if(en.textContent.includes("\\n"))tx.textContent=tx.textContent.replace(/([:;]) /g,"$1\\n");li.append(d)})}
 if(L){L.addEventListener("change",()=>explain(L.value));if(G)G.addEventListener("click",()=>{L.value=G.dataset.l;explain(G.dataset.l)})}
 const Q=new URLSearchParams(location.search),K=document.getElementById("back");if(Q.get("razorpay_payment_link_status")==="paid"&&K){const i=Number(sessionStorage.getItem("b"+ID)||0);
 if(document.querySelector("[data-pay]")&&i<8){K.hidden=false;K.textContent="Payment sent. Waiting for Razorpay to confirm it…";setTimeout(()=>{sessionStorage.setItem("b"+ID,String(i+1));location.reload()},2500)}else{sessionStorage.removeItem("b"+ID);if(document.querySelector("[data-pay]")){K.hidden=false;K.textContent="Razorpay hasn't confirmed the payment yet. Please don't pay twice; check this page again in a few minutes."}}}`
@@ -233,7 +233,7 @@ if(document.querySelector("[data-pay]")&&i<8){K.hidden=false;K.textContent="Paym
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="robots" content="noindex">
 <title>${esc(deal.p)}: proposal</title><style>
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:${page};color:${s.ink};font-family:${s.body}}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:${page};color:${s.ink};font-family:${s.body};line-height:1.55}
 main{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
 section{min-height:100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:5vh 4vw}
 .card{position:relative;width:100%;max-width:1040px;background:${card};border-radius:${r + 10}px;padding:clamp(26px,5vw,56px) clamp(22px,5vw,60px) 64px;box-shadow:0 1px 2px rgb(0 0 0 / .06),0 30px 70px -30px rgb(0 0 0 / ${s.dark ? ".7" : ".28"});border:1px solid ${s.ink}12;overflow:hidden}
@@ -251,7 +251,7 @@ h1,h2{font-family:${s.head};letter-spacing:-.02em}h1{font-size:clamp(34px,6vw,68
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pill{padding:8px 14px;border-radius:999px;background:${s.ink}0d;font-size:14px;font-weight:600}.pill.strong{background:${accent};color:${s.onAccent};font-size:16px}
 ul,ol{list-style:none;padding:0;margin:0}
 .lang{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px;font-size:15px}.lang select{font:inherit;padding:9px 12px;border-radius:${r}px;border:1px solid ${s.ink}33;background:${card};color:${s.ink};max-width:100%}.lang .ghost{margin:0;padding:8px 14px;font-size:15px}
-.tr{margin:8px 0 12px;padding:12px 14px;border-left:3px solid ${accent};background:${s.ink}08;border-radius:0 ${r}px ${r}px 0;font-size:16px;line-height:1.6}.tr b,.tr span,.tr small{display:block}.tr small{margin-top:6px;font-size:13px;opacity:.8}
+.tr{margin:8px 0 12px;padding:12px 14px;border-left:3px solid ${accent};background:${s.ink}08;border-radius:0 ${r}px ${r}px 0;font-size:16px;line-height:1.65}.tr b,.tr span,.tr small{display:block}.tr b{margin-bottom:4px}.tr span{white-space:pre-line}.clauses .tr{margin:0 0 20px}.tr small{margin-top:6px;font-size:13px;opacity:.8}
 .qs li{padding:16px 18px;background:${s.ink}08;border:1px solid ${s.ink}12;border-radius:${r + 2}px;margin-bottom:10px}.qs b{display:block;font-size:16.5px}
 .qs q{display:block;margin-top:8px;font-family:Georgia,'Iowan Old Style',serif;font-style:italic;font-size:16px;opacity:.85;padding-left:12px;border-left:3px solid ${accent}}.qs q::before{content:"\\201C"}.qs q::after{content:"\\201D"}
 .qs .also span{display:block;margin-top:6px;opacity:.8;font-size:14.5px}
@@ -261,16 +261,16 @@ table{border-collapse:collapse;font-size:17px;width:100%}td{padding:13px 4px;bor
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:6px}.tg li{padding:18px;border-radius:${r + 2}px;background:${s.ink}07;border:1px solid ${s.ink}12}
 .tg b{display:block;font-size:16px;margin:10px 0 4px}.tg li>span:last-child{display:block;font-size:14.5px;opacity:.8;line-height:1.5}
 .ic{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:${Math.max(8, r)}px;background:${accent}1f}.ic svg{width:20px;height:20px;fill:none;stroke:${accent};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.clauses li{border-bottom:1px solid ${s.ink}12}.clauses summary{cursor:pointer;padding:14px 4px;list-style:none;display:flex;gap:14px;align-items:baseline}.clauses summary::-webkit-details-marker{display:none}
-.clauses em{font-style:normal;font-variant-numeric:tabular-nums;font-size:13px;color:${accent};font-weight:700;min-width:22px}.clauses summary b{display:block}.clauses summary span{display:block;opacity:.72;font-size:14px;margin-top:3px}.clauses summary div{flex:1}.clauses summary::after{content:"";width:9px;height:9px;margin:6px 6px 0 0;border-right:2px solid ${accent};border-bottom:2px solid ${accent};transform:rotate(-45deg);transition:transform .2s;flex:none}.clauses details[open] summary::after{transform:rotate(45deg)}
-.clauses p{margin:0 4px 16px 40px;font-size:14px;line-height:1.65;opacity:.9}
+.clauses li{border-bottom:1px solid ${s.ink}12}.clauses summary{cursor:pointer;padding:18px 4px;list-style:none;display:flex;gap:14px;align-items:baseline}.clauses summary::-webkit-details-marker{display:none}
+.clauses em{font-style:normal;font-variant-numeric:tabular-nums;font-size:13px;color:${accent};font-weight:700;min-width:22px}.clauses summary b{display:block}.clauses summary span{display:block;opacity:.78;font-size:15px;line-height:1.6;margin-top:6px;white-space:pre-line}.clauses summary div{flex:1}.clauses summary::after{content:"";width:9px;height:9px;margin:6px 6px 0 0;border-right:2px solid ${accent};border-bottom:2px solid ${accent};transform:rotate(-45deg);transition:transform .2s;flex:none}.clauses details[open] summary::after{transform:rotate(45deg)}
+.clauses p{margin:0 4px 20px 40px;font-size:15px;line-height:1.65;opacity:.9;white-space:pre-line}@media(max-width:600px){.clauses summary{gap:8px}.clauses p{margin-left:34px}}
 .cta{display:inline-block;padding:16px 26px;border-radius:${r}px;border:0;background:${accent};color:${s.onAccent};text-decoration:none;font-weight:700;font-size:18px;width:max-content;cursor:pointer;font-family:inherit;box-shadow:0 12px 26px -12px ${accent}}
 .ghost{display:block;margin-top:12px;padding:12px 20px;border-radius:${r}px;border:1px solid ${s.ink}44;background:transparent;color:${s.ink};font:inherit;cursor:pointer;width:max-content}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}input{flex:1;min-width:220px;padding:14px 16px;border-radius:${r}px;border:1px solid ${s.ink}55;background:${card};color:${s.ink};font:inherit;font-size:17px}
 input:focus,.cta:focus,.ghost:focus,summary:focus{outline:2px solid ${accent};outline-offset:2px}
 .err{color:#d93a2b;min-height:1.2em;margin:8px 0 0}.stamp{display:inline-block;padding:6px 12px;border:2px solid ${accent};color:${accent};border-radius:${r}px;font-weight:800;letter-spacing:.05em;width:max-content;margin:0 0 12px;transform:rotate(-2deg)}
 .big{font-size:clamp(18px,2.4vw,24px);margin:0 0 8px}
-.dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}.dots a{width:8px;height:8px;border-radius:50%;background:${s.ink}33}.dots a.on{background:${accent};height:20px;border-radius:4px}
+.dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}.dots a{width:8px;height:8px;border-radius:50%;background:${s.ink}33}.dots a.on{background:${accent};height:20px;border-radius:4px}@media(max-width:600px){.dots{right:4px}}
 ${anim ? `.card{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}section.seen .card{opacity:1;transform:none}
 section.seen .qs li,section.seen .tg li{animation:in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 90ms + 200ms)}` : ""}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

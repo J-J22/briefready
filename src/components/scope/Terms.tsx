@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import { AlertTriangle, ChevronDown, FileText, Info } from "lucide-react";
-import { OPTIONAL_CLAUSES, buildContract, exportContract, type ExportFormat, type OptionalClause } from "@/lib/engine/contract";
+import { OPTIONAL_CLAUSES, buildContract, exportContract, termLines, type ExportFormat, type OptionalClause } from "@/lib/engine/contract";
 import type { Deal } from "@/lib/engine/deal";
 import { Segmented } from "../parts";
 import type { TermsForm } from "../scopeView";
@@ -27,14 +27,14 @@ const NO_SUMMARY = ["Payment", "Copyright"];
 /** The numbered terms. The exact wording is what counts; the plain line is a guide where it helps. */
 export function Clauses({ deal }: { deal: Deal }) {
   return (
-    <ol className="m-0 flex list-none flex-col gap-3.5 p-0">
+    <ol className="m-0 flex list-none flex-col gap-5 p-0">
       {buildContract(deal).clauses.map((c) => (
         <li key={c.number} className="grid break-inside-avoid grid-cols-[32px_1fr] text-[15px] leading-[23px]">
           <span className="tabular-nums text-body">{c.number}.</span>
           <span className="min-w-0 break-words text-ink">
             <strong className="font-semibold">{c.heading}</strong>
-            <span className="block">{c.text}</span>
-            {!NO_SUMMARY.includes(c.heading) && c.plain.length < c.text.length * 0.8 && <span className="block text-[14px] leading-5 text-body">In short: {c.plain}</span>}
+            <span className="mt-1 block whitespace-pre-line">{termLines(c.text)}</span>
+            {!NO_SUMMARY.includes(c.heading) && c.plain.length < c.text.length * 0.8 && <span className="mt-1.5 block whitespace-pre-line text-[14px] leading-[22px] text-body">In short: {termLines(c.plain)}</span>}
           </span>
         </li>
       ))}

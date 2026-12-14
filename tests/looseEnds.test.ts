@@ -6,6 +6,7 @@ import { demoDeals } from "@/lib/engine/demoDeals";
 import { dealLine } from "@/lib/engine/looseEnds";
 import { getDealPage, type Step } from "@/lib/api/handleDealPage";
 import { saveWork } from "@/lib/api/handleWork";
+import { buildContract, termLines } from "@/lib/engine/contract";
 import { owed } from "@/lib/engine/payments";
 import { nextNudge } from "@/lib/engine/reminders";
 import { createMemoryStore } from "@/lib/server/store";
@@ -102,5 +103,19 @@ describe("the full page for one deal", () => {
     expect(JSON.stringify(b)).not.toContain("98765");
     expect((await getDealPage(store, other, id, "https://x", true, NOW)).status).toBe(404);
     expect((await getDealPage(store, null, id, "https://x", true, NOW)).status).toBe(401);
+  });
+});
+
+describe("terms on screen", () => {
+  it("puts each part of a list on its own line and changes nothing but spaces", () => {
+    let lists = 0;
+    for (const { deal } of demoDeals(NOW)) for (const c of buildContract(deal).clauses) for (const t of [c.text, c.plain]) {
+      const shown = termLines(t);
+      expect(shown.replace(/\n/g, " ")).toBe(t);
+      if (shown !== t) lists++;
+    }
+    expect(lists).toBeGreaterThan(5);
+    expect(termLines("A delivers: (1) Logo; (2) Card.")).toBe("A delivers:\n(1) Logo;\n(2) Card.");
+    expect(termLines("Farah pays ₹20,000 in 2 parts: Advance, ₹10,000; Balance, ₹10,000.")).toBe("Farah pays ₹20,000 in 2 parts:\nAdvance, ₹10,000;\nBalance, ₹10,000.");
   });
 });

@@ -49,7 +49,7 @@ Research and interviews showed that the costly part comes after the first brief:
 | AI layer | `src/lib/ai/` | Claude Sonnet 5.5 with structured output (Zod schema), prompt with worked examples, prompt caching, saved results for the demo samples |
 | Server routes | `src/app/api/`, `src/lib/api/` | `POST /api/review` (request, reply and change modes): input checks, Claude call, quote gate, rules-only fallback. `POST /api/transcribe`: audio → text (Groq Whisper), audio not stored. `/api/deals` (create, events, status, received, theme, verify): shared proposals, kept in Upstash Redis for 30 days after their last activity. Rate limits on the AI and audio routes. `/api/me/work`: briefs and scopes saved to an account, only if turned on. Client text is never logged |
 | Scope, links, deals, contracts | `src/lib/engine/scope.ts`, `change.ts`, `link.ts`, `deal.ts`, `contract.ts`, `proposal.ts`; `src/lib/contract/` | Scope card and lock, change check ("Is this extra?"), client link and answer codes, deal page (quote maths, link, acceptance fingerprint), agreement clauses and Indian-law checks, proposal and mockup. The engine runs in the browser; the shared proposal (`/p/<id>`), customiser (`/p/<id>/edit`), Verify (`/v/<id>`) and demo (`/demo`) pages are rendered on the server (`src/lib/server/`) |
-| Tests | `tests/`, `testset/` | 516 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
+| Tests | `tests/`, `testset/` | 517 Vitest tests, a 32-case accuracy set with answer keys, a CI guard on invented facts |
 
 ### Main technical decisions
 
