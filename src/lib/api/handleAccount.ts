@@ -18,6 +18,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { addEvent, attachAccount, createDeal, dealSummary, markDelivered, markReceived, type DealStatus } from "@/lib/api/handleDeals";
 import { nextNudge, type Nudge } from "@/lib/engine/reminders";
 import { dealTotals, formatINR, type Deal } from "@/lib/engine/deal";
+import { dealLine, moneyOf, urgency, type Line } from "@/lib/engine/looseEnds";
 import { formatPaise, owed, type Owed } from "@/lib/engine/payments";
 import { KIND_LABEL, invoiceKind } from "@/lib/engine/invoice";
 import { demoDeals, type DemoDeal } from "@/lib/engine/demoDeals";
@@ -44,6 +45,7 @@ export type DealRow = {
   stage: "sent" | "opened" | "accepted" | "paid" | "received" | "delivered" | "complete";
   status: DealStatus;
   nudge: Nudge | null;
+  line: Line; // where it is on the map, and the sentence about it
   link: string;
   editLink: string;
   key: string; // the deal's owner key, for the buttons on the dashboard
@@ -221,6 +223,7 @@ export async function accountDeals(store: Store, uid: string, origin: string, no
       if (!s) return null;
       const link = `${origin}/p/${id}`;
       const list = owed(s.deal, s.status, now);
+      const nudge = nextNudge(s.deal, s.status, s.sentAt, link, now);
       return {
         id,
         project: s.deal.p,
@@ -230,7 +233,8 @@ export async function accountDeals(store: Store, uid: string, origin: string, no
         validUntil: s.deal.until,
         stage: stageOf(s.status, list),
         status: s.status,
-        nudge: nextNudge(s.deal, s.status, s.sentAt, link, now),
+        nudge,
+        line: dealLine(s.deal, s.status, s.sentAt, list, nudge, now),
         link,
         editLink: `/p/${id}/edit#key=${key}`,
         key,
@@ -249,7 +253,8 @@ export async function getMe(store: Store, uid: string | null, origin: string, no
   if (!uid) return err(401, "Please sign in.");
   const me = await accountDeals(store, uid, origin, now);
   if (!me) return err(401, "Please sign in again.");
-  return { status: 200, body: { ok: true, email: me.email, demo: me.email === DEMO_EMAIL, deals: me.deals } };
+  const deals = [...me.deals].sort((a, b) => urgency(a.line) - urgency(b.line) || b.line.at - a.line.at || b.sentAt.localeCompare(a.sentAt));
+  return { status: 200, body: { ok: true, email: me.email, demo: me.email === DEMO_EMAIL, deals, money: moneyOf(deals.map((d) => ({ accepted: Boolean(d.status.accepted), payments: d.payments }))) } };
 }
 
 /** POST /api/me/deals { id, ownerKey } : brings a deal made before signing in into the account. */
