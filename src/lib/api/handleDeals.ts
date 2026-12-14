@@ -280,6 +280,7 @@ export async function getStatus(
     body: {
       ok: true,
       status: statusOf(s),
+      lateDays: Math.max(0, ...owed(s.deal, statusOf(s)).map((o) => o.overdueDays)),
       events: s.events.map(({ seq, type, at }) => ({ seq, type, at })),
     },
   };

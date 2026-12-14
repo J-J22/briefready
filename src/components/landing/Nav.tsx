@@ -5,7 +5,7 @@
 // bottom edge fills as you read down the page. On phones: logo, a small "Check" button once you've
 // scrolled, and a slide-down menu.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { ArrowRight, Lock, Menu, X } from "lucide-react";
 import { RecentMenu } from "../widget/RecentMenu";
@@ -38,7 +38,37 @@ function useCurrentSection(): string | null {
   return current;
 }
 
+/** Opening or tapping "#after" jumps there at once, but sections above can still grow (the live example),
+ *  which pushes the target down. Stay on it until the page is still, or the reader scrolls. */
+function useHashLanding(): void {
+  useEffect(() => {
+    let stop = () => {};
+    const land = () => {
+      stop();
+      const el = LINKS.some((l) => l.href === window.location.hash) && document.getElementById(window.location.hash.slice(1));
+      if (!el) return;
+      const grow = new ResizeObserver(() => el.scrollIntoView({ block: "start", behavior: "instant" }));
+      const events = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+      const end = window.setTimeout(() => stop(), 4000);
+      stop = () => {
+        grow.disconnect();
+        window.clearTimeout(end);
+        events.forEach((e) => window.removeEventListener(e, stop));
+      };
+      events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+      grow.observe(document.body);
+    };
+    if (window.location.hash) land();
+    window.addEventListener("hashchange", land);
+    return () => {
+      stop();
+      window.removeEventListener("hashchange", land);
+    };
+  }, []);
+}
+
 export function Nav() {
+  useHashLanding();
   const handoff = useHandoff();
   const { scrollY, scrollYProgress } = useScroll();
   const reduce = useReduced();

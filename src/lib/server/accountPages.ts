@@ -3,7 +3,7 @@
 import { brandHtml } from "@/lib/engine/brand";
 import { darkBar, html } from "./pages";
 
-const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'self'; base-uri 'none'";
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src data:; form-action 'self'; base-uri 'none'";
 
 const shell = (title: string, body: string, css: string) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#f6f8fb;color:#101828;font-size:15px;line-height:1.5}
@@ -16,11 +16,13 @@ ${css}</style></head><body>${body}</body></html>`;
 
 /** GET /login */
 export function loginPage(error: string | null): Response {
-  const css = `.card{max-width:420px;margin:9vh auto 0;background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:32px;box-shadow:0 1px 2px rgb(16 24 40/.05),0 12px 32px -16px rgb(16 24 40/.18)}
-h1{font-size:24px;margin:22px 0 6px;font-family:Manrope,Inter,sans-serif}label{display:block;font-weight:600;font-size:14px;margin:20px 0 6px}
+  const css = `@font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}@font-face{font-family:Inter;src:url(/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{background:#070b1a radial-gradient(90% 60% at 50% 0%,#16213f,transparent) no-repeat;min-height:100vh;padding-bottom:32px}.dbar{background:transparent}
+.card{max-width:420px;margin:9vh auto 0;background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:32px;box-shadow:0 1px 2px rgb(16 24 40/.05),0 12px 32px -16px rgb(16 24 40/.18)}
+h1{font-size:26px;letter-spacing:-.025em;line-height:1.2;margin:22px 0 6px;font-family:Manrope,Inter,sans-serif}label{display:block;font-weight:600;font-size:14px;margin:20px 0 6px}
 input{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:10px;font-size:15px}.full{width:100%;margin-top:12px}
 .or{display:flex;align-items:center;gap:10px;color:#98a2b3;font-size:13px;margin:22px 0 10px}.or:before,.or:after{content:"";flex:1;height:1px;background:#e4e7ec}
-.msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px}.bad{background:#fef0c7;color:#b54708}.good{background:#dcfae6;color:#067647}`;
+.msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px}.bad{background:#fef0c7;color:#b54708}.good{background:#dcfae6;color:#067647}@media(max-width:480px){.card{margin:5vh 14px 0;padding:26px 22px}}`;
   const body = `${darkBar("", false)}<main class="card fade">
 <h1 style="margin-top:0">Sign in to your deals</h1><p class="m" style="margin:0">We email you a link. No password to remember.</p>
 <form id="f" novalidate><label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
