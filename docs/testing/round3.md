@@ -1,6 +1,6 @@
 # Round 3 testing notes
 
-Last updated 12 Dec 2026. We say what was tested, how, and what wasn't.
+Last updated 14 Dec 2026. We say what was tested, how, and what wasn't.
 
 ## Automatic tests
 
@@ -14,7 +14,8 @@ Last updated 12 Dec 2026. We say what was tested, how, and what wasn't.
 | Long calls | 19 | Cutting at quiet moments, retries, missing minutes reported, the freelancer's own words count only once the client agrees, invented lines on silence dropped |
 | Indian languages | 19 | Budget, pages and dates in Indian scripts, number check, and eight good and bad translations of one clause |
 | Accuracy study | 5 | Scoring, balanced blind sheets, no hint of which tool wrote a reply |
-| Everything from Round 2, plus fixes | 422 | Quote check, vague words, change check, contract, proposal, privacy |
+| Dashboard, deal page, terms on screen | 9 | What counts as a loose end, the story of a deal, only its owner can open it, lists in terms change only in spacing |
+| Everything from Round 2, plus fixes | 423 | Quote check, vague words, change check, contract, proposal, privacy |
 
 ## Accuracy on our own 32 cases
 
@@ -47,6 +48,7 @@ Method: a person writes the answer key before the message is checked; BriefReady
 | Razorpay payment | One ₹1,000 advance on the live site with Razorpay's test bank (13 Dec) | The deal showed the advance as received within seconds, from Razorpay's signed message; the client came back to a page saying so |
 | Sign-in email | Live site, two different inboxes (Naman, 13 Dec) | The link arrived and signed in both times |
 | Live site, judge path | Desktop browser (13 Dec) | Demo account, invoice preview, agreement in Hindi, Verify and a Hindi message all worked |
+| New dashboard and deal page | Live site in headless Chrome at laptop and phone size (14 Dec) | Map, full page, invoice, Hindi terms, Verify, and a client accepting while the dashboard was open all worked |
 | Accounts, dashboard, invoice | Local copy in a desktop browser, some pages at phone size | Sign-in link works once and is refused the second time; preview and issue work |
 
 ## Problems testing found, now fixed
@@ -59,6 +61,8 @@ Method: a person writes the answer key before the message is checked; BriefReady
 6. A quote could join words from two sides of a gap where the freelancer had spoken.
 7. Hindi translations guessed a person's gender from their name.
 8. With one brief open on two devices, the older copy on screen could **replace the newer one**, and a brief deleted from the account could **come back** from the second device.
+9. Everyone shared one demo account, so one visitor's clicks changed what the next one saw. Each visitor now gets their own copy.
+10. The terms on the proposal were cramped, worst with a translation under them.
 
 ## Not tested yet
 

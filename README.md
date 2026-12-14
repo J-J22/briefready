@@ -14,6 +14,57 @@ The same rule then carries the job through to an agreed deal: a scope the client
 
 ---
 
+## All features
+
+Everything here works on the live link.
+
+**Check a client's message**
+
+- Any client message checked in seconds: every point is Confirmed, Unclear or Missing, with the client's exact words
+- AI claims not found word for word in the message are dropped, and shown as dropped
+- Works without AI too: an instant rules-only check in the browser
+- Messages in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Hinglish and English
+- Voice notes and call recordings up to an hour, with freelancer / client labels and an editable transcript
+- Seven project types, so a logo isn't asked about hosting
+- Phone numbers and emails in text hidden on the device first
+
+**Reply and settle the open points**
+
+- 3 to 5 questions that change the quote, each with why it matters
+- Reply in formal, casual or Hinglish tone, ready to copy
+- Tap-to-answer link for the client, no login
+- The client's reply closes the open points, quoting their words
+
+**Keep the job in scope**
+
+- Scope card with a "Reply OK" lock and a count of revision rounds
+- "Is this extra?": a new ask compared with the agreed scope, with a three-option reply
+
+**Quote and agreement**
+
+- Quote with price lines, advance and GST
+- Numbered agreement with a plain-words line for each term, and checks against Indian law
+- Shared proposal page in 8 looks, where the client accepts and pays
+- The agreement explained in ten Indian languages
+- Verify page that shows if the record was changed
+- Save as PDF, Markdown or text
+
+**Accounts and deals**
+
+- Sign in by email link, no password; a demo account that needs no email
+- Dashboard: every deal as a line to "Paid in full", with loose ends first
+- A full page for each deal: first message, replies, agreement, payments, invoices
+- Live status: opened, accepted, paid
+- Ready-to-send reminders for unopened, unaccepted and unpaid deals
+- Briefs and scopes saved across devices, only if turned on, with delete buttons
+
+**Getting paid**
+
+- Razorpay link for the advance and the balance, marked paid by Razorpay itself (test mode)
+- UPI button on phones and QR code on computers
+- Invoices from the agreed deal, with CGST + SGST or IGST when there is a GSTIN, and one number series
+- Late-payment interest under the MSMED Act for Udyam-registered freelancers
+
 ## How it works
 
 1. **Paste** a client message from any chat app, email or marketplace (Fiverr, Upwork), or upload a voice note or call recording. Phone numbers and emails in text are masked in the browser first.
@@ -65,13 +116,15 @@ Research and interviews showed that the costly part comes after the first brief:
 | Kind | What | Used for |
 | --- | --- | --- |
 | AI model | Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Extracting quoted facts from requests and replies. Structured output, prompt caching, server-side refusal fallback |
-| Speech to text | Whisper large-v3 turbo (`whisper-large-v3-turbo`), Groq API | Voice notes and call recordings → text, prompted for Hinglish in Roman script. Audio is sent once and not stored |
+| Speech to text | Whisper large-v3 turbo, and large-v3 for a chosen Indian language, Groq API | Voice notes and call recordings → text. Audio is sent once and not stored |
 | Framework | Next.js 16, React 19, TypeScript | Web app and API route |
 | UI | Tailwind CSS, shadcn/ui (Radix), lucide-react, motion, sonner | Components, icons, animation, toasts |
 | Validation | Zod | Shape of the AI output and of API requests |
 | Testing | Vitest | Unit tests, API tests, accuracy guard |
 | Hosting | Vercel | Live link, environment variables |
-| Storage | Upstash Redis (free tier, REST) | Shared proposals and their status (30-day expiry), rate-limit counters |
+| Storage | Upstash Redis (free tier, REST) | Accounts, shared proposals and their status (30 days after the last activity, 400 from an account), invoices, briefs saved by choice, saved translations, rate-limit counters |
+| Payments | Razorpay Payment Links and webhook (test mode) | A payment link for each part, confirmed by a signed message |
+| Email | Resend | Sign-in links and reminder emails |
 | QR codes | qrcode.react | The UPI QR code for paying the advance on a computer |
 | Data | Our own test set (`testset/synthetic/cases.json`) | 32 synthetic cases with answer keys, modelled on public hiring-post patterns and our interviews |
 
@@ -165,7 +218,11 @@ The promises as we wrote them in Round 2:
 
 ## Run locally
 
+You need Node.js 20.9 or newer. No keys are needed: without them the checker runs rules-only, and the demo account at `/login` works with everything kept in memory.
+
 ```bash
+git clone https://github.com/J-J22/briefready.git
+cd briefready
 cp .env.example .env.local   # optional keys: ANTHROPIC_API_KEY (without it: rules-only), GROQ_API_KEY (audio),
                              # KV_REST_API_URL + KV_REST_API_TOKEN (Upstash; without them, shared proposals stay in memory)
 npm install
@@ -177,6 +234,19 @@ npm run accuracy:ai          # accuracy report with Claude (a few cents)
 npm run study label          # accuracy study: write answer keys (see scripts/study.ts)
 npm run try:claude           # smoke test the real model on the demo samples
 ```
+
+Sign-in emails (Resend), "Pay online" (Razorpay test keys) and the daily reminder each need their own keys. `.env.example` explains every one. To run the production build: `npm run build && npm start`.
+
+## Roadmap
+
+In this order, because each step depends on the one before. Nothing here is built yet.
+
+| When | For whom | What | What it takes |
+| --- | --- | --- | --- |
+| **First month: prove the accuracy** | Freelancers deciding whether to trust it | Collect 30+ real client messages with their senders' permission, publish the accuracy results and run the blind test against a plain chatbot. Test real call recordings. Have a native speaker read each translation language, starting with Hindi, Marathi and Tamil. | 15 to 20 freelancers who agree to share messages, one reader per language, and time. The test tool is already built. |
+| **Months 2 and 3: real money, safely** | Indian freelancers who charge roughly ₹10,000 to ₹1,00,000 a job | Pay each freelancer directly instead of one test account. Confirm acceptance with a one-time code to the client's phone or email. Have a lawyer check the agreement and a chartered accountant check the invoice. | A registered business, a Razorpay setup that pays each freelancer (identity checks included), and paid review by both experts. |
+| **Months 4 to 6: fit the working day** | Freelancers with several jobs at once | Keep later asks ("can you also add…") and sent reminders in the deal's story. Let people share a message straight from their phone into BriefReady. Import a deal agreed elsewhere. Send the GST details to accounting tools as a file. | No new services. About two months of work for two people, steered by what the first users ask for. |
+| **After that: small studios, and money held safely** | Studios of 2 to 10 people, and bigger jobs | Shared accounts with roles. Hold a payment until the client approves the work, and help both sides when they disagree, using the agreed record. A free plan for a few deals a month and a paid plan for more. | A licensed partner to hold money, legal advice, and proof from the first stages that people will pay. |
 
 ## Team and contributions
 

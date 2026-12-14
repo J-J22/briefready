@@ -14,7 +14,7 @@
 <rect x="26" y="46" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="65" font-weight="700" fill="#1d2330" font-size="12.5">Paste box</text>
 <text x="37" y="81" fill="#5b616b" font-size="11">text from any chat · voice note · call recording</text>
-<text x="37" y="95" fill="#5b616b" font-size="11">upload or record · sample chips</text>
+<text x="37" y="95" fill="#5b616b" font-size="11">upload or record · cut into ~2 min parts here</text>
 <rect x="26" y="118.0" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="137.0" font-weight="700" fill="#1d2330" font-size="12.5">Privacy mask</text>
 <text x="37" y="153.0" fill="#5b616b" font-size="11">phones, emails → [phone] [email] before any check</text>
@@ -43,7 +43,7 @@
 <text x="37" y="555.0" fill="#5b616b" font-size="11">Share proposal → themed page, live status</text>
 <rect x="26" y="579.0" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="598.0" font-weight="700" fill="#1d2330" font-size="12.5">Local storage</text>
-<text x="37" y="614.0" fill="#5b616b" font-size="11">recent checks, locked scope, deals · this device only</text>
+<text x="37" y="614.0" fill="#5b616b" font-size="11">this device only, unless saved to the account</text>
 <rect x="26" y="636.5" width="298" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="37" y="655.5" font-weight="700" fill="#1d2330" font-size="12.5">Plain-language UI</text>
 <text x="37" y="671.5" fill="#5b616b" font-size="11">status = icon + word + colour</text>
@@ -51,7 +51,7 @@
 <text x="37" y="699.5" fill="#5b616b" font-size="11">respects reduced motion · phones from 360 px</text>
 <rect x="396" y="46" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="65" font-weight="700" fill="#1d2330" font-size="12.5">POST /api/transcribe</text>
-<text x="407" y="81" fill="#5b616b" font-size="11">audio ≤ 4 MB, about 5 min</text>
+<text x="407" y="81" fill="#5b616b" font-size="11">calls up to an hour, part by part · /api/speakers</text>
 <text x="407" y="95" fill="#5b616b" font-size="11">mp3 m4a ogg/opus wav webm flac · never stored</text>
 <rect x="396" y="118.0" width="328" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="137.0" font-weight="700" fill="#1d2330" font-size="12.5">POST /api/review</text>
@@ -81,28 +81,28 @@
 <text x="407" y="659.5" fill="#5b616b" font-size="11">full rules-only review, labelled honestly</text>
 <rect x="396" y="682.0" width="328" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="701.0" font-weight="700" fill="#1d2330" font-size="12.5">Test harness (CI)</text>
-<text x="407" y="717.0" fill="#5b616b" font-size="11">416 tests · 32-case accuracy set with answer keys</text>
+<text x="407" y="717.0" fill="#5b616b" font-size="11">517 tests · 32-case accuracy set with answer keys</text>
 <text x="407" y="731.0" fill="#5b616b" font-size="11">build fails on any invented fact or trap</text>
 <rect x="396" y="754.0" width="328" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="407" y="773.0" font-weight="700" fill="#1d2330" font-size="12.5">Keys and privacy</text>
-<text x="407" y="789.0" fill="#5b616b" font-size="11">keys only in Vercel env vars · no accounts</text>
-<text x="407" y="803.0" fill="#5b616b" font-size="11">only shared proposals stored (30 days)</text>
+<text x="407" y="789.0" fill="#5b616b" font-size="11">keys only in Vercel env vars · one-time email links</text>
+<text x="407" y="803.0" fill="#5b616b" font-size="11">messages stored only if the freelancer turns it on</text>
 <text x="407" y="817.0" fill="#5b616b" font-size="11">client text never logged · rate limits</text>
 <rect x="796" y="46" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="65" font-weight="700" fill="#1d2330" font-size="12.5">Groq · Whisper large-v3 turbo</text>
-<text x="807" y="81" fill="#5b616b" font-size="11">speech → text, Hinglish in Roman script</text>
+<text x="807" y="81" fill="#5b616b" font-size="11">speech → text · large-v3 for Indian languages</text>
 <text x="807" y="95" fill="#5b616b" font-size="11">gets the audio only</text>
 <rect x="796" y="204.5" width="298" height="77.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="223.5" font-weight="700" fill="#1d2330" font-size="12.5">Anthropic · Claude Sonnet 5.5</text>
 <text x="807" y="239.5" fill="#5b616b" font-size="11">proposes facts, each with exact words</text>
-<text x="807" y="253.5" fill="#5b616b" font-size="11">compares new asks with the locked scope</text>
+<text x="807" y="253.5" fill="#5b616b" font-size="11">compares asks with scope · labels speakers · translates</text>
 <text x="807" y="267.5" fill="#5b616b" font-size="11">never sets a label, price or term</text>
 <rect x="796" y="291.0" width="298" height="48.5" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="310.0" font-weight="700" fill="#1d2330" font-size="12.5">Vercel</text>
 <text x="807" y="326.0" fill="#5b616b" font-size="11">hosting · env variables · logs without text</text>
 <rect x="796" y="348.5" width="298" height="63.0" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
 <text x="807" y="367.5" font-weight="700" fill="#1d2330" font-size="12.5">Upstash Redis (free tier)</text>
-<text x="807" y="383.5" fill="#5b616b" font-size="11">shared proposals + status, 30-day expiry</text>
+<text x="807" y="383.5" fill="#5b616b" font-size="11">accounts, deals, invoices, saved briefs</text>
 <text x="807" y="397.5" fill="#5b616b" font-size="11">rate-limit counters</text>
 <rect x="796" y="578.0" width="298" height="63.0" rx="8" fill="#fff" stroke="#c4561c" stroke-width="1"/>
 <text x="807" y="597.0" font-weight="700" fill="#c4561c" font-size="12.5">/c · tap-to-answer</text>
@@ -132,6 +132,15 @@
 <text x="361" y="277.25" fill="#0f5e63" font-size="10.5" text-anchor="middle">Review</text>
 <path d="M324 516.0 L352 516.0 L352 492.0 L770 492.0 L770 609.5 L794 609.5" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="5 3"/>
 <path d="M770 492.0 L770 681.5 L794 681.5" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="5 3"/>
-<text x="560" y="487.0" fill="#c4561c" font-size="10.5" text-anchor="middle">links sent by any chat app or email</text>
+<text x="560" y="488.5" fill="#c4561c" font-size="10.5" text-anchor="middle">links sent by any chat app or email</text>
 <path d="M794 623.5 L756 623.5 L756 518.0 L344 518.0 L344 536.0 L326 536.0" stroke="#c4561c" stroke-width="1.6" fill="none" marker-end="url(#ao)" stroke-dasharray="2 3"/>
-<text x="560" y="513.0" fill="#c4561c" font-size="10.5" text-anchor="middle">client’s reply with an answer / accept code, pasted back</text></svg>
+<text x="560" y="513.0" fill="#c4561c" font-size="10.5" text-anchor="middle">client’s reply with an answer / accept code, pasted back</text><rect x="396" y="418" width="328" height="54" rx="8" fill="#fff" stroke="#0f5e63" stroke-width="1.4"/>
+<text x="407" y="434" font-weight="700" fill="#0f5e63" font-size="12.5">/api/auth · /api/me · /dashboard</text>
+<text x="407" y="449" fill="#5b616b" font-size="11">sign-in by email link · all deals · one page per deal</text>
+<text x="407" y="463" fill="#5b616b" font-size="11">/api/payments · webhook checked by signature</text>
+<rect x="796" y="116" width="298" height="83" rx="8" fill="#fff" stroke="#dfe2e7" stroke-width="1"/>
+<text x="807" y="135" font-weight="700" fill="#1d2330" font-size="12.5">Razorpay (test mode) · Resend</text>
+<text x="807" y="151" fill="#5b616b" font-size="11">Razorpay: payment link for each part,</text>
+<text x="807" y="165" fill="#5b616b" font-size="11">tells us “paid” with a signed message</text>
+<text x="807" y="179" fill="#5b616b" font-size="11">Resend: sign-in and reminder emails</text>
+</svg>
