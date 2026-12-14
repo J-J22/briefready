@@ -97,11 +97,14 @@ export function Nav() {
             <Lock className="size-3.5 text-mint" aria-hidden="true" />
             No sign-up needed · Chats not stored by default
           </span>
-          <a href="/dashboard" className="whitespace-nowrap rounded-[10px] px-3 py-2.5 max-lg:hidden text-[14px] font-medium leading-5 text-haze2 no-underline transition-colors hover:bg-white/10 hover:text-white">Your deals</a>
-          <RecentMenu
-            dark
-            onOpen={(r) => handoff.go({ id: r.id, text: r.request, sample: null, projectType: r.projectType, choices: r.choices, origin: r.origin, replies: r.replies, replyItems: r.replyItems })}
-          />
+          <a href="/dashboard" className="whitespace-nowrap rounded-[10px] px-3 py-2.5 text-[14px] font-medium leading-5 text-haze2 no-underline transition-colors hover:bg-white/10 hover:text-white">Your deals</a>
+          {/* narrow windows: "Your deals" matters more; Recent is on /check too */}
+          <span className="max-lg:hidden">
+            <RecentMenu
+              dark
+              onOpen={(r) => handoff.go({ id: r.id, text: r.request, sample: null, projectType: r.projectType, choices: r.choices, origin: r.origin, replies: r.replies, replyItems: r.replyItems })}
+            />
+          </span>
           <CheckLink
             className="group inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-mint px-5 text-[15px] font-semibold text-night no-underline transition-colors hover:bg-[#5ee0b0]"
           >
